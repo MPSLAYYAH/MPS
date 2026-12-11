@@ -62,6 +62,13 @@ function toWaNumber(raw) {
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+// Fallback: if index.html was uploaded at the repo root instead of public/,
+// serve it at "/" (only this one file, nothing else from the root).
+app.get('/', (req, res, next) => {
+  const rootIndex = path.join(__dirname, 'index.html');
+  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
+  return next();
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public School' }));
 
