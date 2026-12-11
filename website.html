@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Madina Public School — 100% Free Education | Nursery to Matric, Layyah</title>
+<meta name="description" content="Madina Public School, Basti Khokhar Abad, Tehsil Karor, District Layyah. Affiliated with Punjab Education Foundation (PEF). Nursery to Matric — 100% Free Education, Free Admission, Free Books. Principal Ghulam Mustafa: 0305-2604160." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#0b3aa8; --blue-dark:#082a7a; --blue-deep:#061f5c;
+    --green:#0a7a34; --green-dark:#065c27; --green-light:#e6f4ea;
+    --gold:#d4a017; --gold-light:#fdf3d3;
+    --ink:#101828; --muted:#475467; --line:#e4e7ec;
+    --bg:#ffffff; --bg-soft:#f6f8fc; --card:#ffffff;
+    --header-bg:#ffffff;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(6,31,92,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#f2f4f7; --muted:#c2cad6; --line:#2a3650;
+      --bg:#0b1220; --bg-soft:#111a2e; --card:#131f38;
+      --header-bg:#0b1220; --green-light:#0f2e1c; --gold-light:#2e270e;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  img{max-width:100%;display:block}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),a.btn{min-height:44px}
+  .topstrip{background:var(--blue-deep);color:#fff;font-size:13.5px}
+  .topstrip .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
+  .topstrip a{color:#ffe98a;text-decoration:none;font-weight:700}
+  .topstrip .pef{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:999px;font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:#2ee06f;display:inline-block}
+  header.site{position:sticky;top:0;z-index:50;background:var(--header-bg);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:14px;padding:10px 0}
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;min-width:0}
+  .brand img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  .brand b{font-size:19px;line-height:1.15;display:block;letter-spacing:-.02em}
+  .brand span{font-size:12.5px;color:var(--muted);display:block;line-height:1.3}
+  .links{margin-left:auto;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  .links a{text-decoration:none;font-weight:600;font-size:14.5px;padding:10px 12px;border-radius:10px;display:inline-flex;align-items:center}
+  .links a:hover{background:var(--bg-soft)}
+  .links a.cta{background:var(--green);color:#fff;padding:11px 18px;border-radius:999px}
+  .links a.cta:hover{background:var(--green-dark)}
+  .links a.app-btn{background:var(--blue);color:#fff;padding:11px 16px;border-radius:999px}
+  .links a.app-btn:hover{background:var(--blue-dark)}
+  /* MPS App banner */
+  .app-banner{background:var(--blue-deep);color:#fff;border-radius:26px;padding:28px 30px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+  .app-banner h2{color:#fff;margin:8px 0 6px}
+  .app-banner p{color:#dbe4ff;margin:0;max-width:580px;font-size:15.5px}
+  .app-badge{display:inline-block;background:var(--gold);color:#241a00;font-weight:800;font-size:12.5px;padding:5px 11px;border-radius:999px;letter-spacing:.05em;text-transform:uppercase}
+  .btn-app{background:var(--green);color:#fff;font-size:16.5px;padding:15px 26px;white-space:nowrap}
+  .btn-app:hover{background:var(--green-dark)}
+  @media (max-width:680px){.app-banner{padding:24px 20px}.btn-app{width:100%}}
+  /* Embedded MPS App */
+  .app-frame-wrap{border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);background:#fff}
+  .app-frame{width:100%;height:80vh;min-height:640px;border:0;display:block;background:#fff}
+  .app-fallback{margin:12px 2px 0;color:var(--muted);font-size:14px}
+  .app-fallback a{color:var(--blue);font-weight:700}
+  @media (max-width:680px){.app-frame{height:78vh;min-height:600px}}
+  .menu-btn{display:none;margin-left:auto;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px}
+  .hero{position:relative;background:var(--blue-deep);overflow:hidden}
+  .slides{position:relative;height:min(68vh,580px);min-height:420px}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;pointer-events:none}
+  .slide.active{opacity:1;pointer-events:auto}
+  .slide img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .slide::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,22,64,.88) 0%,rgba(4,22,64,.62) 48%,rgba(4,22,64,.12) 100%)}
+  .slide-content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;max-width:1180px;margin:0 auto;padding:28px 20px 150px;color:#fff}
+  .slide-content .inner{max-width:640px}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--blue-deep);font-weight:800;font-size:13px;padding:7px 13px;border-radius:999px;width:fit-content}
+  .badge.green{background:var(--green);color:#fff}
+  .slide h1{font-size:clamp(30px,5.2vw,52px);line-height:1.05;letter-spacing:-.03em;margin:16px 0 12px;font-weight:800}
+  .slide h1 em{font-style:normal;color:#ffd94d}
+  .slide p{font-size:clamp(15px,2vw,18px);color:#e6ebff;margin:0;max-width:540px}
+  .hero-cta{position:absolute;z-index:4;left:0;right:0;bottom:74px}
+  .hero-cta .wrap{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:800;border-radius:999px;padding:13px 22px;font-size:15.5px;border:2px solid transparent;cursor:pointer;font-family:inherit}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-green:hover{background:var(--green-dark)}
+  .btn-white{background:#fff;color:var(--blue-deep)}
+  .btn-outline{border-color:rgba(255,255,255,.7);color:#fff;background:transparent}
+  .slider-ui{position:absolute;z-index:5;left:0;right:0;bottom:18px}
+  .slider-ui .wrap{display:flex;align-items:center;gap:12px}
+  .arrow{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-size:20px;cursor:pointer;display:grid;place-items:center;flex:none}
+  .dots{display:flex;gap:8px;margin-left:6px}
+  .dots button{width:34px;height:34px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0;min-height:34px}
+  .dots button i{width:10px;height:10px;border-radius:999px;background:rgba(255,255,255,.55);display:block;transition:.3s}
+  .dots button.active i{width:28px;background:#ffd94d}
+  .slide-count{margin-left:auto;color:#fff;font-size:13px;font-weight:700;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px}
+  .free-banner{background:linear-gradient(90deg,var(--green-dark),var(--green) 55%,#0d9440);color:#fff}
+  .free-banner .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .free-item{padding:18px 16px;text-align:center;border-left:1px solid rgba(255,255,255,.22)}
+  .free-item:first-child{border-left:0}
+  .free-item b{font-size:19px;display:block;line-height:1.2}
+  .free-item span{font-size:13px;opacity:.92}
+  .free-item .big{font-size:26px}
+  section{padding:52px 0}
+  section.soft{background:var(--bg-soft)}
+  .sec-head{max-width:720px;margin-bottom:26px}
+  .sec-head.center{margin-left:auto;margin-right:auto;text-align:center}
+  .kicker{color:var(--green);font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+  h2{font-size:clamp(26px,3.6vw,36px);line-height:1.15;letter-spacing:-.02em;margin:8px 0 8px}
+  .sec-head p{color:var(--muted);margin:0;font-size:16px}
+  /* Key facts */
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .fact span{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--green);display:block;margin-bottom:4px}
+  .fact b{font-size:17px;line-height:1.35;display:block}
+  .fact p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  /* About */
+  .about-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center}
+  .about-grid img.main{border-radius:22px;width:100%;height:100%;min-height:280px;object-fit:cover;box-shadow:var(--shadow)}
+  .about-copy p{color:var(--muted)}
+  .checklist{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:9px}
+  .checklist li{display:flex;gap:11px;align-items:flex-start;font-weight:600}
+  .check{width:24px;height:24px;border-radius:50%;background:var(--green-light);color:var(--green);display:grid;place-items:center;flex:none;font-size:14px;margin-top:2px}
+  /* Classes */
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .tab{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:11px 20px;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px}
+  .tab.active{background:var(--blue);border-color:var(--blue);color:#fff}
+  .class-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .class-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .class-card .lvl{display:inline-block;background:var(--green-light);color:var(--green-dark);font-weight:800;font-size:12.5px;padding:5px 11px;border-radius:999px}
+  @media (prefers-color-scheme: dark){.class-card .lvl{color:#5ee08a}}
+  .class-card h3{margin:10px 0 4px;font-size:18px}
+  .class-card p{margin:0;color:var(--muted);font-size:14.5px}
+  .free-tag{margin-top:10px;font-weight:800;color:var(--green);font-size:13.5px}
+  /* Why free */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .step .num{width:40px;height:40px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+  .step h3{margin:12px 0 4px;font-size:16.5px}
+  .step p{margin:0;color:var(--muted);font-size:14px}
+  /* Principal */
+  .principal{display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:center;background:var(--blue-deep);color:#fff;border-radius:26px;padding:30px;overflow:hidden}
+  .principal .logo-big{width:100%;max-width:240px;border-radius:50%;margin:0 auto;background:#fff}
+  .principal h2{color:#fff;margin-top:4px}
+  .principal .sig{margin-top:14px}
+  .principal .sig b{font-size:19px;display:block}
+  .principal .sig span{color:#ffd94d;font-weight:700;font-size:14px}
+  blockquote{margin:0;font-size:17.5px;line-height:1.6;font-style:italic}
+  /* Gallery */
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .gallery figure{margin:0;border-radius:18px;overflow:hidden;position:relative}
+  .gallery img{width:100%;height:240px;object-fit:cover}
+  .gallery figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 12px;color:#fff;font-weight:700;font-size:14.5px;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+  /* Staff */
+  .staff-counts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .staff-count{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .staff-count b{font-size:22px;display:block;line-height:1.1}
+  .staff-count span{font-size:13px;color:var(--muted);font-weight:700}
+  .staff-subhead{font-size:20px;margin:28px 0 14px;letter-spacing:-.01em}
+  .staff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .staff-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 16px;text-align:center}
+  .staff-photo{width:128px;height:128px;border-radius:50%;overflow:hidden;margin:0 auto 12px;border:3px solid var(--line);background:#eef2ff;flex:none}
+  .staff-photo svg{width:100%;height:100%;display:block}
+  .staff-card .avatar{width:74px;height:74px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;margin:0 auto 12px;letter-spacing:.02em}
+  .staff-card .avatar.green{background:var(--green)}
+  .staff-card .avatar.gold{background:var(--gold);color:#3a2c00}
+  .staff-card h3{margin:0 0 2px;font-size:17px}
+  .staff-card .role{display:inline-block;background:var(--green-light);color:var(--green-dark);font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;margin:6px 0 8px}
+  @media (prefers-color-scheme: dark){.staff-card .role{color:#5ee08a}}
+  .staff-card p{margin:0;color:var(--muted);font-size:14px}
+  .staff-card a{color:var(--blue);font-weight:700;text-decoration:none}
+  .funding-note{margin-top:18px;background:var(--gold-light);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:15px}
+  .funding-note b{color:var(--blue-deep)}
+  @media (prefers-color-scheme: dark){.funding-note b{color:#ffd94d}}
+  .apply-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start;margin-top:34px}
+  .apply-info h3{margin:0 0 6px;font-size:21px}
+  .apply-info p{color:var(--muted);margin:0}
+  /* Admission */
+  .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+  .doc-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px 19px;margin-top:12px}
+  .doc-box b.title{display:block;font-size:16px;margin-bottom:6px}
+  .adm-steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+  .adm-steps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 17px;display:flex;gap:13px}
+  .adm-steps .n{width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+  .adm-steps b{display:block}
+  .adm-steps p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  form.inquiry{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+  form.inquiry h3{margin:0 0 4px;font-size:19px}
+  form.inquiry>p{margin:0 0 8px;color:var(--muted);font-size:14px}
+  label.f{display:block;font-weight:700;font-size:14px;margin:13px 0 6px}
+  input[type="text"],input[type="tel"],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;background:var(--bg);color:var(--ink)}
+  textarea{min-height:76px;resize:vertical}
+  .form-note{font-size:13px;color:var(--muted);margin-top:10px}
+  details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px}
+  summary{cursor:pointer;font-weight:700;padding:15px 18px;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  details p{margin:0;padding:0 18px 15px;color:var(--muted)}
+  .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .contact-card{border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--card)}
+  .contact-card h3{margin:0 0 10px}
+  .contact-row{display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .contact-row:last-of-type{border-bottom:0}
+  .contact-row b{min-width:92px;flex:none}
+  .contact-row span,.contact-row a{color:var(--muted)}
+  .contact-row a{font-weight:700;color:var(--blue);text-decoration:none}
+  .call-big{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+  footer{background:var(--blue-deep);color:#c9d6ff;padding:40px 0 28px}
+  footer .cols{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:28px}
+  footer h4{color:#fff;margin:0 0 10px;font-size:16px}
+  footer a{color:#c9d6ff;text-decoration:none;display:block;padding:4px 0}
+  footer a:hover{color:#fff}
+  footer .bottom{border-top:1px solid rgba(255,255,255,.15);margin-top:24px;padding-top:16px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+  .float-call{position:fixed;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;background:var(--green);color:#fff;text-decoration:none;font-weight:800;padding:14px 20px;border-radius:999px;box-shadow:0 12px 28px rgba(0,0,0,.28);display:inline-flex;gap:8px;align-items:center}
+  @media (max-width:900px){
+    .staff-counts{grid-template-columns:1fr 1fr}
+    .staff-grid{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr 1fr}
+    .facts{grid-template-columns:1fr 1fr}
+    .free-banner .wrap{grid-template-columns:1fr 1fr}
+    .free-item{border-top:1px solid rgba(255,255,255,.22)}
+    .principal{grid-template-columns:1fr;text-align:center;padding:24px 20px}
+    footer .cols{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:680px){
+    .links{display:none;position:absolute;top:100%;left:0;right:0;background:var(--header-bg);flex-direction:column;align-items:stretch;padding:12px 20px 18px;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+    .links.open{display:flex}
+    .links a{padding:13px 12px}
+    .menu-btn{display:block}
+    .about-grid,.adm-grid,.apply-grid,.contact-grid,.class-grid{grid-template-columns:1fr}
+    .staff-grid{grid-template-columns:1fr}
+    .gallery{grid-template-columns:1fr}
+    .steps,.facts{grid-template-columns:1fr}
+    .slides{min-height:480px;height:60vh}
+    .hero-cta{bottom:64px}
+    .hero-cta .btn{padding:12px 16px;font-size:14.5px}
+    .slider-ui{bottom:10px}
+    .float-call{padding:12px 16px;font-size:14.5px}
+    section{padding:42px 0}
+    footer .cols{grid-template-columns:1fr}
+    .topstrip .wrap{justify-content:center;text-align:center}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .slide{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="topstrip">
+  <div class="wrap">
+    <span class="pef"><span class="dot"></span> Affiliated with Punjab Education Foundation (PEF)</span>
+    <span>Basti Khokhar Abad, Tehsil Karor, District Layyah</span>
+    <span>Principal: <a href="tel:+923052604160">0305-2604160</a></span>
+  </div>
+</div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="brand" href="#home">
+      <img src="logo.jpg" alt="Madina Public School logo" />
+      <span><b>Madina Public School</b><span>Building Nation With Quality Education</span></span>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button>
+    <nav class="links" id="navLinks" aria-label="Main">
+      <a href="#about">About</a>
+      <a href="#classes">Classes</a>
+      <a href="#why-free">Why Free?</a>
+      <a href="#staff">Staff</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#contact">Contact</a>
+      <a class="app-btn" href="#mps-app">MPS App</a>
+      <a class="cta" href="#admission">Admission — FREE</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO SLIDER -->
+<div class="hero" id="home">
+  <div class="slides" id="slides">
+    <div class="slide active">
+      <img class="bg" src="hero-classroom.jpg" alt="Students raising hands in a classroom" />
+      <div class="slide-content"><div class="inner">
+        <span class="badge green">100% FREE EDUCATION</span>
+        <h1>Quality Education,<br /><em>Completely Free</em></h1>
+        <p>Nursery to Matric. No admission fee, no monthly fee, free books.</p>
+      </div></div>
+    </div>
+    <div class="slide">
+      <img class="bg" src="assembly.jpg" alt="Students in morning assembly" />
+      <div class="slide-content"><div class="inner">
+        <span class="badge">PEF AFFILIATED</span>
+        <h1>Supported by the<br /><em>Government of Punjab</em></h1>
+        <p>The government provides everything — so education is free for every child.</p>
+      </div></div>
+    </div>
+    <div class="slide">
+      <img class="bg" src="classroom.jpg" alt="Children learning in a classroom" />
+      <div class="slide-content"><div class="inner">
+        <span class="badge green">FREE BOOKS</span>
+        <h1>One School,<br /><em>Nursery to Matric</em></h1>
+        <p>Experienced teachers, a safe environment, and attention for every student.</p>
+      </div></div>
+    </div>
+    <div class="slide">
+      <img class="bg" src="students.jpg" alt="Students learning together" />
+      <div class="slide-content"><div class="inner">
+        <span class="badge">ADMISSIONS OPEN</span>
+        <h1>Give Your Child<br /><em>a Better Future</em></h1>
+        <p>Visit the school or call Principal Ghulam Mustafa: 0305-2604160.</p>
+      </div></div>
+    </div>
+  </div>
+  <div class="hero-cta"><div class="wrap">
+    <a class="btn btn-green" href="#admission">Apply for Free Admission</a>
+    <a class="btn btn-outline" href="tel:+923052604160">Call 0305-2604160</a>
+    <a class="btn btn-white" href="https://wa.me/923052604160?text=Hello%2C%20I%20want%20information%20about%20free%20admission%20for%20my%20child.">WhatsApp</a>
+  </div></div>
+  <div class="slider-ui"><div class="wrap">
+    <button class="arrow" id="prevBtn" aria-label="Previous slide">‹</button>
+    <button class="arrow" id="nextBtn" aria-label="Next slide">›</button>
+    <div class="dots" id="dots" role="tablist" aria-label="Slides"></div>
+    <span class="slide-count" id="slideCount">1 / 4</span>
+  </div></div>
+</div>
+
+<!-- FREE BANNER -->
+<div class="free-banner" aria-label="Free education highlights">
+  <div class="wrap">
+    <div class="free-item"><b class="big">100% FREE</b><span>Education</span></div>
+    <div class="free-item"><b>FREE</b><span>Admission</span></div>
+    <div class="free-item"><b>FREE</b><span>Books</span></div>
+    <div class="free-item"><b>Rs. 0</b><span>Monthly Fee</span></div>
+  </div>
+</div>
+
+<!-- KEY INFORMATION -->
+<section id="key-info" style="padding-bottom:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">At a Glance</span>
+      <h2>Key Information</h2>
+    </div>
+    <div class="facts">
+      <div class="fact"><span>Classes</span><b>Nursery to Matric (Class 10)</b><p>For boys and girls.</p></div>
+      <div class="fact"><span>Fee</span><b>Rs. 0 — 100% Free</b><p>No admission fee. No monthly fee.</p></div>
+      <div class="fact"><span>Books</span><b>Free</b><p>All syllabus books provided by the school.</p></div>
+      <div class="fact"><span>School Timing</span><b>8:00 AM – 2:00 PM</b><p>Sunday is a holiday (closed).</p></div>
+      <div class="fact"><span>Affiliation</span><b>Punjab Education Foundation (PEF)</b><p>Supported by the Government of Punjab.</p></div>
+      <div class="fact"><span>Principal</span><b>Ghulam Mustafa</b><p><a href="tel:+923052604160" style="color:var(--blue);font-weight:700;text-decoration:none">0305-2604160</a></p></div>
+      <div class="fact"><span>Location</span><b>Basti Khokhar Abad</b><p>Tehsil Karor, District Layyah, Punjab.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="wrap about-grid">
+    <div><img class="main" src="classroom.jpg" alt="Students learning in a classroom" /></div>
+    <div class="about-copy">
+      <div class="sec-head" style="margin-bottom:10px">
+        <span class="kicker">About</span>
+        <h2>Free, Quality Education for Every Child</h2>
+      </div>
+      <p>Madina Public School is a PEF-affiliated school in Basti Khokhar Abad, Layyah. We provide <strong>100% free education from Nursery to Matric</strong> — because the Government of Punjab provides everything.</p>
+      <ul class="checklist">
+        <li><span class="check">✓</span> Experienced, dedicated teachers</li>
+        <li><span class="check">✓</span> Safe environment for boys and girls</li>
+        <li><span class="check">✓</span> Regular tests and parent updates</li>
+        <li><span class="check">✓</span> Focus on character, discipline and values</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CLASSES -->
+<section id="classes" class="soft">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Classes</span>
+      <h2>Nursery to Matric</h2>
+      <p>Admission and books are free in every class.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Class levels">
+      <button class="tab active" data-filter="all">All Classes</button>
+      <button class="tab" data-filter="early">Early Years</button>
+      <button class="tab" data-filter="primary">Primary</button>
+      <button class="tab" data-filter="middle">Middle</button>
+      <button class="tab" data-filter="matric">Matric</button>
+    </div>
+    <div class="class-grid" id="classGrid">
+      <article class="class-card" data-level="early"><span class="lvl">Early Years</span><h3>Nursery &amp; Prep</h3><p>Strong basics through play and activities. English, Urdu, Math and General Knowledge.</p><div class="free-tag">✓ Free Admission · Free Books</div></article>
+      <article class="class-card" data-level="primary"><span class="lvl">Primary</span><h3>Class 1 – 5</h3><p>Reading, writing and Math foundations. English, Urdu, Math, Science and Islamiat.</p><div class="free-tag">✓ Free Admission · Free Books</div></article>
+      <article class="class-card" data-level="middle"><span class="lvl">Middle</span><h3>Class 6 – 8</h3><p>Clear concepts and writing skills. Includes Computer Science and Pakistan Studies.</p><div class="free-tag">✓ Free Admission · Free Books</div></article>
+      <article class="class-card" data-level="matric"><span class="lvl">Matric</span><h3>Class 9 – 10</h3><p>Full board exam preparation with regular tests. Physics, Chemistry, Biology / Computer, Math and English.</p><div class="free-tag">✓ Free Admission · Free Books</div></article>
+    </div>
+  </div>
+</section>
+
+<!-- WHY FREE -->
+<section id="why-free">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="kicker">Why Free?</span>
+      <h2>How Is Education Free?</h2>
+      <p>We are affiliated with PEF. The Government of Punjab provides funding for our school, so parents pay nothing.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>PEF Affiliated</h3><p>Quality is regularly monitored by PEF.</p></div>
+      <div class="step"><div class="num">2</div><h3>Government Funded</h3><p>The Government of Punjab provides funding and facilities for the school.</p></div>
+      <div class="step"><div class="num">3</div><h3>Free Books</h3><p>Students receive all books free from the school.</p></div>
+      <div class="step"><div class="num">4</div><h3>Zero Fee</h3><p>No admission fee, no monthly fee, no hidden charges.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRINCIPAL -->
+<section id="principal" style="padding-top:0">
+  <div class="wrap">
+    <div class="principal">
+      <div><img class="logo-big" src="logo.jpg" alt="Madina Public School logo" /></div>
+      <div>
+        <span class="kicker" style="color:#ffd94d">Principal's Message</span>
+        <h2>Every Child Will Learn. Every Child Will Grow.</h2>
+        <blockquote>“Every child deserves quality education, free of cost. With PEF and Government of Punjab support, admission, books and education at our school are completely free. Send your children to school — we will take care of their future.”</blockquote>
+        <div class="sig"><b>Ghulam Mustafa</b><span>Principal · 0305-2604160</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STAFF -->
+<section id="staff" class="soft">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Our Team</span>
+      <h2>Meet Our Staff</h2>
+      <p>Dedicated teachers for every class — from Nursery to Matric.</p>
+    </div>
+    <div class="staff-counts" aria-label="Staff summary">
+      <div class="staff-count"><b>1</b><span>Principal</span></div>
+      <div class="staff-count"><b>11</b><span>Teachers — 5 Male · 6 Female</span></div>
+      <div class="staff-count"><b>2</b><span>Support Staff</span></div>
+      <div class="staff-count"><b>14</b><span>Total Staff</span></div>
+    </div>
+
+    <h3 class="staff-subhead">Principal</h3>
+    <div class="staff-grid">
+      <article class="staff-card">
+        <div class="avatar">GM</div>
+        <h3>Ghulam Mustafa</h3>
+        <span class="role">Principal</span>
+        <p>Head of Madina Public School.<br /><a href="tel:+923052604160">0305-2604160</a></p>
+      </article>
+    </div>
+
+    <h3 class="staff-subhead">Male Teachers — 5</h3>
+    <div class="staff-grid">
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of male teacher 1"><rect width="200" height="200" fill="#dbeafe"/><ellipse cx="100" cy="188" rx="64" ry="50" fill="#0b3aa8"/><path d="M88 122h24v18H88z" fill="#a0662c"/><circle cx="100" cy="90" r="38" fill="#c68642"/><path d="M61 88a39 39 0 0 1 78 0v-6c0-18-17-28-39-28S61 64 61 82z" fill="#111827"/><path d="M78 118c6 10 14 14 22 14s16-4 22-14c-2 18-10 28-22 28s-20-10-22-28z" fill="#111827"/></svg></div>
+        <h3>Male Teacher 1</h3><span class="role">Math Teacher</span><p>Matric Wing — Class 9 to 10. Board exam preparation.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of male teacher 2"><rect width="200" height="200" fill="#dcfce7"/><ellipse cx="100" cy="188" rx="64" ry="50" fill="#0a7a34"/><path d="M88 122h24v18H88z" fill="#8d5524"/><circle cx="100" cy="90" r="38" fill="#a0662c"/><path d="M61 84a39 36 0 0 1 78 0c-10-12-24-16-39-16s-29 4-39 16z" fill="#1f2937"/><circle cx="86" cy="92" r="3" fill="#111827"/><circle cx="114" cy="92" r="3" fill="#111827"/><path d="M88 108q12 8 24 0" stroke="#7c2d12" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+        <h3>Male Teacher 2</h3><span class="role">Science Teacher</span><p>Middle &amp; Matric — Physics, Chemistry and Biology.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of male teacher 3"><rect width="200" height="200" fill="#fef3c7"/><ellipse cx="100" cy="188" rx="64" ry="50" fill="#7c3aed"/><path d="M88 122h24v18H88z" fill="#c68642"/><circle cx="100" cy="90" r="38" fill="#e0ac69"/><path d="M62 80a38 38 0 0 1 76 0l-8-22H70z" fill="#374151"/><rect x="72" y="88" width="22" height="12" rx="6" fill="none" stroke="#111827" stroke-width="3"/><rect x="106" y="88" width="22" height="12" rx="6" fill="none" stroke="#111827" stroke-width="3"/></svg></div>
+        <h3>Male Teacher 3</h3><span class="role">English Teacher</span><p>Middle Wing — Class 6 to 8. Reading and writing skills.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of male teacher 4"><rect width="200" height="200" fill="#e0e7ff"/><ellipse cx="100" cy="188" rx="64" ry="50" fill="#b45309"/><path d="M88 122h24v18H88z" fill="#8d5524"/><circle cx="100" cy="90" r="38" fill="#c68642"/><path d="M60 86a40 40 0 0 1 80 0v-4a40 32 0 0 0-80 0z" fill="#000"/><path d="M84 122h32l-4 14H88z" fill="#000" opacity=".85"/></svg></div>
+        <h3>Male Teacher 4</h3><span class="role">Urdu Teacher</span><p>Primary Wing — Class 1 to 5. Urdu reading and writing.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of male teacher 5"><rect width="200" height="200" fill="#fce7f3"/><ellipse cx="100" cy="188" rx="64" ry="50" fill="#0f766e"/><path d="M88 122h24v18H88z" fill="#a0662c"/><circle cx="100" cy="90" r="38" fill="#f1c27d"/><path d="M63 82a37 34 0 0 1 74 0c-12-10-24-13-37-13s-25 3-37 13z" fill="#4b5563"/><path d="M86 112q14 7 28 0" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+        <h3>Male Teacher 5</h3><span class="role">Computer Teacher</span><p>Primary &amp; Middle — Computer Science and General Knowledge.</p>
+      </article>
+    </div>
+
+    <h3 class="staff-subhead">Female Teachers — 6</h3>
+    <div class="staff-grid">
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of female teacher 1"><rect width="200" height="200" fill="#fdf2f8"/><ellipse cx="100" cy="190" rx="66" ry="48" fill="#db2777"/><circle cx="100" cy="92" r="50" fill="#0a7a34"/><ellipse cx="100" cy="96" rx="28" ry="34" fill="#f1c27d"/><path d="M72 92a28 34 0 0 1 56 0v-8a28 26 0 0 0-56 0z" fill="#065c27"/></svg></div>
+        <h3>Female Teacher 1</h3><span class="role">Nursery Teacher</span><p>Early Years — play-based learning and basics.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of female teacher 2"><rect width="200" height="200" fill="#ecfdf5"/><ellipse cx="100" cy="190" rx="66" ry="48" fill="#059669"/><circle cx="100" cy="92" r="50" fill="#7c3aed"/><ellipse cx="100" cy="96" rx="28" ry="34" fill="#e0ac69"/><path d="M72 92a28 34 0 0 1 56 0v-8a28 26 0 0 0-56 0z" fill="#5b21b6"/></svg></div>
+        <h3>Female Teacher 2</h3><span class="role">Prep Teacher</span><p>Early Years — English, Urdu and Math readiness.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of female teacher 3"><rect width="200" height="200" fill="#eff6ff"/><ellipse cx="100" cy="190" rx="66" ry="48" fill="#2563eb"/><circle cx="100" cy="92" r="50" fill="#d4a017"/><ellipse cx="100" cy="96" rx="28" ry="34" fill="#c68642"/><path d="M72 92a28 34 0 0 1 56 0v-8a28 26 0 0 0-56 0z" fill="#92400e"/></svg></div>
+        <h3>Female Teacher 3</h3><span class="role">English Teacher</span><p>Primary Wing — Class 1 to 5. Phonics and reading.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of female teacher 4"><rect width="200" height="200" fill="#fff7ed"/><ellipse cx="100" cy="190" rx="66" ry="48" fill="#ea580c"/><circle cx="100" cy="92" r="50" fill="#0b3aa8"/><ellipse cx="100" cy="96" rx="28" ry="34" fill="#f1c27d"/><path d="M72 92a28 34 0 0 1 56 0v-8a28 26 0 0 0-56 0z" fill="#082a7a"/></svg></div>
+        <h3>Female Teacher 4</h3><span class="role">Urdu Teacher</span><p>Primary Wing — Urdu, Islamiat and handwriting.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of female teacher 5"><rect width="200" height="200" fill="#f0fdf4"/><ellipse cx="100" cy="190" rx="66" ry="48" fill="#16a34a"/><circle cx="100" cy="92" r="50" fill="#be185d"/><ellipse cx="100" cy="96" rx="28" ry="34" fill="#e0ac69"/><path d="M72 92a28 34 0 0 1 56 0v-8a28 26 0 0 0-56 0z" fill="#9d174d"/></svg></div>
+        <h3>Female Teacher 5</h3><span class="role">Math Teacher</span><p>Primary Wing — Math basics and mental Math practice.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of female teacher 6"><rect width="200" height="200" fill="#fefce8"/><ellipse cx="100" cy="190" rx="66" ry="48" fill="#ca8a04"/><circle cx="100" cy="92" r="50" fill="#0f766e"/><ellipse cx="100" cy="96" rx="28" ry="34" fill="#c68642"/><path d="M72 92a28 34 0 0 1 56 0v-8a28 26 0 0 0-56 0z" fill="#115e59"/></svg></div>
+        <h3>Female Teacher 6</h3><span class="role">Science Teacher</span><p>Middle Wing — Class 6 to 8. Science and General Knowledge.</p>
+      </article>
+    </div>
+
+    <h3 class="staff-subhead">Support Staff — 2</h3>
+    <div class="staff-grid">
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of school peon"><rect width="200" height="200" fill="#f1f5f9"/><ellipse cx="100" cy="188" rx="64" ry="50" fill="#64748b"/><path d="M88 122h24v18H88z" fill="#8d5524"/><circle cx="100" cy="90" r="38" fill="#a0662c"/><path d="M62 82a38 34 0 0 1 76 0c-11-11-24-15-38-15s-27 4-38 15z" fill="#334155"/><rect x="92" y="150" width="16" height="10" rx="2" fill="#facc15"/></svg></div>
+        <h3>School Peon</h3><span class="role">Support Staff</span><p>Office and classroom support, school bell and daily assistance.</p>
+      </article>
+      <article class="staff-card">
+        <div class="staff-photo"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Art portrait of security guard"><rect width="200" height="200" fill="#e2e8f0"/><ellipse cx="100" cy="188" rx="64" ry="52" fill="#1e3a5f"/><path d="M88 122h24v18H88z" fill="#8d5524"/><circle cx="100" cy="92" r="36" fill="#c68642"/><path d="M58 72h84l-6-18H64z" fill="#0f2748"/><rect x="54" y="70" width="92" height="8" rx="4" fill="#d4a017"/><circle cx="124" cy="158" r="9" fill="#d4a017"/><path d="M82 118c5 9 12 12 18 12s13-3 18-12c-1 14-8 22-18 22s-17-8-18-22z" fill="#111827"/></svg></div>
+        <h3>Security Guard</h3><span class="role">Support Staff</span><p>School gate security and safety of students and staff.</p>
+      </article>
+    </div>
+    <div class="funding-note"><b>Government of Punjab Funding:</b> Our school is funded by the Government of Punjab through the Punjab Education Foundation (PEF) — this support is why education, admission and books are 100% free for every student.</div>
+
+    <div class="apply-grid">
+      <div class="apply-info">
+        <span class="kicker">Jobs</span>
+        <h3>Apply for a Teaching Job</h3>
+        <p>New teachers can apply here. Fill the form — it will open WhatsApp to the Principal with your details.</p>
+        <ul class="checklist">
+          <li><span class="check">✓</span> Teaching posts for Nursery to Matric classes</li>
+          <li><span class="check">✓</span> All subjects — English, Urdu, Math, Science &amp; more</li>
+          <li><span class="check">✓</span> School timing: 8:00 AM – 2:00 PM, Sunday off</li>
+        </ul>
+      </div>
+      <form class="inquiry" id="applyForm">
+        <h3>Teacher Application</h3>
+        <p>Your application will be sent to Principal Ghulam Mustafa on WhatsApp.</p>
+        <label class="f" for="tname">Your Full Name *</label>
+        <input type="text" id="tname" required placeholder="Your full name" />
+        <label class="f" for="tphone">Mobile Number *</label>
+        <input type="tel" id="tphone" required placeholder="03XX-XXXXXXX" />
+        <label class="f" for="tqual">Qualification</label>
+        <select id="tqual">
+          <option>Matric</option><option>Intermediate (FA / FSc)</option>
+          <option selected>Bachelor (BA / BSc / BS)</option><option>Master (MA / MSc / MPhil)</option>
+          <option>B.Ed / M.Ed</option><option>Other</option>
+        </select>
+        <label class="f" for="tsubject">Subject / Class You Want to Teach</label>
+        <input type="text" id="tsubject" placeholder="e.g. English — Class 6 to 8" />
+        <label class="f" for="texp">Teaching Experience</label>
+        <select id="texp">
+          <option>Fresh / No experience</option><option>1 – 2 years</option>
+          <option>3 – 5 years</option><option>More than 5 years</option>
+        </select>
+        <label class="f" for="tmsg">Message (Optional)</label>
+        <textarea id="tmsg" placeholder="Anything else you want to tell us..."></textarea>
+        <button class="btn btn-green" type="submit" style="width:100%;margin-top:16px">Apply on WhatsApp</button>
+        <p class="form-note">Or call directly: <a href="tel:+923052604160">0305-2604160</a> — Principal Ghulam Mustafa</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Gallery</span>
+      <h2>School Life</h2>
+      <p>Sample photos. Real school photos will be added soon.</p>
+    </div>
+    <div class="gallery">
+      <figure><img src="hero-classroom.jpg" alt="Students raising hands during a lesson" loading="lazy" /><figcaption>Classroom Learning</figcaption></figure>
+      <figure><img src="assembly.jpg" alt="Students in morning assembly" loading="lazy" /><figcaption>Morning Assembly</figcaption></figure>
+      <figure><img src="students.jpg" alt="Students learning together" loading="lazy" /><figcaption>Group Learning</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ADMISSION -->
+<section id="admission">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Admissions Open</span>
+      <h2>Free Admission in 4 Easy Steps</h2>
+    </div>
+    <div class="adm-grid">
+      <ol class="adm-steps">
+        <li><span class="n">1</span><div><b>Visit or Call</b><p>Visit the school or call <a href="tel:+923052604160">0305-2604160</a>.</p></div></li>
+        <li><span class="n">2</span><div><b>Submit Documents</b><p>Child's B-Form, father's CNIC, mother's CNIC and child's photo are required.</p></div></li>
+        <li><span class="n">3</span><div><b>Get Free Books</b><p>Books are provided free at admission.</p></div></li>
+        <li><span class="n">4</span><div><b>Start Classes</b><p>Your child joins class from the next day.</p></div></li>
+      </ol>
+      <div class="doc-box">
+        <b class="title">Documents Required for Admission</b>
+        <ul class="checklist" style="margin-top:6px">
+          <li><span class="check">✓</span> Child's B-Form (copy)</li>
+          <li><span class="check">✓</span> Father's CNIC (copy)</li>
+          <li><span class="check">✓</span> Mother's CNIC (copy)</li>
+          <li><span class="check">✓</span> Child's photo</li>
+        </ul>
+      </div>
+      <form class="inquiry" id="inquiryForm">
+        <h3>Admission Inquiry</h3>
+        <p>Fill this form — it will open WhatsApp to the Principal.</p>
+        <label class="f" for="pname">Parent / Guardian Name *</label>
+        <input type="text" id="pname" required placeholder="e.g. Muhammad Ahmad" />
+        <label class="f" for="sname">Child's Name *</label>
+        <input type="text" id="sname" required placeholder="Child's full name" />
+        <label class="f" for="phone">Mobile Number *</label>
+        <input type="tel" id="phone" required placeholder="03XX-XXXXXXX" />
+        <label class="f" for="cls">Class for Admission</label>
+        <select id="cls">
+          <option>Nursery</option><option>Prep</option>
+          <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option>
+          <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+          <option>Class 9 (Matric)</option><option>Class 10 (Matric)</option>
+        </select>
+        <label class="f" for="msg">Message (Optional)</label>
+        <textarea id="msg" placeholder="Write your question here..."></textarea>
+        <button class="btn btn-green" type="submit" style="width:100%;margin-top:16px">Send on WhatsApp</button>
+        <p class="form-note">Or call directly: <a href="tel:+923052604160">0305-2604160</a> — Principal Ghulam Mustafa</p>
+      </form>
+    </div>
+
+    <div style="margin-top:40px">
+      <div class="sec-head" style="margin-bottom:14px"><h2 style="font-size:24px">Frequently Asked Questions</h2></div>
+      <details><summary>Is it really free? <span>+</span></summary><p>Yes, 100% free. The school is PEF-affiliated and government-funded, so admission, monthly fee and books are all free.</p></details>
+      <details><summary>Which classes can my child join? <span>+</span></summary><p>All classes from Nursery to Matric (Class 10), for boys and girls.</p></details>
+      <details><summary>What documents are required? <span>+</span></summary><p>Child's B-Form, father's CNIC, mother's CNIC (copies) and one photo of the child.</p></details>
+      <details><summary>Where do books come from? <span>+</span></summary><p>The school provides all books free. Parents do not need to buy them.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="soft">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Contact</span>
+      <h2>Get in Touch</h2>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-card">
+        <h3>School Address</h3>
+        <div class="contact-row"><b>School</b><span>Madina Public School</span></div>
+        <div class="contact-row"><b>Address</b><span>Basti Khokhar Abad, Tehsil Karor, District Layyah, Punjab, Pakistan</span></div>
+        <div class="contact-row"><b>Affiliation</b><span>Punjab Education Foundation (PEF)</span></div>
+        <div class="contact-row"><b>Classes</b><span>Nursery to Matric</span></div>
+        <div class="contact-row"><b>Timing</b><span>8:00 AM – 2:00 PM</span></div>
+        <div class="contact-row"><b>Weekly Off</b><span>Sunday (closed)</span></div>
+        <div class="call-big">
+          <a class="btn btn-green" href="https://www.google.com/maps/search/?api=1&query=Basti+Khokhar+Abad+Karor+Lal+Esin+Layyah+Punjab">View on Google Maps</a>
+        </div>
+      </div>
+      <div class="contact-card">
+        <h3>Contact the Principal</h3>
+        <div class="contact-row"><b>Principal</b><span>Ghulam Mustafa</span></div>
+        <div class="contact-row"><b>Mobile</b><a href="tel:+923052604160">0305-2604160</a></div>
+        <div class="contact-row"><b>WhatsApp</b><a href="https://wa.me/923052604160">Message on WhatsApp</a></div>
+        <div class="contact-row"><b>Timing</b><span>8:00 AM – 2:00 PM · Sunday closed</span></div>
+        <div class="call-big">
+          <a class="btn btn-green" href="tel:+923052604160">Call Now</a>
+          <a class="btn" style="background:var(--blue);color:#fff" href="#admission">Free Admission</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MPS APP — EMBEDDED -->
+<section id="mps-app" aria-label="MPS App">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Principal / Admin Only</span>
+      <h2>MPS App</h2>
+      <p>Use the school app right here on this page — attendance, students, staff and parent messages. For the Principal / Admin only. Enter the school PIN to sign in.</p>
+    </div>
+    <div class="app-frame-wrap">
+      <iframe id="appFrame" class="app-frame" src="/app" title="MPS App — Madina Public School" loading="lazy" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+    <p class="app-fallback">The MPS App opens right here inside this website — no separate tab. If it does not load above, <a href="#mps-app" id="reloadApp">tap here to load it again on this page</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>Madina Public School</h4>
+        <p style="margin:0">“Building Nation With Quality Education”<br />Basti Khokhar Abad, Tehsil Karor,<br />District Layyah, Punjab</p>
+        <p style="margin-top:8px">PEF Affiliated · 100% Free Education · Nursery to Matric</p>
+        <p style="margin-top:4px">School Timing: 8:00 AM – 2:00 PM · Sunday Closed</p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <a href="#about">About</a>
+        <a href="#classes">Classes</a>
+        <a href="#why-free">Why Free?</a>
+        <a href="#staff">Staff &amp; Jobs</a>
+        <a href="#admission">Admissions</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#mps-app">MPS App</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a href="tel:+923052604160">0305-2604160</a>
+        <a href="https://wa.me/923052604160">WhatsApp</a>
+        <a href="#principal">Principal: Ghulam Mustafa</a>
+        <a href="#contact">Basti Khokhar Abad, Layyah</a>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© Madina Public School, Basti Khokhar Abad — All rights reserved.</span>
+      <span>100% Free Education — Nursery to Matric</span>
+    </div>
+  </div>
+</footer>
+
+<a class="float-call" href="tel:+923052604160" aria-label="Call Principal">Call 0305-2604160</a>
+
+<script>
+(function(){
+  var btn=document.getElementById('menuBtn'), links=document.getElementById('navLinks');
+  btn.addEventListener('click',function(){
+    var open=links.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');
+  });
+  links.addEventListener('click',function(e){ if(e.target.tagName==='A'){ links.classList.remove('open'); btn.setAttribute('aria-expanded','false'); } });
+
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsWrap=document.getElementById('dots');
+  var count=document.getElementById('slideCount');
+  var idx=0, timer=null;
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','Go to slide '+(i+1));
+    b.innerHTML='<i></i>';
+    b.addEventListener('click',function(){ go(i); restart(); });
+    dotsWrap.appendChild(b);
+  });
+  var dots=Array.prototype.slice.call(dotsWrap.children);
+  function go(n){
+    slides[idx].classList.remove('active'); dots[idx].classList.remove('active');
+    idx=(n+slides.length)%slides.length;
+    slides[idx].classList.add('active'); dots[idx].classList.add('active');
+    count.textContent=(idx+1)+' / '+slides.length;
+  }
+  function restart(){ clearInterval(timer); if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){ timer=setInterval(function(){ go(idx+1); },5000); } }
+  document.getElementById('prevBtn').addEventListener('click',function(){ go(idx-1); restart(); });
+  document.getElementById('nextBtn').addEventListener('click',function(){ go(idx+1); restart(); });
+  dots[0].classList.add('active');
+  var hero=document.querySelector('.hero');
+  hero.addEventListener('mouseenter',function(){ clearInterval(timer); });
+  hero.addEventListener('mouseleave',restart);
+  var sx=null;
+  hero.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; },{passive:true});
+  hero.addEventListener('touchend',function(e){ if(sx===null) return; var dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>45){ go(idx+(dx<0?1:-1)); restart(); } sx=null; },{passive:true});
+  restart();
+
+  var tabs=document.querySelectorAll('.tab'), cards=document.querySelectorAll('.class-card');
+  tabs.forEach(function(t){
+    t.addEventListener('click',function(){
+      tabs.forEach(function(x){x.classList.remove('active');});
+      t.classList.add('active');
+      var f=t.getAttribute('data-filter');
+      cards.forEach(function(c){
+        var levels=(c.getAttribute('data-level')||'').split(' ');
+        c.style.display=(f==='all'||levels.indexOf(f)>-1)?'':'none';
+      });
+    });
+  });
+
+  document.getElementById('inquiryForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var p=document.getElementById('pname').value.trim();
+    var s=document.getElementById('sname').value.trim();
+    var ph=document.getElementById('phone').value.trim();
+    var cl=document.getElementById('cls').value;
+    var m=document.getElementById('msg').value.trim();
+    var text='Hello, I want FREE admission information for Madina Public School.\n'
+      +'Parent name: '+p+'\nChild name: '+s+'\nMobile: '+ph+'\nClass: '+cl+(m?'\nMessage: '+m:'');
+    window.location.href='https://wa.me/923052604160?text='+encodeURIComponent(text);
+  });
+
+  document.getElementById('applyForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var n=document.getElementById('tname').value.trim();
+    var ph=document.getElementById('tphone').value.trim();
+    var q=document.getElementById('tqual').value;
+    var sub=document.getElementById('tsubject').value.trim();
+    var ex=document.getElementById('texp').value;
+    var m=document.getElementById('tmsg').value.trim();
+    var text='Hello, I want to apply for a TEACHING JOB at Madina Public School.\n'
+      +'Name: '+n+'\nMobile: '+ph+'\nQualification: '+q
+      +(sub?'\nSubject / Class: '+sub:'')+'\nExperience: '+ex+(m?'\nMessage: '+m:'');
+    window.location.href='https://wa.me/923052604160?text='+encodeURIComponent(text);
+  });
+  var reloadLink=document.getElementById('reloadApp'), frame=document.getElementById('appFrame');
+  if(reloadLink&&frame){ reloadLink.addEventListener('click',function(e){ e.preventDefault(); var src=frame.getAttribute('src'); frame.setAttribute('src','about:blank'); setTimeout(function(){ frame.setAttribute('src',src); },60); document.getElementById('mps-app').scrollIntoView({behavior:'smooth'}); }); }
+})();
+</script>
+</body>
+</html>

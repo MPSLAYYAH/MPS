@@ -5,7 +5,8 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'data.json');
+const DATA_DIR = (process.env.DATA_DIR || '').trim() || __dirname;
+const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const CLASSES = ['Nursery', 'Prep', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
 // ---- PIN lock (added v2) ----
@@ -33,6 +34,7 @@ function requireAuth(req, res, next) {
 
 function loadData() {
   try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
     if (!fs.existsSync(DATA_FILE)) {
       const empty = { students: [], attendance: {}, staff: [] };
       fs.writeFileSync(DATA_FILE, JSON.stringify(empty, null, 2));
@@ -62,14 +64,21 @@ function toWaNumber(raw) {
 }
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
-// Fallback: if index.html was uploaded at the repo root instead of public/,
-// serve it at "/" (only this one file, nothing else from the root).
-app.get('/', (req, res, next) => {
-  const rootIndex = path.join(__dirname, 'index.html');
-  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
-  return next();
-});
+// v5 unified: website + MPS App on ONE server / one domain.
+// Only these named files are served - server.js, data.json and package
+// files are never web-accessible.
+const PUBLIC_FILES = {
+  '/': 'website.html',
+  '/app': 'app.html',
+  '/logo.jpg': 'logo.jpg',
+  '/hero-classroom.jpg': 'hero-classroom.jpg',
+  '/assembly.jpg': 'assembly.jpg',
+  '/classroom.jpg': 'classroom.jpg',
+  '/students.jpg': 'students.jpg'
+};
+for (const [route, file] of Object.entries(PUBLIC_FILES)) {
+  app.get(route, (req, res) => res.sendFile(path.join(__dirname, file)));
+}
 
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public School' }));
 
