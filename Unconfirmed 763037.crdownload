@@ -1,0 +1,195 @@
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, 'data.json');
+const CLASSES = ['Nursery', 'Prep', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+
+// ---- PIN lock (added v2) ----
+// The school PIN is NEVER stored in this code or on GitHub.
+// Set it in Render: Dashboard -> service -> Environment -> APP_PIN = your 4-digit PIN.
+// If APP_PIN is not set, the app stays locked and /api/auth-status reports pinSet:false.
+// Login returns a random token (kept only in server memory + the teacher's own phone
+// browser). Every /api/* call except /api/health, /api/login and /api/auth-status
+// needs header "x-app-token: <token>". Tokens are forgotten when the service restarts,
+// so teachers simply enter the PIN again.
+const APP_PIN = (process.env.APP_PIN || '').trim();
+const tokens = new Set();
+function pinMatches(pin) {
+  if (!APP_PIN) return false;
+  const a = Buffer.from(String(pin || ''));
+  const b = Buffer.from(APP_PIN);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+function requireAuth(req, res, next) {
+  const token = req.get('x-app-token') || '';
+  if (token && tokens.has(token)) return next();
+  return res.status(401).json({ error: 'PIN required. Please enter the school PIN.' });
+}
+
+function loadData() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) {
+      const empty = { students: [], attendance: {} };
+      fs.writeFileSync(DATA_FILE, JSON.stringify(empty, null, 2));
+      return empty;
+    }
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (!Array.isArray(parsed.students)) parsed.students = [];
+    if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
+    return parsed;
+  } catch (e) {
+    return { students: [], attendance: {} };
+  }
+}
+
+function saveData(data) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+}
+
+// Convert a Pakistani mobile number to wa.me international format.
+// 0305xxxxxxx -> 92305xxxxxxx ; 92305... stays ; +92305... -> 92305...
+function toWaNumber(raw) {
+  let n = String(raw || '').replace(/[^0-9]/g, '');
+  if (n.startsWith('00')) n = n.slice(2);
+  if (n.startsWith('0')) n = '92' + n.slice(1);
+  return n;
+}
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+// Fallback: if index.html was uploaded at the repo root instead of public/,
+// serve it at "/" (only this one file, nothing else from the root).
+app.get('/', (req, res, next) => {
+  const rootIndex = path.join(__dirname, 'index.html');
+  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
+  return next();
+});
+
+app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public School' }));
+
+// Is a PIN configured? (does not reveal the PIN)
+app.get('/api/auth-status', (req, res) => res.json({ pinSet: Boolean(APP_PIN) }));
+
+// POST /api/login { pin } -> { token }  (token is random, not the PIN)
+app.post('/api/login', (req, res) => {
+  if (!APP_PIN) return res.status(503).json({ error: 'PIN not set. Set APP_PIN in Render Environment.' });
+  const { pin } = req.body || {};
+  if (!pinMatches(pin)) return res.status(401).json({ error: 'Wrong PIN. Please try again.' });
+  const token = crypto.randomBytes(32).toString('hex');
+  tokens.add(token);
+  res.json({ token });
+});
+
+app.post('/api/logout', (req, res) => {
+  const token = req.get('x-app-token') || '';
+  if (token) tokens.delete(token);
+  res.json({ ok: true });
+});
+
+// Everything below needs the PIN token.
+app.use('/api', requireAuth);
+
+app.get('/api/classes', (req, res) => res.json(CLASSES));
+
+// ---- Students ----
+app.get('/api/students', (req, res) => {
+  const data = loadData();
+  let list = data.students;
+  if (req.query.class) list = list.filter((s) => s.class === req.query.class);
+  res.json(list);
+});
+
+app.post('/api/students', (req, res) => {
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber } = req.body || {};
+  if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
+  if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
+  const data = loadData();
+  const student = {
+    id: crypto.randomUUID(),
+    name: String(name).trim(),
+    fatherName: String(fatherName || '').trim(),
+    class: cls,
+    registrationNo: String(registrationNo || '').trim(),
+    whatsappNumber: String(whatsappNumber || '').trim(),
+  };
+  data.students.push(student);
+  saveData(data);
+  res.status(201).json(student);
+});
+
+app.put('/api/students/:id', (req, res) => {
+  const data = loadData();
+  const idx = data.students.findIndex((s) => s.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber } = req.body || {};
+  if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
+  data.students[idx] = {
+    ...data.students[idx],
+    ...(name !== undefined ? { name: String(name).trim() } : {}),
+    ...(fatherName !== undefined ? { fatherName: String(fatherName).trim() } : {}),
+    ...(cls !== undefined ? { class: cls } : {}),
+    ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
+    ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
+  };
+  saveData(data);
+  res.json(data.students[idx]);
+});
+
+app.delete('/api/students/:id', (req, res) => {
+  const data = loadData();
+  const before = data.students.length;
+  data.students = data.students.filter((s) => s.id !== req.params.id);
+  if (data.students.length === before) return res.status(404).json({ error: 'Student not found.' });
+  saveData(data);
+  res.json({ ok: true });
+});
+
+// ---- Attendance ----
+// GET /api/attendance?date=YYYY-MM-DD&class=Prep
+app.get('/api/attendance', (req, res) => {
+  const { date, class: cls } = req.query;
+  if (!date) return res.status(400).json({ error: 'date is required.' });
+  const data = loadData();
+  const day = data.attendance[date] || {};
+  let students = data.students;
+  if (cls) students = students.filter((s) => s.class === cls);
+  res.json({
+    date,
+    records: students.map((s) => ({ studentId: s.id, status: day[s.id] || '' })),
+  });
+});
+
+// POST /api/attendance  { date, class, records: { studentId: "Present"|"Absent" } }
+app.post('/api/attendance', (req, res) => {
+  const { date, records } = req.body || {};
+  if (!date || !records || typeof records !== 'object') {
+    return res.status(400).json({ error: 'date and records are required.' });
+  }
+  const data = loadData();
+  if (!data.attendance[date]) data.attendance[date] = {};
+  for (const [studentId, status] of Object.entries(records)) {
+    if (status === 'Present' || status === 'Absent') data.attendance[date][studentId] = status;
+  }
+  saveData(data);
+  res.json({ ok: true, date });
+});
+
+// GET /api/absent?date=YYYY-MM-DD[&class=Prep]
+app.get('/api/absent', (req, res) => {
+  const { date, class: cls } = req.query;
+  if (!date) return res.status(400).json({ error: 'date is required.' });
+  const data = loadData();
+  const day = data.attendance[date] || {};
+  let absent = data.students.filter((s) => day[s.id] === 'Absent');
+  if (cls) absent = absent.filter((s) => s.class === cls);
+  res.json(absent.map((s) => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
+});
+
+app.listen(PORT, () => {
+  console.log(`Madina Public School app running on port ${PORT}`);
+});
