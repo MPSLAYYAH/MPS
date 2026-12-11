@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "description": "Madina Public School - attendance and WhatsApp messaging app",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "madina-school-app",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "2.0.0"
+}
