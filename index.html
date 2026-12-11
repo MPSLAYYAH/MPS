@@ -47,6 +47,7 @@
   <button data-tab="attendance">Attendance</button>
   <button data-tab="absent">Absent</button>
   <button data-tab="notice">Notice</button>
+  <button data-tab="staff">Staff</button>
   <button id="logoutBtn" style="display:none">Logout</button>
 </nav>
 <div id="lock">
@@ -105,6 +106,24 @@
   <button class="btn" id="buildNotice">Make Send List</button>
   <div class="msg" id="noticeMsg"></div>
   <div id="noticeList" style="margin-top:12px"></div>
+</section>
+<section id="staff">
+  <h2 id="staffFormTitle">Add Staff</h2>
+  <input type="hidden" id="staffId">
+  <label>Name</label><input id="sName" placeholder="Staff name">
+  <label>Designation / Class / Subject</label><input id="sRole" placeholder="e.g. Teacher — Class 5, Peon, Security Guard">
+  <label>WhatsApp Number</label><input id="sWa" placeholder="03xxxxxxxxx" inputmode="tel">
+  <button class="btn" id="saveStaff">Save Staff</button>
+  <button class="btn gold" id="cancelStaffEdit" style="display:none">Cancel Edit</button>
+  <div class="msg" id="staffMsg"></div>
+  <h2 style="margin-top:22px">Message to Staff</h2>
+  <label>Message</label>
+  <textarea id="staffText" rows="4" placeholder="e.g. Tomorrow school timing will be 8:00 AM to 2:00 PM. All staff please reach on time. — Principal, Madina Public School"></textarea>
+  <button class="btn" id="buildStaffMsg">Make Send List (All Staff)</button>
+  <div class="msg" id="staffSendMsg"></div>
+  <div id="staffSendList" style="margin-top:12px"></div>
+  <h2 style="margin-top:22px">Staff List</h2>
+  <div id="staffList"></div>
 </section>
 </main>
 <script>
@@ -269,6 +288,61 @@ $('buildNotice').addEventListener('click', async()=>{
   });
   $('noticeMsg').textContent = count ? ('Send list ready: '+count+' parents. Tap Send for each parent.') : 'No students with a WhatsApp number found.';
 });
+
+let staffMembers = [];
+async function loadStaff(){
+  staffMembers = await api('/api/staff');
+  const box = $('staffList'); box.innerHTML = staffMembers.length ? '' : '<p>No staff added yet.</p>';
+  staffMembers.forEach(s=>{
+    const d=document.createElement('div'); d.className='card';
+    const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
+    info.querySelector('b').textContent = s.name + (s.role ? ' — ' + s.role : '');
+    info.querySelector('small').textContent = 'WhatsApp: ' + (s.whatsappNumber || 'No number');
+    d.appendChild(info);
+    const acts=document.createElement('div');
+    if(s.whatsappNumber){
+      const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
+      a.href='https://wa.me/'+toWa(s.whatsappNumber); a.textContent='WhatsApp';
+      acts.appendChild(a);
+    }
+    const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Edit';
+    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('staffFormTitle').textContent='Edit Staff'; $('cancelStaffEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    const db=document.createElement('button'); db.className='btn small red'; db.textContent='Delete';
+    db.onclick=async()=>{ if(confirm('Delete '+s.name+'?')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
+    acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
+  });
+}
+$('cancelStaffEdit').addEventListener('click', ()=>{ $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); });
+$('saveStaff').addEventListener('click', async()=>{
+  const body={ name:$('sName').value, role:$('sRole').value, whatsappNumber:$('sWa').value };
+  try{
+    const id=$('staffId').value;
+    if(id) await api('/api/staff/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    else await api('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('staffMsg').textContent='Saved.'; $('cancelStaffEdit').click(); loadStaff();
+  }catch(e){ $('staffMsg').textContent=e.message; }
+});
+$('buildStaffMsg').addEventListener('click', async()=>{
+  const text=$('staffText').value.trim();
+  if(!text){ $('staffSendMsg').textContent='Please type a message first.'; return; }
+  const all = await api('/api/staff');
+  const box=$('staffSendList'); box.innerHTML='';
+  let count=0;
+  all.forEach(s=>{
+    if(!s.whatsappNumber) return; count++;
+    const d=document.createElement('div'); d.className='card';
+    const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
+    info.querySelector('b').textContent=s.name+(s.role?' — '+s.role:'');
+    info.querySelector('small').textContent=s.whatsappNumber;
+    const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
+    a.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(text);
+    a.textContent='Send';
+    a.onclick=()=>{ d.classList.add('sent'); a.textContent='Sent \u2713'; };
+    d.append(info,a); box.appendChild(d);
+  });
+  $('staffSendMsg').textContent = count ? ('Send list ready: '+count+' staff. Tap Send for each staff member.') : 'No staff with a WhatsApp number found.';
+});
+document.querySelector('nav button[data-tab="staff"]').addEventListener('click', loadStaff);
 checkAuth();
 </script>
 </body>

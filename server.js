@@ -34,16 +34,17 @@ function requireAuth(req, res, next) {
 function loadData() {
   try {
     if (!fs.existsSync(DATA_FILE)) {
-      const empty = { students: [], attendance: {} };
+      const empty = { students: [], attendance: {}, staff: [] };
       fs.writeFileSync(DATA_FILE, JSON.stringify(empty, null, 2));
       return empty;
     }
     const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     if (!Array.isArray(parsed.students)) parsed.students = [];
+    if (!Array.isArray(parsed.staff)) parsed.staff = [];
     if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
     return parsed;
   } catch (e) {
-    return { students: [], attendance: {} };
+    return { students: [], attendance: {}, staff: [] };
   }
 }
 
@@ -188,6 +189,51 @@ app.get('/api/absent', (req, res) => {
   let absent = data.students.filter((s) => day[s.id] === 'Absent');
   if (cls) absent = absent.filter((s) => s.class === cls);
   res.json(absent.map((s) => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
+});
+
+// ---- Staff (separate from students) ----
+app.get('/api/staff', (req, res) => {
+  const data = loadData();
+  res.json((data.staff || []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
+});
+app.post('/api/staff', (req, res) => {
+  const { name, role, whatsappNumber } = req.body || {};
+  if (!name) return res.status(400).json({ error: 'Name is required.' });
+  const data = loadData();
+  if (!Array.isArray(data.staff)) data.staff = [];
+  const member = {
+    id: crypto.randomUUID(),
+    name: String(name).trim(),
+    role: String(role || '').trim(),
+    whatsappNumber: String(whatsappNumber || '').trim(),
+  };
+  data.staff.push(member);
+  saveData(data);
+  res.status(201).json(member);
+});
+app.put('/api/staff/:id', (req, res) => {
+  const data = loadData();
+  if (!Array.isArray(data.staff)) data.staff = [];
+  const idx = data.staff.findIndex(s => s.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Staff member not found.' });
+  const { name, role, whatsappNumber } = req.body || {};
+  data.staff[idx] = {
+    ...data.staff[idx],
+    ...(name !== undefined ? { name: String(name).trim() } : {}),
+    ...(role !== undefined ? { role: String(role).trim() } : {}),
+    ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
+  };
+  saveData(data);
+  res.json(data.staff[idx]);
+});
+app.delete('/api/staff/:id', (req, res) => {
+  const data = loadData();
+  if (!Array.isArray(data.staff)) data.staff = [];
+  const before = data.staff.length;
+  data.staff = data.staff.filter(s => s.id !== req.params.id);
+  if (data.staff.length === before) return res.status(404).json({ error: 'Staff member not found.' });
+  saveData(data);
+  res.json({ ok: true });
 });
 
 app.listen(PORT, () => {
