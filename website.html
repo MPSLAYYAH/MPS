@@ -306,7 +306,7 @@
 </header>
 
 <!-- HERO SLIDER -->
-<div class="hero" id="home">
+<div class="hero page" id="home" data-page="home">
   <div class="slides" id="slides">
     <div class="slide active">
       <img class="bg" src="hero-classroom.jpg" alt="Students raising hands in a classroom" />
@@ -355,7 +355,7 @@
 </div>
 
 <!-- FREE BANNER -->
-<div class="free-banner" aria-label="Free education highlights">
+<div class="free-banner page" data-page="home" aria-label="Free education highlights">
   <div class="wrap">
     <div class="free-item"><b class="big">100% FREE</b><span>Education</span></div>
     <div class="free-item"><b>FREE</b><span>Admission</span></div>
@@ -365,7 +365,7 @@
 </div>
 
 <!-- KEY INFORMATION -->
-<section id="key-info" style="padding-bottom:0">
+<section class="page" data-page="home" id="key-info" style="padding-bottom:0">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">At a Glance</span>
@@ -384,7 +384,7 @@
 </section>
 
 <!-- ABOUT -->
-<section id="about">
+<section class="page" data-page="about" id="about">
   <div class="wrap about-grid">
     <div><img class="main" src="classroom.jpg" alt="Students learning in a classroom" /></div>
     <div class="about-copy">
@@ -413,7 +413,7 @@
 </section>
 
 <!-- CLASSES -->
-<section id="classes" class="soft">
+<section class="soft page" data-page="classes" id="classes">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Classes</span>
@@ -437,7 +437,7 @@
 </section>
 
 <!-- WHY FREE -->
-<section id="why-free">
+<section class="page" data-page="why-free" id="why-free">
   <div class="wrap">
     <div class="sec-head center">
       <span class="kicker">Why Free?</span>
@@ -454,7 +454,7 @@
 </section>
 
 <!-- PRINCIPAL -->
-<section id="principal" style="padding-top:0">
+<section class="page" data-page="home" id="principal" style="padding-top:0">
   <div class="wrap">
     <div class="principal">
       <div><img class="logo-big" src="logo.jpg" alt="Madina Public School logo" /></div>
@@ -469,7 +469,7 @@
 </section>
 
 <!-- STAFF -->
-<section id="staff" class="soft">
+<section class="soft page" data-page="staff" id="staff">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Our Team</span>
@@ -536,7 +536,7 @@
 </section>
 
 <!-- GALLERY -->
-<section id="gallery">
+<section class="page" data-page="gallery" id="gallery">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Gallery</span>
@@ -550,7 +550,7 @@
 </section>
 
 <!-- ADMISSION -->
-<section id="admission">
+<section class="page" data-page="admission" id="admission">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Admissions Open</span>
@@ -606,7 +606,7 @@
 </section>
 
 <!-- CONTACT -->
-<section id="contact" class="soft">
+<section class="soft page" data-page="contact" id="contact">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Contact</span>
@@ -642,7 +642,7 @@
 </section>
 
 <!-- MPS APP — EMBEDDED -->
-<section id="mps-app" aria-label="MPS App">
+<section class="page" data-page="mps-app" id="mps-app" aria-label="MPS App">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Principal / Admin Only</span>
@@ -658,7 +658,7 @@
 
 
 <!-- ADMIN -->
-<section id="admin" style="display:none">
+<section class="page" data-page="admin" id="admin" style="display:none">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Admin</span>
@@ -987,9 +987,22 @@ document.getElementById('adminLink').addEventListener('click',function(e){
     sections.forEach(function(sec){if(sec.offsetTop<=pos)current=sec.id;});
     setActive(current);
   }
-  window.addEventListener('scroll',onScroll,{passive:true});
-  onScroll();
+  /* page-wise nav handles active highlight */
 })();
+
+  // Page-wise navigation: only the clicked page shows
+  const PAGES=['home','about','classes','why-free','staff','gallery','admission','contact','mps-app','admin'];
+  function showPage(page){
+    if(!PAGES.includes(page)) page='home';
+    document.querySelectorAll('.page').forEach(el=>{ el.style.display = el.dataset.page===page ? '' : 'none'; });
+    if(page==='admin'){ document.getElementById('admin').style.display=''; }
+    document.querySelectorAll('#navLinks a').forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+page));
+    document.getElementById('navLinks').classList.remove('open');
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function route(){ showPage((location.hash||'#home').slice(1)); }
+  window.addEventListener('hashchange',route);
+  route();
 </script>
 </body>
 </html>
