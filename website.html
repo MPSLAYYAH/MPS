@@ -245,6 +245,31 @@
     footer .cols{grid-template-columns:1fr}
     .topstrip .wrap{justify-content:center;text-align:center}
   }
+
+  /* Mobile + tablet polish */
+  img,iframe{max-width:100%}
+  body{overflow-x:hidden}
+  @media (max-width:1024px){
+    .gallery{grid-template-columns:1fr 1fr}
+    .staff-grid{grid-template-columns:repeat(3,1fr)}
+    .about-grid{grid-template-columns:1fr}
+    .adm-grid,.apply-grid{grid-template-columns:1fr}
+    .contact-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:680px){
+    .brand img{width:44px;height:44px}
+    .brand b{font-size:16px}
+    .brand span span{font-size:11px}
+    h1{font-size:32px;line-height:1.15}
+    h2{font-size:26px}
+    input,select,textarea{font-size:16px}
+    .staff-counts{grid-template-columns:1fr 1fr}
+    .free-banner .wrap{grid-template-columns:1fr 1fr}
+    .app-frame{height:78vh;min-height:520px}
+    .contact-row{flex-direction:column;gap:2px}
+    .contact-row b{min-width:0}
+    .tabs{flex-wrap:wrap}
+  }
   @media (prefers-reduced-motion: reduce){
     html{scroll-behavior:auto}
     .slide{transition:none}
