@@ -855,6 +855,15 @@ fetch('/api/gallery').then(r=>r.json()).then(list=>{
   var profiles=[];
   function esc(t){var d=document.createElement('div');d.textContent=t||'';return d.innerHTML;}
   function initials(n){return (n||'?').replace(/^(Sir|Teacher)\s+/,'').split(/\s+/).map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();}
+
+  function staffIcon(p){
+    var role=(p.role||'').toLowerCase();
+    var svg=function(path){return '<svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+path+'"/></svg>';};
+    if(role.indexOf('security')>-1) return svg('M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm-1.2 14.6l6-6-1.4-1.4-4.6 4.6-2.2-2.2-1.4 1.4 3.6 3.6z');
+    if(role.indexOf('peon')>-1) return svg('M20.7 3.3a1 1 0 0 0-1.4 0l-8.6 8.6-1.4-1.4 8.6-8.6a1 1 0 1 0-1.4-1.4L7.9 9.1a2 2 0 0 0 0 2.8l.4.4L3 17.6V21h3.4l5.3-5.3.4.4a2 2 0 0 0 2.8 0l8.6-8.6a1 1 0 0 0 0-1.4l-2.8-2.8z');
+    if(p.group==='Female Teachers') return svg('M12 3a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 12 3zm0 7.2c2.8 0 5.5 1.8 5.5 4.6V21h-3v-4.2h-5V21h-3v-6.2c0-2.8 2.7-4.6 5.5-4.6z');
+    return svg('M12 3a3.4 3.4 0 1 1 0 6.8A3.4 3.4 0 0 1 12 3zm0 8c3 0 6 1.9 6 4.4V21h-3.2v-4.6H9.2V21H6v-5.6C6 12.9 9 11 12 11z');
+  }
   function renderStaff(){
     var wrap=document.getElementById('staffDynamic'); if(!wrap) return;
     var html='';
@@ -863,7 +872,7 @@ fetch('/api/gallery').then(r=>r.json()).then(list=>{
       if(!list.length) return;
       html+='<h3 class="staff-subhead">'+esc(g)+(g==='Principal'?'':' — '+list.length)+'</h3><div class="staff-grid">';
       list.forEach(function(p){
-        html+='<article class="staff-card">'+(p.photo?'<div class="staff-photo"><img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" style="width:100%;height:100%;object-fit:cover"></div>':'<div class="avatar">'+esc(initials(p.name))+'</div>')
+        html+='<article class="staff-card">'+(p.photo?'<div class="staff-photo"><img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" style="width:100%;height:100%;object-fit:cover"></div>':'<div class="avatar">'+staffIcon(p)+'</div>')
           +'<h3>'+esc(p.name)+'</h3><span class="role">'+esc(p.role)+'</span><p>'+esc(p.detail)+'</p></article>';
       });
       html+='</div>';
