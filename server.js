@@ -165,7 +165,7 @@ app.get('/api/students', (req, res) => {
 });
 
 app.post('/api/students', requirePrincipal, (req, res) => {
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender } = req.body || {};
   if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   const data = loadData();
@@ -176,6 +176,7 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     class: cls,
     registrationNo: String(registrationNo || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
+    gender: gender === 'Female' ? 'Female' : 'Male',
   };
   data.students.push(student);
   saveData(data);
@@ -186,7 +187,7 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender } = req.body || {};
   if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   data.students[idx] = {
     ...data.students[idx],
@@ -195,6 +196,7 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(cls !== undefined ? { class: cls } : {}),
     ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
+    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : 'Male' } : {}),
   };
   saveData(data);
   res.json(data.students[idx]);
@@ -265,6 +267,7 @@ app.post('/api/staff', requirePrincipal, (req, res) => {
     name: String(name).trim(),
     role: String(role || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
+    gender: gender === 'Female' ? 'Female' : 'Male',
   };
   data.staff.push(member);
   saveData(data);
@@ -281,6 +284,7 @@ app.put('/api/staff/:id', requirePrincipal, (req, res) => {
     ...(name !== undefined ? { name: String(name).trim() } : {}),
     ...(role !== undefined ? { role: String(role).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
+    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : 'Male' } : {}),
   };
   saveData(data);
   res.json(data.staff[idx]);

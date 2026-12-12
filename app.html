@@ -79,6 +79,8 @@
     <div><label>Class</label><select id="fClass"></select></div>
     <div><label>Registration No</label><input id="fReg" placeholder="e.g. 101"></div>
   </div>
+  <label>Gender</label>
+  <select id="fGender"><option>Male</option><option>Female</option></select>
   <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit" style="display:none">Cancel Edit</button>
@@ -247,7 +249,14 @@ function renderClassCounts(){
     box.appendChild(b);
   };
   chip('Total Students', allStudents.length, '');
-  CLASSES.forEach(c=>chip('Class '+c, allStudents.filter(s=>s.class===c).length, c));
+  chip('Boys', allStudents.filter(s=>s.gender!=='Female').length, '');
+  chip('Girls', allStudents.filter(s=>s.gender==='Female').length, '');
+  CLASSES.forEach(c=>{
+    const inClass=allStudents.filter(s=>s.class===c);
+    const boys=inClass.filter(s=>s.gender!=='Female').length;
+    const girls=inClass.filter(s=>s.gender==='Female').length;
+    chip('Class '+c, inClass.length+' (Boys '+boys+' / Girls '+girls+')', c);
+  });
 }
 function renderStudents(){
   const cls=$('listClass').value;
@@ -261,11 +270,11 @@ function renderStudents(){
   students.forEach(s=>{
     const d=document.createElement('div'); d.className='card';
     d.innerHTML = '<div class="info"><b></b><small></small></div>';
-    d.querySelector('b').textContent = s.name + ' — Class ' + s.class;
+    d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     const acts=document.createElement('div');
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Edit';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('formTitle').textContent='Edit Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('formTitle').textContent='Edit Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Delete';
     db.onclick=async()=>{ if(confirm('Delete '+s.name+'?')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
@@ -275,7 +284,7 @@ $('listClass').addEventListener('change', ()=>{ renderClassCounts(); renderStude
 $('studentSearch').addEventListener('input', renderStudents);
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa'].forEach(i=>$(i).value=''); });
 $('saveStudent').addEventListener('click', async()=>{
-  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value };
+  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value };
   try{
     const id=$('studentId').value;
     if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
