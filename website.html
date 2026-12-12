@@ -623,7 +623,7 @@
 
 
 <!-- ADMIN -->
-<section id="admin">
+<section id="admin" style="display:none">
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Admin</span>
@@ -684,6 +684,7 @@
         <a href="#admission">Admissions</a>
         <a href="#gallery">Gallery</a>
         <a href="#mps-app">MPS App</a>
+        <a href="#admin" id="adminLink">Admin Login</a>
       </div>
       <div>
         <h4>Contact</h4>
@@ -927,6 +928,14 @@ fetch('/api/gallery').then(r=>r.json()).then(list=>{
   });
   if(token) showPanel(true);
 })();
+</script>
+<script>
+document.getElementById('adminLink').addEventListener('click',function(e){
+  e.preventDefault();
+  var sec=document.getElementById('admin');
+  sec.style.display='block';
+  sec.scrollIntoView({behavior:'smooth'});
+});
 </script>
 </body>
 </html>
