@@ -519,9 +519,7 @@
       <p>Result, event and exam photos of Madina Public School.</p>
     </div>
     <div class="gallery" id="galleryGrid">
-      <figure><img src="hero-classroom.jpg" alt="Students raising hands during a lesson" loading="lazy" /><figcaption>Classroom Learning</figcaption></figure>
-      <figure><img src="assembly.jpg" alt="Students in morning assembly" loading="lazy" /><figcaption>Morning Assembly</figcaption></figure>
-      <figure><img src="students.jpg" alt="Students learning together" loading="lazy" /><figcaption>Group Learning</figcaption></figure>
+      <figure><img src="main-gate.jpg" alt="Madina Public School main gate" loading="lazy" /><figcaption>Main Gate — Madina Public School</figcaption></figure>
     </div>
   </div>
 </section>
@@ -799,7 +797,7 @@
 <script>
 fetch('/api/gallery').then(r=>r.json()).then(list=>{
   if(!Array.isArray(list)||!list.filter(p=>p.category!=='Staff').length) return;
-  const grid=document.getElementById('galleryGrid'); grid.innerHTML='';
+  const grid=document.getElementById('galleryGrid');
   list.filter(p=>p.category!=='Staff').forEach(p=>{
     const f=document.createElement('figure');
     const img=document.createElement('img'); img.src=p.url; img.loading='lazy'; img.alt=p.caption||p.category;
