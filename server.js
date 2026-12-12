@@ -32,11 +32,24 @@ function requireAuth(req, res, next) {
   return res.status(401).json({ error: 'PIN required. Please enter the school PIN.' });
 }
 
+// Staff names given by the Principal (2026-12-12). Seeded when the staff
+// list is empty so they survive free-hosting data resets; WhatsApp numbers
+// are added later by editing each staff member in the app.
+const DEFAULT_STAFF = [
+  'Sir Mudasir', 'Sir Majeed', 'Sir Ashraf', 'Sir Saeed', 'Sir Haseeb',
+  'Teacher Gull', 'Teacher Ayesha', 'Teacher Humaira', 'Teacher Nadia',
+  'Teacher Safia', 'Teacher Samreen'
+].map((name, i) => ({ id: 'staff-' + (i + 1), name, role: 'Teacher', whatsappNumber: '' }))
+  .concat([
+    { id: 'staff-12', name: 'M Ibrahim', role: 'Peon', whatsappNumber: '' },
+    { id: 'staff-13', name: 'M Adnan', role: 'Security Guard', whatsappNumber: '' }
+  ]);
+
 function loadData() {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     if (!fs.existsSync(DATA_FILE)) {
-      const empty = { students: [], attendance: {}, staff: [] };
+      const empty = { students: [], attendance: {}, staff: DEFAULT_STAFF };
       fs.writeFileSync(DATA_FILE, JSON.stringify(empty, null, 2));
       return empty;
     }
@@ -44,6 +57,10 @@ function loadData() {
     if (!Array.isArray(parsed.students)) parsed.students = [];
     if (!Array.isArray(parsed.staff)) parsed.staff = [];
     if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
+    if (parsed.staff.length === 0) {
+      parsed.staff = DEFAULT_STAFF;
+      fs.writeFileSync(DATA_FILE, JSON.stringify(parsed, null, 2));
+    }
     return parsed;
   } catch (e) {
     return { students: [], attendance: {}, staff: [] };
