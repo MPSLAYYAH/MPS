@@ -89,7 +89,7 @@ function toWaNumber(raw) {
   return n;
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '8mb' }));
 // v5 unified: website + MPS App on ONE server / one domain.
 // Only these named files are served - server.js, data.json and package
 // files are never web-accessible.
@@ -105,6 +105,24 @@ const PUBLIC_FILES = {
 for (const [route, file] of Object.entries(PUBLIC_FILES)) {
   app.get(route, (req, res) => res.sendFile(path.join(__dirname, file)));
 }
+
+
+// ---- Gallery photos (Principal uploads; public viewing) ----
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const GALLERY_FILE = path.join(DATA_DIR, 'gallery.json');
+function loadGallery() {
+  try { const g = JSON.parse(fs.readFileSync(GALLERY_FILE, 'utf8')); return Array.isArray(g) ? g : []; }
+  catch (e) { return []; }
+}
+function saveGallery(g) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(GALLERY_FILE, JSON.stringify(g, null, 2));
+}
+app.get('/api/gallery', (req, res) => res.json(loadGallery()));
+app.get('/uploads/:name', (req, res) => {
+  if (!/^[a-z0-9-]+\.(jpg|png|webp)$/.test(req.params.name)) return res.status(404).end();
+  res.sendFile(path.join(UPLOAD_DIR, req.params.name), (err) => { if (err && !res.headersSent) res.status(404).end(); });
+});
 
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public School' }));
 
@@ -274,6 +292,38 @@ app.delete('/api/staff/:id', requirePrincipal, (req, res) => {
   data.staff = data.staff.filter(s => s.id !== req.params.id);
   if (data.staff.length === before) return res.status(404).json({ error: 'Staff member not found.' });
   saveData(data);
+  res.json({ ok: true });
+});
+
+// POST /api/gallery { caption, category, image: "data:image/jpeg;base64,..." }
+app.post('/api/gallery', requirePrincipal, (req, res) => {
+  const { caption, category, image } = req.body || {};
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
+  if (!m) return res.status(400).json({ error: 'Please choose a JPG, PNG or WebP photo.' });
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 5 * 1024 * 1024) return res.status(400).json({ error: 'Photo is too large (max 5 MB).' });
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+  const id = crypto.randomUUID();
+  const name = id + '.' + ext;
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+  const cats = ['Result', 'Event', 'Exam', 'General'];
+  const item = {
+    id,
+    caption: String(caption || '').trim().slice(0, 120),
+    category: cats.includes(category) ? category : 'General',
+    url: '/uploads/' + name,
+    date: new Date().toISOString().slice(0, 10)
+  };
+  const g = loadGallery(); g.unshift(item); saveGallery(g);
+  res.status(201).json(item);
+});
+app.delete('/api/gallery/:id', requirePrincipal, (req, res) => {
+  const g = loadGallery();
+  const item = g.find((x) => x.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Photo not found.' });
+  try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(item.url))); } catch (e) {}
+  saveGallery(g.filter((x) => x.id !== req.params.id));
   res.json({ ok: true });
 });
 
