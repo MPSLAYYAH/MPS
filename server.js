@@ -17,19 +17,28 @@ const CLASSES = ['Nursery', 'Prep', '1', '2', '3', '4', '5', '6', '7', '8', '9',
 // browser). Every /api/* call except /api/health, /api/login and /api/auth-status
 // needs header "x-app-token: <token>". Tokens are forgotten when the service restarts,
 // so teachers simply enter the PIN again.
+// Two logins (2026-12-12): APP_PIN = Principal (full access incl. WhatsApp
+// to absent students' parents); STAFF_PIN = Staff (attendance only, no
+// WhatsApp numbers, no add/edit/delete). Set both in Railway Variables.
 const APP_PIN = (process.env.APP_PIN || '').trim();
-const tokens = new Set();
-function pinMatches(pin) {
-  if (!APP_PIN) return false;
+const STAFF_PIN = (process.env.STAFF_PIN || '').trim();
+const tokens = new Map(); // token -> 'principal' | 'staff'
+function pinMatches(pin, expected) {
+  if (!expected) return false;
   const a = Buffer.from(String(pin || ''));
-  const b = Buffer.from(APP_PIN);
+  const b = Buffer.from(expected);
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 function requireAuth(req, res, next) {
   const token = req.get('x-app-token') || '';
-  if (token && tokens.has(token)) return next();
+  const role = token ? tokens.get(token) : '';
+  if (role) { req.role = role; return next(); }
   return res.status(401).json({ error: 'PIN required. Please enter the school PIN.' });
+}
+function requirePrincipal(req, res, next) {
+  if (req.role === 'principal') return next();
+  return res.status(403).json({ error: 'Only the Principal can do this.' });
 }
 
 // Staff names given by the Principal (2026-12-12). Seeded when the staff
@@ -100,16 +109,19 @@ for (const [route, file] of Object.entries(PUBLIC_FILES)) {
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public School' }));
 
 // Is a PIN configured? (does not reveal the PIN)
-app.get('/api/auth-status', (req, res) => res.json({ pinSet: Boolean(APP_PIN) }));
+app.get('/api/auth-status', (req, res) => res.json({ pinSet: Boolean(APP_PIN), staffPinSet: Boolean(STAFF_PIN) }));
 
 // POST /api/login { pin } -> { token }  (token is random, not the PIN)
 app.post('/api/login', (req, res) => {
   if (!APP_PIN) return res.status(503).json({ error: 'PIN not set. Set APP_PIN in Render Environment.' });
   const { pin } = req.body || {};
-  if (!pinMatches(pin)) return res.status(401).json({ error: 'Wrong PIN. Please try again.' });
+  let role = '';
+  if (pinMatches(pin, APP_PIN)) role = 'principal';
+  else if (pinMatches(pin, STAFF_PIN)) role = 'staff';
+  if (!role) return res.status(401).json({ error: 'Wrong PIN. Please try again.' });
   const token = crypto.randomBytes(32).toString('hex');
-  tokens.add(token);
-  res.json({ token });
+  tokens.set(token, role);
+  res.json({ token, role });
 });
 
 app.post('/api/logout', (req, res) => {
@@ -128,10 +140,11 @@ app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
   if (req.query.class) list = list.filter((s) => s.class === req.query.class);
+  if (req.role !== 'principal') list = list.map(({ whatsappNumber, ...rest }) => rest);
   res.json(list);
 });
 
-app.post('/api/students', (req, res) => {
+app.post('/api/students', requirePrincipal, (req, res) => {
   const { name, fatherName, class: cls, registrationNo, whatsappNumber } = req.body || {};
   if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
@@ -149,7 +162,7 @@ app.post('/api/students', (req, res) => {
   res.status(201).json(student);
 });
 
-app.put('/api/students/:id', (req, res) => {
+app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
@@ -167,7 +180,7 @@ app.put('/api/students/:id', (req, res) => {
   res.json(data.students[idx]);
 });
 
-app.delete('/api/students/:id', (req, res) => {
+app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const before = data.students.length;
   data.students = data.students.filter((s) => s.id !== req.params.id);
@@ -207,7 +220,7 @@ app.post('/api/attendance', (req, res) => {
 });
 
 // GET /api/absent?date=YYYY-MM-DD[&class=Prep]
-app.get('/api/absent', (req, res) => {
+app.get('/api/absent', requirePrincipal, (req, res) => {
   const { date, class: cls } = req.query;
   if (!date) return res.status(400).json({ error: 'date is required.' });
   const data = loadData();
@@ -218,11 +231,11 @@ app.get('/api/absent', (req, res) => {
 });
 
 // ---- Staff (separate from students) ----
-app.get('/api/staff', (req, res) => {
+app.get('/api/staff', requirePrincipal, (req, res) => {
   const data = loadData();
   res.json((data.staff || []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
 });
-app.post('/api/staff', (req, res) => {
+app.post('/api/staff', requirePrincipal, (req, res) => {
   const { name, role, whatsappNumber } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Name is required.' });
   const data = loadData();
@@ -237,7 +250,7 @@ app.post('/api/staff', (req, res) => {
   saveData(data);
   res.status(201).json(member);
 });
-app.put('/api/staff/:id', (req, res) => {
+app.put('/api/staff/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   if (!Array.isArray(data.staff)) data.staff = [];
   const idx = data.staff.findIndex(s => s.id === req.params.id);
@@ -252,7 +265,7 @@ app.put('/api/staff/:id', (req, res) => {
   saveData(data);
   res.json(data.staff[idx]);
 });
-app.delete('/api/staff/:id', (req, res) => {
+app.delete('/api/staff/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   if (!Array.isArray(data.staff)) data.staff = [];
   const before = data.staff.length;

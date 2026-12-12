@@ -52,7 +52,7 @@
 </nav>
 <div id="lock">
   <h2>Madina Public School — PIN</h2>
-  <p style="font-size:14px;color:#444">School PIN dalein. PIN sirf teachers ko batayein, link kisi ko bhi mile to bhi data nahi khulega.</p>
+  <p style="font-size:14px;color:#444">Apna PIN dalein — Principal ka PIN alag hai, Staff ka PIN alag. Staff sirf attendance laga sakta hai.</p>
   <label style="text-align:left">School PIN (4 digits)</label>
   <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" autocomplete="off">
   <button class="btn" id="unlockBtn" style="width:100%">Unlock App</button>
@@ -144,6 +144,7 @@ function toWa(raw){
   return n;
 }
 let appToken = localStorage.getItem('mps_token') || '';
+let appRole = localStorage.getItem('mps_role') || '';
 function showLock(msg){
   document.querySelector('main').style.display='none';
   document.querySelector('nav').style.display='none';
@@ -155,12 +156,21 @@ function showApp(){
   document.querySelector('main').style.display='block';
   document.querySelector('nav').style.display='flex';
   document.getElementById('logoutBtn').style.display='inline-block';
+  const staffOnly = appRole === 'staff';
+  document.querySelectorAll('nav button[data-tab]').forEach(b=>{
+    b.style.display = (staffOnly && b.dataset.tab !== 'attendance') ? 'none' : '';
+  });
+  if(staffOnly){
+    document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
+    document.getElementById('attendance').classList.add('active');
+    document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active', x.dataset.tab==='attendance'));
+  }
 }
 async function api(url, opts){
   opts = opts || {};
   opts.headers = Object.assign({}, opts.headers || {}, appToken ? {'x-app-token': appToken} : {});
   const r = await fetch(url, opts);
-  if(r.status===401){ appToken=''; localStorage.removeItem('mps_token'); showLock('PIN required. Please enter the school PIN.'); throw new Error('PIN required'); }
+  if(r.status===401){ appToken=''; appRole=''; localStorage.removeItem('mps_token'); localStorage.removeItem('mps_role'); showLock('PIN required. Please enter the school PIN.'); throw new Error('PIN required'); }
   if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'Error');
   return r.json();
 }
@@ -170,7 +180,7 @@ async function checkAuth(){
     if(!st.pinSet){ document.getElementById('pinNotSet').style.display='block'; showLock(''); return; }
   }catch(e){ /* if status check fails, lock screen still shows */ }
   if(!appToken){ showLock(''); return; }
-  try{ await loadStudents(); showApp(); }catch(e){ showLock(''); }
+  try{ if(appRole==='staff'){ await api('/api/classes'); } else { await loadStudents(); } showApp(); }catch(e){ showLock(''); }
 }
 document.getElementById('unlockBtn').addEventListener('click', async()=>{
   const pin = document.getElementById('pinInput').value.trim();
@@ -179,15 +189,16 @@ document.getElementById('unlockBtn').addEventListener('click', async()=>{
     const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});
     const d = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(d.error||'Wrong PIN');
-    appToken = d.token; localStorage.setItem('mps_token', appToken);
+    appToken = d.token; appRole = d.role || 'principal';
+    localStorage.setItem('mps_token', appToken); localStorage.setItem('mps_role', appRole);
     document.getElementById('pinInput').value=''; document.getElementById('lockMsg').textContent='';
-    showApp(); loadStudents();
+    showApp(); if(appRole!=='staff') loadStudents();
   }catch(e){ document.getElementById('lockMsg').textContent=e.message; }
 });
 document.getElementById('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('unlockBtn').click(); });
 document.getElementById('logoutBtn').addEventListener('click', async()=>{
   try{ await fetch('/api/logout',{method:'POST',headers:{'x-app-token':appToken}}); }catch(e){}
-  appToken=''; localStorage.removeItem('mps_token');
+  appToken=''; appRole=''; localStorage.removeItem('mps_token'); localStorage.removeItem('mps_role');
   document.getElementById('logoutBtn').style.display='none'; showLock('');
 });
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
