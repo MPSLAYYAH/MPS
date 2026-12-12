@@ -506,23 +506,6 @@
       <h2>School Life</h2>
       <p>Result, event and exam photos of Madina Public School.</p>
     </div>
-    <div style="text-align:center;margin-bottom:18px">
-      <button class="btn btn-green" id="uploadPhotoBtn" type="button">Upload Photo (Principal)</button>
-    </div>
-    <form class="inquiry" id="galleryUploadForm" style="display:none;max-width:520px;margin:0 auto 22px">
-      <h3>Upload Gallery Photo</h3>
-      <p>Result, event aur exam ki photo upload karein. Sirf Principal PIN se upload hogi.</p>
-      <label class="f" for="gPin">Principal PIN *</label>
-      <input type="password" id="gPin" inputmode="numeric" placeholder="••••" autocomplete="off" />
-      <label class="f" for="gFile">Photo *</label>
-      <input type="file" id="gFile" accept="image/*" />
-      <label class="f" for="gCat">Category</label>
-      <select id="gCat"><option>Result</option><option>Event</option><option>Exam</option><option>General</option></select>
-      <label class="f" for="gCaption">Caption</label>
-      <input type="text" id="gCaption" placeholder="e.g. Annual Result Day 2026" />
-      <button class="btn btn-green" type="submit" style="width:100%;margin-top:16px">Upload Photo</button>
-      <p class="form-note" id="galleryMsg"></p>
-    </form>
     <div class="gallery" id="galleryGrid">
       <figure><img src="hero-classroom.jpg" alt="Students raising hands during a lesson" loading="lazy" /><figcaption>Classroom Learning</figcaption></figure>
       <figure><img src="assembly.jpg" alt="Students in morning assembly" loading="lazy" /><figcaption>Morning Assembly</figcaption></figure>
@@ -801,37 +784,6 @@
 })();
 </script>
 <script>
-document.getElementById('uploadPhotoBtn').addEventListener('click',()=>{
-  const f=document.getElementById('galleryUploadForm');
-  f.style.display=f.style.display==='none'?'block':'none';
-});
-document.getElementById('galleryUploadForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const msg=document.getElementById('galleryMsg');
-  const file=document.getElementById('gFile').files[0];
-  const pin=document.getElementById('gPin').value.trim();
-  if(!pin||!file){msg.textContent='PIN aur photo dono zaroori hain.';return;}
-  msg.textContent='Upload ho rahi hai...';
-  const img=new Image();
-  img.onload=async()=>{
-    const scale=Math.min(1,1200/Math.max(img.width,img.height));
-    const c=document.createElement('canvas');
-    c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    try{
-      const lr=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,role:'principal'})});
-      const ld=await lr.json().catch(()=>({}));
-      if(!lr.ok) throw new Error(ld.error||'Wrong PIN');
-      const r=await fetch('/api/gallery',{method:'POST',headers:{'Content-Type':'application/json','x-app-token':ld.token},
-        body:JSON.stringify({caption:document.getElementById('gCaption').value,category:document.getElementById('gCat').value,image:c.toDataURL('image/jpeg',0.82)})});
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok) throw new Error(d.error||'Upload failed');
-      msg.textContent='Photo upload ho gayi.';
-      setTimeout(()=>location.reload(),800);
-    }catch(err){msg.textContent=err.message;}
-  };
-  img.src=URL.createObjectURL(file);
-});
 fetch('/api/gallery').then(r=>r.json()).then(list=>{
   if(!Array.isArray(list)||!list.filter(p=>p.category!=='Staff').length) return;
   const grid=document.getElementById('galleryGrid'); grid.innerHTML='';
