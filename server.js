@@ -119,6 +119,21 @@ function saveGallery(g) {
   fs.writeFileSync(GALLERY_FILE, JSON.stringify(g, null, 2));
 }
 app.get('/api/gallery', (req, res) => res.json(loadGallery()));
+// ---- Website staff profiles (Principal edits via Admin login) ----
+const PROFILES_FILE = path.join(DATA_DIR, 'staff-profiles.json');
+const DEFAULT_PROFILES = [
+  { name: 'Ghulam Mustafa', role: 'Principal', group: 'Principal', detail: 'Principal, Madina Public School. 0305-2604160', photo: '' },
+  ...['Sir Mudasir','Sir Majeed','Sir Ashraf','Sir Saeed','Sir Haseeb'].map(name => ({ name, role: 'Teacher', group: 'Male Teachers', detail: 'Madina Public School.', photo: '' })),
+  ...['Teacher Gull','Teacher Ayesha','Teacher Humaira','Teacher Nadia','Teacher Safia','Teacher Samreen'].map(name => ({ name, role: 'Teacher', group: 'Female Teachers', detail: 'Madina Public School.', photo: '' })),
+  { name: 'M Ibrahim', role: 'Peon', group: 'Support Staff', detail: 'Madina Public School.', photo: '' },
+  { name: 'M Adnan', role: 'Security Guard', group: 'Support Staff', detail: 'Madina Public School.', photo: '' }
+];
+function loadProfiles() {
+  try { const p = JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); return Array.isArray(p) && p.length ? p : DEFAULT_PROFILES; }
+  catch (e) { return DEFAULT_PROFILES; }
+}
+app.get('/api/staff-profiles', (req, res) => res.json(loadProfiles()));
+
 app.get('/uploads/:name', (req, res) => {
   if (!/^[a-z0-9-]+\.(jpg|png|webp)$/.test(req.params.name)) return res.status(404).end();
   res.sendFile(path.join(UPLOAD_DIR, req.params.name), (err) => { if (err && !res.headersSent) res.status(404).end(); });
@@ -311,7 +326,7 @@ app.post('/api/gallery', requirePrincipal, (req, res) => {
   const name = id + '.' + ext;
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
-  const cats = ['Result', 'Event', 'Exam', 'General'];
+  const cats = ['Result', 'Event', 'Exam', 'General', 'Staff'];
   const item = {
     id,
     caption: String(caption || '').trim().slice(0, 120),
@@ -329,6 +344,24 @@ app.delete('/api/gallery/:id', requirePrincipal, (req, res) => {
   try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(item.url))); } catch (e) {}
   saveGallery(g.filter((x) => x.id !== req.params.id));
   res.json({ ok: true });
+});
+
+
+app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
+  const list = req.body && req.body.profiles;
+  if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });
+  const groups = ['Principal', 'Male Teachers', 'Female Teachers', 'Support Staff'];
+  const clean = list.map(p => ({
+    name: String((p && p.name) || '').trim().slice(0, 80),
+    role: String((p && p.role) || '').trim().slice(0, 60),
+    group: groups.includes(p && p.group) ? p.group : 'Support Staff',
+    detail: String((p && p.detail) || '').trim().slice(0, 200),
+    photo: /^\/uploads\/[a-z0-9-]+\.(jpg|png|webp)$/.test(String((p && p.photo) || '')) ? String(p.photo) : ''
+  })).filter(p => p.name);
+  if (!clean.length) return res.status(400).json({ error: 'Staff list is empty.' });
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(PROFILES_FILE, JSON.stringify(clean, null, 2));
+  res.json({ ok: true, profiles: clean });
 });
 
 app.listen(PORT, () => {
