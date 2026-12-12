@@ -53,7 +53,11 @@
 <div id="lock">
   <h2>Madina Public School — PIN</h2>
   <p style="font-size:14px;color:#444">Apna PIN dalein — Principal ka PIN alag hai, Staff ka PIN alag. Staff sirf attendance laga sakta hai.</p>
-  <label style="text-align:left">School PIN (4 digits)</label>
+  <div class="pa" style="justify-content:center;margin:14px 0 4px">
+    <button type="button" id="rolePrincipal" class="selP">Login as Principal</button>
+    <button type="button" id="roleStaff">Login as Staff</button>
+  </div>
+  <label style="text-align:left">PIN (4 digits)</label>
   <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" autocomplete="off">
   <button class="btn" id="unlockBtn" style="width:100%">Unlock App</button>
   <div class="msg" id="lockMsg"></div>
@@ -145,6 +149,15 @@ function toWa(raw){
 }
 let appToken = localStorage.getItem('mps_token') || '';
 let appRole = localStorage.getItem('mps_role') || '';
+let loginRole = 'principal';
+function setLoginRole(r){
+  loginRole = r;
+  document.getElementById('rolePrincipal').className = r==='principal' ? 'selP' : '';
+  document.getElementById('roleStaff').className = r==='staff' ? 'selP' : '';
+  document.getElementById('lockMsg').textContent = r==='staff'
+    ? 'Staff login: sirf attendance lagegi.'
+    : 'Principal login: tamam ikhtiyar.';
+}
 function showLock(msg){
   document.querySelector('main').style.display='none';
   document.querySelector('nav').style.display='none';
@@ -182,11 +195,13 @@ async function checkAuth(){
   if(!appToken){ showLock(''); return; }
   try{ if(appRole==='staff'){ await api('/api/classes'); } else { await loadStudents(); } showApp(); }catch(e){ showLock(''); }
 }
+document.getElementById('rolePrincipal').addEventListener('click', ()=>setLoginRole('principal'));
+document.getElementById('roleStaff').addEventListener('click', ()=>setLoginRole('staff'));
 document.getElementById('unlockBtn').addEventListener('click', async()=>{
   const pin = document.getElementById('pinInput').value.trim();
   if(!pin){ document.getElementById('lockMsg').textContent='Please enter the PIN.'; return; }
   try{
-    const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});
+    const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin, role: loginRole})});
     const d = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(d.error||'Wrong PIN');
     appToken = d.token; appRole = d.role || 'principal';

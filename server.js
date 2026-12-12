@@ -114,10 +114,12 @@ app.get('/api/auth-status', (req, res) => res.json({ pinSet: Boolean(APP_PIN), s
 // POST /api/login { pin } -> { token }  (token is random, not the PIN)
 app.post('/api/login', (req, res) => {
   if (!APP_PIN) return res.status(503).json({ error: 'PIN not set. Set APP_PIN in Render Environment.' });
-  const { pin } = req.body || {};
+  const { pin, role: wantRole } = req.body || {};
   let role = '';
-  if (pinMatches(pin, APP_PIN)) role = 'principal';
-  else if (pinMatches(pin, STAFF_PIN)) role = 'staff';
+  if (wantRole === 'principal' && pinMatches(pin, APP_PIN)) role = 'principal';
+  else if (wantRole === 'staff' && pinMatches(pin, STAFF_PIN)) role = 'staff';
+  else if (!wantRole && pinMatches(pin, APP_PIN)) role = 'principal';
+  else if (!wantRole && pinMatches(pin, STAFF_PIN)) role = 'staff';
   if (!role) return res.status(401).json({ error: 'Wrong PIN. Please try again.' });
   const token = crypto.randomBytes(32).toString('hex');
   tokens.set(token, role);
