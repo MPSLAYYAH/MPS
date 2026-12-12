@@ -84,6 +84,8 @@
   <button class="btn gold" id="cancelEdit" style="display:none">Cancel Edit</button>
   <div class="msg" id="studentMsg"></div>
   <h2 style="margin-top:22px">Students List</h2>
+  <div id="classCounts" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+  <label>Search Student</label><input id="studentSearch" placeholder="Name, father name or registration no likhein">
   <label>Filter by Class</label><select id="listClass"><option value="">All Classes</option></select>
   <div id="studentList"></div>
 </section>
@@ -228,10 +230,34 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
 let students = [];
+let allStudents = [];
 async function loadStudents(){
-  const cls = $('listClass').value;
-  students = await api('/api/students' + (cls ? '?class='+encodeURIComponent(cls) : ''));
-  const box = $('studentList'); box.innerHTML = students.length ? '' : '<p>No students yet.</p>';
+  allStudents = await api('/api/students');
+  renderClassCounts();
+  renderStudents();
+}
+function renderClassCounts(){
+  const box=$('classCounts'); box.innerHTML='';
+  const chip=(label,count,cls)=>{
+    const b=document.createElement('button'); b.type='button';
+    b.textContent=label+': '+count;
+    b.style.cssText='border:1px solid #166534;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;background:'
+      +($('listClass').value===cls?'#166534':'#fff')+';color:'+($('listClass').value===cls?'#fff':'#166534');
+    b.onclick=()=>{ $('listClass').value=cls; renderClassCounts(); renderStudents(); };
+    box.appendChild(b);
+  };
+  chip('Total Students', allStudents.length, '');
+  CLASSES.forEach(c=>chip('Class '+c, allStudents.filter(s=>s.class===c).length, c));
+}
+function renderStudents(){
+  const cls=$('listClass').value;
+  const q=$('studentSearch').value.trim().toLowerCase();
+  students=allStudents.filter(s=>(!cls||s.class===cls) && (!q ||
+    s.name.toLowerCase().includes(q) ||
+    (s.fatherName||'').toLowerCase().includes(q) ||
+    String(s.registrationNo||'').toLowerCase().includes(q)));
+  const box = $('studentList');
+  box.innerHTML = students.length ? '' : '<p>No students found.</p>';
   students.forEach(s=>{
     const d=document.createElement('div'); d.className='card';
     d.innerHTML = '<div class="info"><b></b><small></small></div>';
@@ -245,7 +271,8 @@ async function loadStudents(){
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
-$('listClass').addEventListener('change', loadStudents);
+$('listClass').addEventListener('change', ()=>{ renderClassCounts(); renderStudents(); });
+$('studentSearch').addEventListener('input', renderStudents);
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa'].forEach(i=>$(i).value=''); });
 $('saveStudent').addEventListener('click', async()=>{
   const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value };
