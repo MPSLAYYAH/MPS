@@ -61,6 +61,12 @@
   <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" autocomplete="off">
   <button class="btn" id="unlockBtn" style="width:100%">Unlock App</button>
   <div class="msg" id="lockMsg"></div>
+  <p style="margin-top:14px"><a href="#" id="forgotPin" style="color:#166534;font-weight:700">Forgot PIN?</a></p>
+  <div id="forgotBox" style="display:none;text-align:left;font-size:14px;background:#f4f7f4;border-radius:10px;padding:12px;margin-top:10px">
+    <b>Staff:</b> Principal se rabta karein, woh PIN dobara bata dein ge.<br><br>
+    <a class="wa" target="_blank" rel="noopener" href="https://wa.me/923052604160?text=Assalam-o-Alaikum%2C%20mujhe%20MPS%20App%20ka%20Staff%20PIN%20bhool%20gaya%20hai.%20Baraye%20meharbani%20dobara%20bata%20dein.">WhatsApp par Principal se PIN mangain</a>
+    <br><br><b>Principal:</b> PIN Railway ke Variables mein APP_PIN / STAFF_PIN change karke reset hota hai.
+  </div>
   <p id="pinNotSet" style="display:none;font-size:13px;color:#b91c1c">PIN abhi set nahi hai. Render mein APP_PIN set karein, phir yahan PIN dalein.</p>
 </div>
 <main>
@@ -369,6 +375,11 @@ $('buildStaffMsg').addEventListener('click', async()=>{
   $('staffSendMsg').textContent = count ? ('Send list ready: '+count+' staff. Tap Send for each staff member.') : 'No staff with a WhatsApp number found.';
 });
 document.querySelector('nav button[data-tab="staff"]').addEventListener('click', loadStaff);
+document.getElementById('forgotPin').addEventListener('click', e=>{
+  e.preventDefault();
+  const b=document.getElementById('forgotBox');
+  b.style.display = b.style.display==='none' ? 'block' : 'none';
+});
 checkAuth();
 </script>
 </body>
