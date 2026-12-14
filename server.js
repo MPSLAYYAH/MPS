@@ -324,7 +324,7 @@ app.delete('/api/staff/:id', requirePrincipal, (req, res) => {
 
 // POST /api/gallery { caption, category, image: "data:image/jpeg;base64,..." }
 app.post('/api/gallery', requirePrincipal, (req, res) => {
-  const { caption, category, image } = req.body || {};
+  const { caption, category, album, image } = req.body || {};
   const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
   if (!m) return res.status(400).json({ error: 'Please choose a JPG, PNG or WebP photo.' });
   const buf = Buffer.from(m[2], 'base64');
@@ -339,6 +339,7 @@ app.post('/api/gallery', requirePrincipal, (req, res) => {
     id,
     caption: String(caption || '').trim().slice(0, 120),
     category: cats.includes(category) ? category : 'General',
+    album: String(album || category || 'General').trim().slice(0, 60) || 'General',
     url: '/uploads/' + name,
     date: new Date().toISOString().slice(0, 10)
   };
