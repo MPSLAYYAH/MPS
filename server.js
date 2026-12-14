@@ -102,7 +102,9 @@ const PUBLIC_FILES = {
   '/classroom.jpg': 'classroom.jpg',
   '/students.jpg': 'students.jpg',
   '/main-gate.jpg': 'main-gate.jpg',
-  '/principal.jpg': 'principal.jpg'
+  '/principal.jpg': 'principal.jpg',
+  '/vision.jpg': 'vision.jpg',
+  '/mission.jpg': 'mission.jpg'
 };
 for (const [route, file] of Object.entries(PUBLIC_FILES)) {
   app.get(route, (req, res) => res.sendFile(path.join(__dirname, file)));
