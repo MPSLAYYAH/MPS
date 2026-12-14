@@ -967,7 +967,7 @@ fetch('/api/gallery').then(r=>r.json()).then(list=>{
         +'<label class="f">Detail</label><input type="text" data-f="detail" value="'+esc(p.detail)+'">'
         +'<label class="f">Photo</label>'+(p.photo?'<img src="'+esc(p.photo)+'" style="width:56px;height:56px;object-fit:cover;border-radius:50%;display:block;margin-bottom:6px">':'')
         +'<input type="file" accept="image/*" data-photo="'+i+'">'
-        +'<div style="margin-top:8px"><button type="button" class="btn" data-del="'+i+'">Resign / Delete Staff</button></div>';
+        +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-green" data-upd="'+i+'">Update</button><button type="button" class="btn" data-del="'+i+'">Resign / Delete</button></div>';
       row.querySelectorAll('[data-f]').forEach(function(inp){
         inp.addEventListener('input',function(){profiles[i][inp.getAttribute('data-f')]=inp.value;});
         inp.addEventListener('change',function(){profiles[i][inp.getAttribute('data-f')]=inp.value;});
@@ -979,9 +979,21 @@ fetch('/api/gallery').then(r=>r.json()).then(list=>{
           profiles[i].photo=d.url;msg.textContent='Photo lag gayi — ab Save Staff dabayen.';renderAdminStaff();
         }).catch(function(err){msg.textContent=err.message;});
       });
+      row.querySelector('[data-upd]').addEventListener('click',function(){
+        var msg=document.getElementById('adminStaffMsg');msg.textContent=profiles[i].name+' update ho raha hai...';
+        fetch('/api/staff-profiles',{method:'PUT',headers:authHeaders(),body:JSON.stringify({profiles:profiles})})
+          .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Update failed');return d;});})
+          .then(function(d){profiles=d.profiles;renderStaff();renderAdminStaff();msg.textContent=profiles[i].name+' update ho gaya — website par nazar aayega.';})
+          .catch(function(err){msg.textContent=err.message;});
+      });
       row.querySelector('[data-del]').addEventListener('click',function(){
-        if(!confirm(profiles[i].name+' delete kar dein?'))return;
-        profiles.splice(i,1);renderAdminStaff();
+        if(!confirm(profiles[i].name+' resign/delete kar dein?'))return;
+        var nm=profiles[i].name;profiles.splice(i,1);
+        var msg=document.getElementById('adminStaffMsg');msg.textContent=nm+' delete ho raha hai...';
+        fetch('/api/staff-profiles',{method:'PUT',headers:authHeaders(),body:JSON.stringify({profiles:profiles})})
+          .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Delete failed');return d;});})
+          .then(function(d){profiles=d.profiles;renderStaff();renderAdminStaff();msg.textContent=nm+' resign/delete ho gaya.';})
+          .catch(function(err){msg.textContent=err.message;renderAdminStaff();});
       });
       wrap.appendChild(row);
     });
