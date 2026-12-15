@@ -47,7 +47,7 @@
   <button data-tab="students" class="active">Students</button>
   <button data-tab="attendance">Attendance</button>
   <button data-tab="absent">Absent</button>
-  <button data-tab="notice">Notice</button>
+  <button data-tab="notice">Notes For All</button>
   <button data-tab="staff">Staff</button>
   <button id="logoutBtn" style="display:none">Logout</button>
 </nav>
@@ -89,7 +89,7 @@
   <h2 style="margin-top:22px">Students List</h2>
   <div id="classCounts" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Name, father name or registration no likhein">
-  <label>Filter by Class</label><select id="listClass"><option value="">All Classes</option></select>
+  <h3 id="selectedClassTitle" style="margin:10px 0 4px">All Students</h3>
   <div id="studentList"></div>
 </section>
 <section id="attendance">
@@ -102,6 +102,14 @@
   <div id="attList" style="margin-top:12px"></div>
   <button class="btn gold" id="saveAtt" style="display:none">Save Attendance</button>
   <div class="msg" id="attMsg"></div>
+  <h2 style="margin-top:24px">Attendance Record</h2>
+  <p style="font-size:14px;color:#444">Attendance is saved on the server. Check weekly, monthly or annual attendance any time.</p>
+  <div class="row">
+    <div><label>Period</label><select id="repPeriod"><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option><option value="annual">Annual</option></select></div>
+    <div><label>Class</label><select id="repClass"><option value="">All Classes</option></select></div>
+  </div>
+  <button class="btn" id="loadReport">Show Attendance Record</button>
+  <div id="reportList" style="margin-top:12px"></div>
 </section>
 <section id="absent">
   <h2>Absent Students — WhatsApp</h2>
@@ -113,32 +121,29 @@
   <div id="absList" style="margin-top:12px"></div>
 </section>
 <section id="notice">
-  <h2>Notice to Parents</h2>
+  <h2>Notes For All</h2>
   <label>Message</label>
   <textarea id="noticeText" rows="4" placeholder="e.g. School will remain closed tomorrow due to holiday. — Madina Public School"></textarea>
   <label>Send To</label>
+  <select id="noticeTo"><option value="parents">Parents</option><option value="staff">Staff</option><option value="both">Staff + Parents</option></select>
+  <label>Parents Class</label>
   <select id="noticeClass"><option value="">All Classes</option></select>
   <button class="btn" id="buildNotice">Make Send List</button>
   <div class="msg" id="noticeMsg"></div>
   <div id="noticeList" style="margin-top:12px"></div>
 </section>
 <section id="staff">
-  <h2 id="staffFormTitle">Add Staff</h2>
+  <h2>Staff List</h2>
+  <div id="staffList"></div>
+  <h2 id="staffFormTitle" style="margin-top:22px">Add Staff</h2>
   <input type="hidden" id="staffId">
   <label>Name</label><input id="sName" placeholder="Staff name">
   <label>Designation / Class / Subject</label><input id="sRole" placeholder="e.g. Teacher — Class 5, Peon, Security Guard">
+  <label>Class Incharge</label><select id="sClassIncharge"><option value="">None</option></select>
   <label>WhatsApp Number</label><input id="sWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStaff">Save Staff</button>
   <button class="btn gold" id="cancelStaffEdit" style="display:none">Cancel Edit</button>
   <div class="msg" id="staffMsg"></div>
-  <h2 style="margin-top:22px">Message to Staff</h2>
-  <label>Message</label>
-  <textarea id="staffText" rows="4" placeholder="e.g. Tomorrow school timing will be 7:00 AM to 2:30 PM. All staff please reach on time. — Principal, Madina Public School"></textarea>
-  <button class="btn" id="buildStaffMsg">Make Send List (All Staff)</button>
-  <div class="msg" id="staffSendMsg"></div>
-  <div id="staffSendList" style="margin-top:12px"></div>
-  <h2 style="margin-top:22px">Staff List</h2>
-  <div id="staffList"></div>
 </section>
 </main>
 <script>
@@ -149,8 +154,8 @@ function fillClassSelect(el, allLabel){
   el.innerHTML = allLabel ? '<option value="">'+allLabel+'</option>' : '';
   CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; el.appendChild(o); });
 }
-fillClassSelect($('fClass')); fillClassSelect($('attClass')); fillClassSelect($('listClass'),'All Classes');
-fillClassSelect($('absClass'),'All Classes'); fillClassSelect($('noticeClass'),'All Classes');
+fillClassSelect($('fClass')); fillClassSelect($('attClass'));
+fillClassSelect($('absClass'),'All Classes'); fillClassSelect($('noticeClass'),'All Classes'); fillClassSelect($('sClassIncharge'),'None'); fillClassSelect($('repClass'),'All Classes');
 $('attDate').value = today(); $('absDate').value = today();
 function toWa(raw){
   let n = String(raw||'').replace(/[^0-9]/g,'');
@@ -233,6 +238,7 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
 let students = [];
+let selectedClass = '';
 let allStudents = [];
 async function loadStudents(){
   allStudents = await api('/api/students');
@@ -245,8 +251,8 @@ function renderClassCounts(){
     const b=document.createElement('button'); b.type='button';
     b.textContent=label+': '+count;
     b.style.cssText='border:1px solid #166534;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;background:'
-      +($('listClass').value===cls?'#166534':'#fff')+';color:'+($('listClass').value===cls?'#fff':'#166534');
-    b.onclick=()=>{ $('listClass').value=cls; renderClassCounts(); renderStudents(); };
+      +(selectedClass===cls?'#166534':'#fff')+';color:'+(selectedClass===cls?'#fff':'#166534');
+    b.onclick=()=>{ selectedClass=cls; renderClassCounts(); renderStudents(); $('selectedClassTitle').textContent=cls?('Class '+cls+' Students'):'All Students'; $('studentList').scrollIntoView({behavior:'smooth'}); };
     box.appendChild(b);
   };
   chip('Total Students', allStudents.length, '');
@@ -260,7 +266,7 @@ function renderClassCounts(){
   });
 }
 function renderStudents(){
-  const cls=$('listClass').value;
+  const cls=selectedClass;
   const q=$('studentSearch').value.trim().toLowerCase();
   students=allStudents.filter(s=>(!cls||s.class===cls) && (!q ||
     s.name.toLowerCase().includes(q) ||
@@ -281,7 +287,6 @@ function renderStudents(){
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
-$('listClass').addEventListener('change', ()=>{ renderClassCounts(); renderStudents(); });
 $('studentSearch').addEventListener('input', renderStudents);
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa'].forEach(i=>$(i).value=''); });
 $('saveStudent').addEventListener('click', async()=>{
@@ -317,6 +322,17 @@ $('saveAtt').addEventListener('click', async()=>{
   await api('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('attDate').value, class:$('attClass').value, records:attState})});
   $('attMsg').textContent='Attendance saved for '+$('attDate').value+'.';
 });
+$('loadReport').addEventListener('click', async()=>{
+  const r = await api('/api/attendance-report?period='+$('repPeriod').value+'&class='+encodeURIComponent($('repClass').value));
+  const box=$('reportList'); box.innerHTML = r.students.length ? '' : '<p>No students found.</p>';
+  r.students.forEach(s=>{
+    const d=document.createElement('div'); d.className='card';
+    d.innerHTML='<div class="info"><b></b><small></small></div>';
+    d.querySelector('b').textContent=s.name+' — Class '+s.class;
+    d.querySelector('small').textContent='Present: '+s.present+' | Absent: '+s.absent+' | Total Days: '+s.total+' | Attendance: '+s.percent+'%';
+    box.appendChild(d);
+  });
+});
 $('loadAbs').addEventListener('click', async()=>{
   const date=$('absDate').value, cls=$('absClass').value;
   const list = await api('/api/absent?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
@@ -339,23 +355,30 @@ $('loadAbs').addEventListener('click', async()=>{
 $('buildNotice').addEventListener('click', async()=>{
   const text=$('noticeText').value.trim();
   if(!text){ $('noticeMsg').textContent='Please type a message first.'; return; }
-  const cls=$('noticeClass').value;
-  const all = await api('/api/students'+(cls?'?class='+encodeURIComponent(cls):''));
+  const to=$('noticeTo').value, cls=$('noticeClass').value;
   const box=$('noticeList'); box.innerHTML='';
   let count=0;
-  all.forEach(s=>{
-    if(!s.whatsappNumber) return; count++;
+  const addRow=(name,sub,number)=>{
+    if(!number) return; count++;
     const d=document.createElement('div'); d.className='card';
     const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
-    info.querySelector('b').textContent=s.name+' — Class '+s.class;
-    info.querySelector('small').textContent=s.whatsappNumber;
+    info.querySelector('b').textContent=name;
+    info.querySelector('small').textContent=sub+' | '+number;
     const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
-    a.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(text);
+    a.href='https://wa.me/'+toWa(number)+'?text='+encodeURIComponent(text);
     a.textContent='Send';
-    a.onclick=()=>{ d.classList.add('sent'); a.textContent='Sent ✓'; };
+    a.onclick=()=>{ d.classList.add('sent'); a.textContent='Sent \u2713'; };
     d.append(info,a); box.appendChild(d);
-  });
-  $('noticeMsg').textContent = count ? ('Send list ready: '+count+' parents. Tap Send for each parent.') : 'No students with a WhatsApp number found.';
+  };
+  if(to==='parents'||to==='both'){
+    const all = await api('/api/students'+(cls?'?class='+encodeURIComponent(cls):''));
+    all.forEach(s=>addRow(s.name+' — Class '+s.class,'Parent',s.whatsappNumber));
+  }
+  if(to==='staff'||to==='both'){
+    const all = await api('/api/staff');
+    all.forEach(s=>addRow(s.name+(s.role?' — '+s.role:''),'Staff',s.whatsappNumber));
+  }
+  $('noticeMsg').textContent = count ? ('Send list ready: '+count+'. Tap Send for each.') : 'No WhatsApp numbers found.';
 });
 
 let staffMembers = [];
@@ -366,7 +389,7 @@ async function loadStaff(){
     const d=document.createElement('div'); d.className='card';
     const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
     info.querySelector('b').textContent = s.name + (s.role ? ' — ' + s.role : '');
-    info.querySelector('small').textContent = 'WhatsApp: ' + (s.whatsappNumber || 'No number');
+    info.querySelector('small').textContent = (s.classIncharge?('Class Incharge: Class '+s.classIncharge+' | '):'')+'WhatsApp: ' + (s.whatsappNumber || 'No number');
     d.appendChild(info);
     const acts=document.createElement('div');
     if(s.whatsappNumber){
@@ -375,41 +398,21 @@ async function loadStaff(){
       acts.appendChild(a);
     }
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('staffFormTitle').textContent='Update Staff'; $('cancelStaffEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff'; $('cancelStaffEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Resign';
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
-$('cancelStaffEdit').addEventListener('click', ()=>{ $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); });
+$('cancelStaffEdit').addEventListener('click', ()=>{ $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
-  const body={ name:$('sName').value, role:$('sRole').value, whatsappNumber:$('sWa').value };
+  const body={ name:$('sName').value, role:$('sRole').value, whatsappNumber:$('sWa').value, classIncharge:$('sClassIncharge').value };
   try{
     const id=$('staffId').value;
     if(id) await api('/api/staff/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     else await api('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     $('staffMsg').textContent='Saved.'; $('cancelStaffEdit').click(); loadStaff();
   }catch(e){ $('staffMsg').textContent=e.message; }
-});
-$('buildStaffMsg').addEventListener('click', async()=>{
-  const text=$('staffText').value.trim();
-  if(!text){ $('staffSendMsg').textContent='Please type a message first.'; return; }
-  const all = await api('/api/staff');
-  const box=$('staffSendList'); box.innerHTML='';
-  let count=0;
-  all.forEach(s=>{
-    if(!s.whatsappNumber) return; count++;
-    const d=document.createElement('div'); d.className='card';
-    const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
-    info.querySelector('b').textContent=s.name+(s.role?' — '+s.role:'');
-    info.querySelector('small').textContent=s.whatsappNumber;
-    const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
-    a.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(text);
-    a.textContent='Send';
-    a.onclick=()=>{ d.classList.add('sent'); a.textContent='Sent \u2713'; };
-    d.append(info,a); box.appendChild(d);
-  });
-  $('staffSendMsg').textContent = count ? ('Send list ready: '+count+' staff. Tap Send for each staff member.') : 'No staff with a WhatsApp number found.';
 });
 document.querySelector('nav button[data-tab="staff"]').addEventListener('click', loadStaff);
 document.getElementById('forgotPin').addEventListener('click', e=>{

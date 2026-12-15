@@ -199,7 +199,7 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     class: cls,
     registrationNo: String(registrationNo || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
-    gender: gender === 'Female' ? 'Female' : 'Male',
+    classIncharge: String(classIncharge || '').trim(),
   };
   data.students.push(student);
   saveData(data);
@@ -219,7 +219,7 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(cls !== undefined ? { class: cls } : {}),
     ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
-    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : 'Male' } : {}),
+    ...(classIncharge !== undefined ? { classIncharge: String(classIncharge).trim() } : {}),
   };
   saveData(data);
   res.json(data.students[idx]);
@@ -275,13 +275,35 @@ app.get('/api/absent', requirePrincipal, (req, res) => {
   res.json(absent.map((s) => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
 });
 
+
+// GET /api/attendance-report?period=weekly|monthly|annual&class=5
+app.get('/api/attendance-report', requirePrincipal, (req, res) => {
+  const period = ['weekly','monthly','annual'].includes(req.query.period) ? req.query.period : 'monthly';
+  const cls = req.query.class || '';
+  const days = period === 'weekly' ? 7 : period === 'monthly' ? 30 : 365;
+  const from = new Date(Date.now() - (days-1)*86400000).toISOString().slice(0,10);
+  const data = loadData();
+  const students = (data.students || []).filter(s => !cls || s.class === cls);
+  const out = students.map(s => {
+    let present=0, absent=0;
+    Object.entries(data.attendance || {}).forEach(([date, recs]) => {
+      if (date < from) return;
+      if (recs[s.id]==='Present') present++;
+      else if (recs[s.id]==='Absent') absent++;
+    });
+    const total = present+absent;
+    return { id:s.id, name:s.name, class:s.class, present, absent, total, percent: total?Math.round(present/total*100):0 };
+  });
+  res.json({ period, from, students: out });
+});
+
 // ---- Staff (separate from students) ----
 app.get('/api/staff', requirePrincipal, (req, res) => {
   const data = loadData();
   res.json((data.staff || []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
 });
 app.post('/api/staff', requirePrincipal, (req, res) => {
-  const { name, role, whatsappNumber } = req.body || {};
+  const { name, role, whatsappNumber, classIncharge } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Name is required.' });
   const data = loadData();
   if (!Array.isArray(data.staff)) data.staff = [];
@@ -290,7 +312,7 @@ app.post('/api/staff', requirePrincipal, (req, res) => {
     name: String(name).trim(),
     role: String(role || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
-    gender: gender === 'Female' ? 'Female' : 'Male',
+    classIncharge: String(classIncharge || '').trim(),
   };
   data.staff.push(member);
   saveData(data);
@@ -301,13 +323,13 @@ app.put('/api/staff/:id', requirePrincipal, (req, res) => {
   if (!Array.isArray(data.staff)) data.staff = [];
   const idx = data.staff.findIndex(s => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Staff member not found.' });
-  const { name, role, whatsappNumber } = req.body || {};
+  const { name, role, whatsappNumber, classIncharge } = req.body || {};
   data.staff[idx] = {
     ...data.staff[idx],
     ...(name !== undefined ? { name: String(name).trim() } : {}),
     ...(role !== undefined ? { role: String(role).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
-    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : 'Male' } : {}),
+    ...(classIncharge !== undefined ? { classIncharge: String(classIncharge).trim() } : {}),
   };
   saveData(data);
   res.json(data.staff[idx]);
