@@ -398,7 +398,7 @@ async function loadStaff(){
       acts.appendChild(a);
     }
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff'; $('cancelStaffEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data oopar form mein aa gaya hai — change karke Save Staff dabayen.'; $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Resign';
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
@@ -411,7 +411,7 @@ $('saveStaff').addEventListener('click', async()=>{
     const id=$('staffId').value;
     if(id) await api('/api/staff/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     else await api('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    $('staffMsg').textContent='Saved.'; $('cancelStaffEdit').click(); loadStaff();
+    $('staffMsg').textContent='Saved — staff update ho gaya.'; $('cancelStaffEdit').click(); loadStaff();
   }catch(e){ $('staffMsg').textContent=e.message; }
 });
 document.querySelector('nav button[data-tab="staff"]').addEventListener('click', loadStaff);
