@@ -126,8 +126,10 @@
   <textarea id="noticeText" rows="4" placeholder="e.g. School will remain closed tomorrow due to holiday. — Madina Public School"></textarea>
   <label>Send To</label>
   <select id="noticeTo"><option value="class">Class</option><option value="staff">Staff</option><option value="parents">Parents</option><option value="all">All School</option></select>
-  <label>Class (for Class option)</label>
+  <div id="noticeClassWrap">
+  <label>Select Class</label>
   <select id="noticeClass"><option value="">All Classes</option></select>
+  </div>
   <button class="btn" id="buildNotice">Make Send List</button>
   <div class="msg" id="noticeMsg"></div>
   <div id="noticeList" style="margin-top:12px"></div>
@@ -352,6 +354,8 @@ $('loadAbs').addEventListener('click', async()=>{
     box.appendChild(d);
   });
 });
+$('noticeTo').addEventListener('change',()=>{ $('noticeClassWrap').style.display=$('noticeTo').value==='class'?'block':'none'; });
+$('noticeClassWrap').style.display='block';
 $('buildNotice').addEventListener('click', async()=>{
   const text=$('noticeText').value.trim();
   if(!text){ $('noticeMsg').textContent='Please type a message first.'; return; }
