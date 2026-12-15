@@ -125,8 +125,8 @@
   <label>Message</label>
   <textarea id="noticeText" rows="4" placeholder="e.g. School will remain closed tomorrow due to holiday. — Madina Public School"></textarea>
   <label>Send To</label>
-  <select id="noticeTo"><option value="parents">Parents</option><option value="staff">Staff</option><option value="both">Staff + Parents</option></select>
-  <label>Parents Class</label>
+  <select id="noticeTo"><option value="class">Class</option><option value="staff">Staff</option><option value="parents">Parents</option><option value="all">All School</option></select>
+  <label>Class (for Class option)</label>
   <select id="noticeClass"><option value="">All Classes</option></select>
   <button class="btn" id="buildNotice">Make Send List</button>
   <div class="msg" id="noticeMsg"></div>
@@ -370,11 +370,11 @@ $('buildNotice').addEventListener('click', async()=>{
     a.onclick=()=>{ d.classList.add('sent'); a.textContent='Sent \u2713'; };
     d.append(info,a); box.appendChild(d);
   };
-  if(to==='parents'||to==='both'){
-    const all = await api('/api/students'+(cls?'?class='+encodeURIComponent(cls):''));
+  if(to==='parents'||to==='all'||to==='class'){
+    const all = await api('/api/students'+(to==='class'&&cls?'?class='+encodeURIComponent(cls):''));
     all.forEach(s=>addRow(s.name+' — Class '+s.class,'Parent',s.whatsappNumber));
   }
-  if(to==='staff'||to==='both'){
+  if(to==='staff'||to==='all'){
     const all = await api('/api/staff');
     all.forEach(s=>addRow(s.name+(s.role?' — '+s.role:''),'Staff',s.whatsappNumber));
   }
