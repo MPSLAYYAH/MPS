@@ -102,6 +102,8 @@
   .slide-count{margin-left:auto;color:#fff;font-size:13px;font-weight:700;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px}
   .free-banner{background:linear-gradient(90deg,var(--green-dark),var(--green) 55%,#0d9440);color:#fff}
   .free-banner .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  @keyframes popIn{0%{opacity:0;transform:translateY(26px) scale(.85) rotateX(35deg)}60%{opacity:1;transform:translateY(-4px) scale(1.04)}100%{opacity:1;transform:none}}
+  .free-item.pop{animation:popIn .7s cubic-bezier(.2,1.4,.4,1) both}
   .free-item b{text-shadow:1px 1px 0 rgba(0,0,0,.35),2px 2px 0 rgba(0,0,0,.25),3px 3px 6px rgba(0,0,0,.35);letter-spacing:.3px}
   .free-item{padding:18px 16px;text-align:center;border-left:1px solid rgba(255,255,255,.22)}
   .free-item:first-child{border-left:0}
@@ -375,24 +377,17 @@
   </div>
 </div>
 <script>
-(function(){
+window.setFreeBanner=function(i){
   var sets=[
     [['🎓 100% FREE','Education',1],['✅ FREE Admission','+ FREE Books'],['💰 Rs. 0','Monthly Fee']],
     [['🏫 Nursery to Matric','Classes'],['🤝 Affiliated with','PEF-FAS'],['🏛️ Registered','School Education Department']],
     [['🔬 Science','Lab'],['📷 CCTV Security','Students & Staff'],['⚽ Sports','Ground']],
     [['👩‍🏫 High Qualified','Staff'],['👧👦 300+','Students'],['📝 Admissions','April–May & August–September']]
   ];
-  var i=0, box=document.getElementById('freeBanner');
-  setInterval(function(){
-    i=(i+1)%sets.length;
-    box.style.opacity='0';
-    setTimeout(function(){
-      box.innerHTML=sets[i].map(function(p){return '<div class="free-item"><b'+(p[2]?' class="big"':'')+'>'+p[0]+'</b><span>'+p[1]+'</span></div>';}).join('');
-      box.style.opacity='1';
-    },350);
-  },4000);
-  box.style.transition='opacity .35s ease';
-})();
+  var box=document.getElementById('freeBanner');
+  if(!box||!sets[i])return;
+  box.innerHTML=sets[i].map(function(p,j){return '<div class="free-item pop" style="animation-delay:'+(j*0.15)+'s"><b'+(p[2]?' class="big"':'')+'>'+p[0]+'</b><span>'+p[1]+'</span></div>';}).join('');
+};
 </script>
 
 <!-- KEY INFORMATION -->
@@ -806,7 +801,7 @@
     slides[idx].classList.remove('active'); dots[idx].classList.remove('active');
     idx=(n+slides.length)%slides.length;
     slides[idx].classList.add('active'); dots[idx].classList.add('active');
-    count.textContent=(idx+1)+' / '+slides.length;
+    count.textContent=(idx+1)+' / '+slides.length; if(window.setFreeBanner)window.setFreeBanner(idx);
   }
   function restart(){ clearInterval(timer); if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){ timer=setInterval(function(){ go(idx+1); },5000); } }
   document.getElementById('prevBtn').addEventListener('click',function(){ go(idx-1); restart(); });
