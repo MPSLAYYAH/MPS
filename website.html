@@ -101,7 +101,8 @@
   .dots button.active i{width:28px;background:#ffd94d}
   .slide-count{margin-left:auto;color:#fff;font-size:13px;font-weight:700;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px}
   .free-banner{background:linear-gradient(90deg,var(--green-dark),var(--green) 55%,#0d9440);color:#fff}
-  .free-banner .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .free-banner .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  .free-item b{text-shadow:1px 1px 0 rgba(0,0,0,.35),2px 2px 0 rgba(0,0,0,.25),3px 3px 6px rgba(0,0,0,.35);letter-spacing:.3px}
   .free-item{padding:18px 16px;text-align:center;border-left:1px solid rgba(255,255,255,.22)}
   .free-item:first-child{border-left:0}
   .free-item b{font-size:19px;display:block;line-height:1.2}
@@ -376,10 +377,10 @@
 <script>
 (function(){
   var sets=[
-    [['100% FREE','Education',1],['FREE','Admission'],['FREE','Books'],['Rs. 0','Monthly Fee']],
-    [['Nursery to Matric','Class 10',1],['PEF','Punjab Education Foundation'],['Registered','School Education Department'],['100% FREE','Education']],
-    [['📷 CCTV','Security'],['⚽ Sports','Ground'],['🔬 Science','Lab'],['FREE','Admission']],
-    [['100% FREE','Education',1],['Nursery to Matric','Class 10'],['📷 CCTV','Security'],['FREE','Books']]
+    [['🎓 100% FREE','Education',1],['✅ FREE Admission','+ FREE Books'],['💰 Rs. 0','Monthly Fee']],
+    [['🏫 Nursery to Matric','Classes'],['🤝 Affiliated with','PEF-FAS'],['🏛️ Registered','School Education Department']],
+    [['🔬 Science','Lab'],['📷 CCTV Security','Students & Staff'],['⚽ Sports','Ground']],
+    [['👩‍🏫 High Qualified','Staff'],['👧👦 300+','Students'],['📝 Admissions','April–May & August–September']]
   ];
   var i=0, box=document.getElementById('freeBanner');
   setInterval(function(){
