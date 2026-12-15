@@ -97,6 +97,7 @@ const PUBLIC_FILES = {
   '/': 'website.html',
   '/app': 'app.html',
   '/logo.jpg': 'logo.jpg',
+  '/logo-anim.gif': 'logo-anim.gif',
   '/hero-classroom.jpg': 'hero-classroom.jpg',
   '/assembly.jpg': 'assembly.jpg',
   '/classroom.jpg': 'classroom.jpg',
