@@ -94,6 +94,14 @@
 </section>
 <section id="attendance">
   <h2>Daily Attendance</h2>
+  <div id="todayGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:10px 0;text-align:center">
+    <div style="font-weight:bold;font-size:18px">📊 Today's Attendance</div>
+    <div id="todayPercent" style="font-size:44px;font-weight:bold;color:#1a7f4b;margin:6px 0">—%</div>
+    <div style="background:#e0e0e0;border-radius:20px;height:26px;overflow:hidden;margin:8px 0">
+      <div id="todayBar" style="height:100%;width:0%;background:linear-gradient(90deg,#1a7f4b,#35c759);border-radius:20px;transition:width .6s"></div>
+    </div>
+    <div id="todayCounts" style="font-size:16px">Present: — | Absent: — | Total Students: —</div>
+  </div>
   <div class="row">
     <div><label>Date</label><input type="date" id="attDate"></div>
     <div><label>Class</label><select id="attClass"></select></div>
@@ -211,7 +219,7 @@ async function checkAuth(){
     if(!st.pinSet){ document.getElementById('pinNotSet').style.display='block'; showLock(''); return; }
   }catch(e){ /* if status check fails, lock screen still shows */ }
   if(!appToken){ showLock(''); return; }
-  try{ if(appRole==='staff'){ await api('/api/classes'); } else { await loadStudents(); } showApp(); }catch(e){ showLock(''); }
+  try{ if(appRole==='staff'){ await api('/api/classes'); } else { await loadStudents(); } showApp(); loadTodayGraph(); }catch(e){ showLock(''); }
 }
 document.getElementById('rolePrincipal').addEventListener('click', ()=>setLoginRole('principal'));
 document.getElementById('roleStaff').addEventListener('click', ()=>setLoginRole('staff'));
@@ -225,7 +233,7 @@ document.getElementById('unlockBtn').addEventListener('click', async()=>{
     appToken = d.token; appRole = d.role || 'principal';
     localStorage.setItem('mps_token', appToken); localStorage.setItem('mps_role', appRole);
     document.getElementById('pinInput').value=''; document.getElementById('lockMsg').textContent='';
-    showApp(); if(appRole!=='staff') loadStudents();
+    showApp(); if(appRole!=='staff') loadStudents(); loadTodayGraph();
   }catch(e){ document.getElementById('lockMsg').textContent=e.message; }
 });
 document.getElementById('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('unlockBtn').click(); });
@@ -301,6 +309,20 @@ $('saveStudent').addEventListener('click', async()=>{
   }catch(e){ $('studentMsg').textContent=e.message; }
 });
 let attState = {};
+async function loadTodayGraph(){
+  try{
+    const date=$('attDate').value || new Date().toISOString().slice(0,10);
+    const r=await api('/api/attendance?date='+date);
+    const total=r.records.length;
+    const present=r.records.filter(x=>x.status==='Present').length;
+    const absent=r.records.filter(x=>x.status==='Absent').length;
+    const pct=total?Math.round(present/total*100):0;
+    $('todayPercent').textContent=pct+'% Present';
+    $('todayBar').style.width=pct+'%';
+    $('todayCounts').textContent='Present: '+present+' | Absent: '+absent+' | Total Students: '+total;
+  }catch(e){}
+}
+$('attDate').addEventListener('change', loadTodayGraph);
 $('loadAtt').addEventListener('click', async()=>{
   const date=$('attDate').value, cls=$('attClass').value;
   const all = await api('/api/students?class='+encodeURIComponent(cls));
@@ -322,7 +344,7 @@ $('loadAtt').addEventListener('click', async()=>{
 });
 $('saveAtt').addEventListener('click', async()=>{
   await api('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('attDate').value, class:$('attClass').value, records:attState})});
-  $('attMsg').textContent='Attendance saved for '+$('attDate').value+'.';
+  $('attMsg').textContent='Attendance saved for '+$('attDate').value+'.'; loadTodayGraph();
 });
 $('loadReport').addEventListener('click', async()=>{
   const r = await api('/api/attendance-report?period='+$('repPeriod').value+'&class='+encodeURIComponent($('repClass').value));
