@@ -101,8 +101,8 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 4px #bbf7d0}
   label{color:#14532d}
   .card{border-radius:16px;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;border:1px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb)}
-  #categoryGraph button,#classGraph button,#lastStatusGraph button{box-shadow:0 3px 0 #d1d5db,0 6px 12px #0001;transition:transform .12s}
-  #categoryGraph button:active,#classGraph button:active,#lastStatusGraph button:active{transform:translateY(2px)}
+  #categoryGraph button,#classGraph button{box-shadow:0 3px 0 #d1d5db,0 6px 12px #0001;transition:transform .12s}
+  #categoryGraph button:active,#classGraph button:active{transform:translateY(2px)}
   #lock{border-radius:22px;box-shadow:0 14px 36px #14532d33;border:2px solid #bbf7d0}
   .modalCard{border:2px solid #bbf7d0}
   .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
@@ -267,9 +267,6 @@
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a class to show its students below. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
   <div id="classGraph"></div>
-  <h3 class="graphTitle" style="margin:18px 0 8px;color:#dc2626">📌 Last Status Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
-  <div id="lastStatusGraph"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Type name, father name or registration no">
   <button class="btn" id="printTotalStudents" type="button">🖨 Print Total Students</button>
   <div id="studentListWrap" style="display:none">
@@ -667,7 +664,6 @@ async function loadStudents(){
 function renderClassCounts(){
   renderStatusGraph('categoryGraph','category',['PEF','Non PEF']);
   renderClassGraph();
-  renderStatusGraph('lastStatusGraph','lastStatus',['Present/Verify','Not Available/Not Available']);
 }
 function updateStudentTitle(){
   const parts=[];
