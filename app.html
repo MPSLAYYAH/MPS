@@ -101,8 +101,18 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 4px #bbf7d0}
   label{color:#14532d}
   .card{border-radius:16px;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;border:1px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb)}
-  #categoryGraph button,#classGraph button{box-shadow:0 3px 0 #d1d5db,0 6px 12px #0001;transition:transform .12s}
-  #categoryGraph button:active,#classGraph button:active{transform:translateY(2px)}
+/* 3D circle (donut) graphs */
+  .donutWrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 6px}
+  .donutSvg{width:min(300px,78vw);height:auto;filter:drop-shadow(0 14px 14px #0003)}
+  .donutSeg{cursor:pointer;transition:opacity .15s,stroke-width .15s}
+  .donutSeg:hover{opacity:.85}
+  .donutCenterTop{font-size:30px;font-weight:900;fill:#14532d}
+  .donutCenterBottom{font-size:12px;font-weight:800;fill:#6b7280;letter-spacing:1px}
+  .donutLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+  .donutLegend button{display:flex;align-items:center;gap:7px;border:2px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #d1d5db,0 7px 12px #0001;transition:transform .12s}
+  .donutLegend button:active{transform:translateY(2px);box-shadow:0 2px 0 #d1d5db}
+  .donutLegend button.active{border-color:#166534;background:linear-gradient(180deg,#dcfce7,#bbf7d0);box-shadow:0 4px 0 #166534,0 7px 12px #0002}
+  .donutDot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px #0004,inset 3px 3px 5px #fff8,0 2px 4px #0003}
   #lock{border-radius:22px;box-shadow:0 14px 36px #14532d33;border:2px solid #bbf7d0}
   .modalCard{border:2px solid #bbf7d0}
   .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
@@ -265,7 +275,7 @@
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
   <div id="categoryGraph"></div>
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a class to show its students below. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a circle part or a class below to show its students.</p>
   <div id="classGraph"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Type name, father name or registration no">
   <button class="btn" id="printTotalStudents" type="button">🖨 Print Total Students</button>
@@ -279,10 +289,7 @@
   <h2>Daily Attendance</h2>
   <div id="todayGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:10px 0;text-align:center">
     <div style="font-weight:bold;font-size:18px">📊 Today's Attendance</div>
-    <div id="todayPercent" style="font-size:44px;font-weight:bold;color:#1a7f4b;margin:6px 0">—%</div>
-    <div style="background:#e0e0e0;border-radius:20px;height:26px;overflow:hidden;margin:8px 0">
-      <div id="todayBar" style="height:100%;width:0%;background:linear-gradient(90deg,#1a7f4b,#35c759);border-radius:20px;transition:width .6s"></div>
-    </div>
+    <div id="todayDonut"></div>
     <div id="todayCounts" style="font-size:16px">Present: — | Absent: — | Total Students: —</div>
   </div>
   <div class="row">
@@ -684,34 +691,68 @@ function selectStatus(type,value,label){
   if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
+
+// 3D circle (donut) graph helper — segments: {label,value,color,active,onclick,legend}
+function donutChart(box,segments,centerTop,centerBottom){
+  const total=segments.reduce((a,x)=>a+(x.value||0),0);
+  const R=70,C=2*Math.PI*R;
+  let offset=0,paths='',defs='';
+  const gradId='dg'+Math.random().toString(36).slice(2,8);
+  segments.forEach((seg,i)=>{
+    defs+='<radialGradient id="'+gradId+i+'" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".55"/><stop offset="45%" stop-color="'+seg.color+'"/><stop offset="100%" stop-color="'+seg.color+'"/></radialGradient>';
+  });
+  // 3D depth: dark base circle shifted down
+  paths+='<circle cx="100" cy="108" r="'+R+'" fill="none" stroke="#00000033" stroke-width="36"/>';
+  if(!total){
+    paths+='<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="#e5e7eb" stroke-width="34"/>';
+  }
+  segments.forEach((seg,i)=>{
+    if(!seg.value) return;
+    const frac=seg.value/total, len=Math.max(0,frac*C-3);
+    const rot=-90+offset*360; offset+=frac;
+    paths+='<circle class="donutSeg" data-seg="'+i+'" cx="100" cy="100" r="'+R+'" fill="none" stroke="url(#'+gradId+i+')" stroke-width="'+(seg.active?42:34)+'" stroke-dasharray="'+len+' '+(C-len)+'" transform="rotate('+rot+' 100 100)"><title>'+escHtml(seg.label)+': '+seg.value+'</title></circle>';
+  });
+  // glossy highlight
+  paths+='<ellipse cx="72" cy="52" rx="46" ry="20" fill="#ffffff" opacity=".28" transform="rotate(-24 72 52)" pointer-events="none"/>';
+  const wrap=document.createElement('div'); wrap.className='donutWrap';
+  wrap.innerHTML='<svg class="donutSvg" viewBox="0 0 200 200" role="img"><defs>'+defs+'</defs>'+paths
+    +'<text class="donutCenterTop" x="100" y="100" text-anchor="middle">'+escHtml(centerTop)+'</text>'
+    +'<text class="donutCenterBottom" x="100" y="120" text-anchor="middle">'+escHtml(centerBottom)+'</text></svg>';
+  const legend=document.createElement('div'); legend.className='donutLegend';
+  segments.forEach((seg,i)=>{
+    const b=document.createElement('button'); b.type='button';
+    if(seg.active) b.className='active';
+    b.setAttribute('aria-label','Show '+seg.label);
+    b.innerHTML='<span class="donutDot" style="background:'+seg.color+'"></span><span></span>';
+    b.querySelector('span:last-child').textContent=seg.legend||(seg.label+': '+seg.value);
+    if(seg.onclick) b.onclick=seg.onclick; else b.style.cursor='default';
+    legend.appendChild(b);
+  });
+  wrap.appendChild(legend);
+  box.appendChild(wrap);
+  wrap.querySelectorAll('.donutSeg').forEach(el=>{
+    const seg=segments[Number(el.dataset.seg)];
+    if(seg && seg.onclick) el.addEventListener('click',seg.onclick);
+  });
+}
+
 function renderStatusGraph(boxId,type,known){
   const box=$(boxId); if(!box) return; box.innerHTML='';
   const counts={};
   allStudents.filter(s=>type==='category'||s.category==='PEF').forEach(s=>{ const v=statusValue(s,type); counts[v]=(counts[v]||0)+1; });
   const values=[...known];
   Object.keys(counts).sort().forEach(v=>{ if(!values.includes(v)) values.push(v); });
-  const max=Math.max(1,...values.map(v=>counts[v]||0));
   const colors={'PEF':'#16a34a','Non PEF':'#d97706','Verified':'#16a34a','To Be Verified':'#d97706','Present/Verify':'#2563eb','Not Available/Not Available':'#dc2626','Not Set':'#6b7280'};
-  values.forEach(v=>{
-    const total=counts[v]||0;
-    const active=selectedStatus && selectedStatus.type===type && selectedStatus.value===v;
+  const total=values.reduce((a,v)=>a+(counts[v]||0),0);
+  const segments=values.map(v=>{
     const label=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):'Last Status: '+v;
-    const row=document.createElement('button'); row.type='button';
-    row.setAttribute('aria-label','Show '+label+' students');
-    row.style.cssText='display:grid;grid-template-columns:minmax(120px,220px) 1fr 90px;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid '
-      +(active?'#166534':'#d1d5db')+';background:'+(active?'#dcfce7':'#fff')
-      +';border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:13px';
-    const name=document.createElement('b'); name.textContent=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):v;
-    const track=document.createElement('span');
-    track.style.cssText='display:block;height:20px;background:#e5e7eb;border-radius:999px;overflow:hidden;min-width:60px';
-    const bar=document.createElement('span');
-    bar.style.cssText='display:block;height:100%;border-radius:999px;background:'+(colors[v]||'#7c3aed')+';width:'+(total/max*100)+'%';
-    track.appendChild(bar);
-    const count=document.createElement('span'); count.textContent='Total '+total;
-    row.append(name,track,count);
-    row.onclick=()=>selectStatus(type,v,label);
-    box.appendChild(row);
+    const name=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):v;
+    return {label:name,value:counts[v]||0,color:colors[v]||'#7c3aed',
+      active:!!(selectedStatus && selectedStatus.type===type && selectedStatus.value===v),
+      legend:name+': '+(counts[v]||0),
+      onclick:()=>selectStatus(type,v,label)};
   });
+  donutChart(box,segments,String(total),'TOTAL STUDENTS');
 }
 function escHtml(x){ return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function printStudentList(list,title){
@@ -732,31 +773,21 @@ function printStudentList(list,title){
 }
 function renderClassGraph(){
   const box=$('classGraph'); if(!box) return; box.innerHTML='';
-  const data=CLASSES.map(c=>{
+  const palette=['#16a34a','#d97706','#2563eb','#db2777','#7c3aed','#0891b2','#dc2626','#65a30d','#ea580c','#4f46e5','#0d9488','#b45309'];
+  const data=CLASSES.map((c,i)=>{
     const inClass=allStudents.filter(s=>s.class===c);
-    return {cls:c,total:inClass.length,
+    return {cls:c,total:inClass.length,color:palette[i%palette.length],
       boys:inClass.filter(s=>s.gender!=='Female').length,
       girls:inClass.filter(s=>s.gender==='Female').length};
   });
-  const max=Math.max(1,...data.map(d=>d.total));
-  data.forEach(d=>{
-    const row=document.createElement('button'); row.type='button';
-    row.setAttribute('aria-label','Show Class '+d.cls+' students');
-    row.style.cssText='display:grid;grid-template-columns:86px 1fr 128px;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid '
-      +(selectedClass===d.cls?'#166534':'#d1d5db')+';background:'+(selectedClass===d.cls?'#dcfce7':'#fff')
-      +';border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:13px';
-    const label=document.createElement('b'); label.textContent='Class '+d.cls;
-    const track=document.createElement('span');
-    track.style.cssText='display:flex;height:20px;background:#e5e7eb;border-radius:999px;overflow:hidden;min-width:60px';
-    const bw=document.createElement('span'); bw.style.cssText='height:100%;background:#2563eb;width:'+(d.boys/max*100)+'%';
-    const gw=document.createElement('span'); gw.style.cssText='height:100%;background:#db2777;width:'+(d.girls/max*100)+'%';
-    track.append(bw,gw);
-    const counts=document.createElement('span');
-    counts.textContent='Total '+d.total+' | Boys '+d.boys+' | Girls '+d.girls;
-    row.append(label,track,counts);
-    row.onclick=()=>selectClass(d.cls);
-    box.appendChild(row);
-  });
+  const total=data.reduce((a,d)=>a+d.total,0);
+  const segments=data.map(d=>({
+    label:'Class '+d.cls,value:d.total,color:d.color,
+    active:selectedClass===d.cls,
+    legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')',
+    onclick:()=>selectClass(d.cls)
+  }));
+  donutChart(box,segments,String(total),'TOTAL STUDENTS');
 }
 function renderStudents(){
   const cls=selectedClass;
@@ -807,8 +838,11 @@ async function loadTodayGraph(){
     const present=r.records.filter(x=>x.status==='Present').length;
     const absent=r.records.filter(x=>x.status==='Absent').length;
     const pct=total?Math.round(present/total*100):0;
-    $('todayPercent').textContent=pct+'% Present';
-    $('todayBar').style.width=pct+'%';
+    const box=$('todayDonut'); box.innerHTML='';
+    donutChart(box,[
+      {label:'Present',value:present,color:'#16a34a',legend:'Present: '+present},
+      {label:'Absent',value:absent,color:'#dc2626',legend:'Absent: '+absent}
+    ],pct+'%','PRESENT');
     $('todayCounts').textContent='Present: '+present+' | Absent: '+absent+' | Total Students: '+total;
   }catch(e){}
 }
