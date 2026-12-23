@@ -56,6 +56,13 @@
   .sisStat{background:#f4f7f4;border:1px solid #dbe7db;border-radius:12px;padding:10px 4px}
   .sisStat b{display:block;font-size:20px;color:#14532d}.sisStat span{font-size:12px;color:#555}
   #sisReport{max-height:180px;overflow:auto;text-align:left;background:#f9faf9;border:1px solid #e5e7eb;border-radius:12px;padding:6px 14px;margin-top:12px}
+  .homeInfo{background:linear-gradient(180deg,#f0fdf4,#dcfce7);border:2px solid #86efac;border-radius:20px;padding:18px;margin:14px auto;box-shadow:0 7px 0 #4ade80,0 14px 26px #0001;text-align:center}
+  .homeInfo h3{margin:0 0 4px;color:#14532d;font-size:24px}
+  .homeInfo .motto{color:#b45309;font-weight:800;margin:0 0 12px}
+  .homeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;text-align:left}
+  .homeItem{background:#fff;border:2px solid #bbf7d0;border-radius:14px;padding:10px 12px;box-shadow:0 4px 0 #bbf7d0}
+  .homeItem b{display:block;color:#15803d;font-size:13px}
+  .homeItem span{font-weight:800;color:#1f2937}
   @media(max-width:560px){.sisStats{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.row{grid-template-columns:1fr}}
 
@@ -178,7 +185,8 @@
   <p style="margin:6px 0 0"><a href="/" style="color:#ffd94d;font-weight:700;text-decoration:none">← Back to Website</a></p>
 </header>
 <nav>
-  <button data-tab="students" class="active">🎓 Students</button>
+  <button data-tab="home" class="active">🏠 Home</button>
+  <button data-tab="students">🎓 Students</button>
   <button data-tab="attendance">📅 Attendance</button>
   <button data-tab="absent">📲 Absent</button>
   <button data-tab="notice">📢 Notice</button>
@@ -239,7 +247,36 @@
   </div>
 </div>
 
-<section id="students" class="active">
+<section id="home" class="active">
+  <h2>🏠 Home</h2>
+  <div class="homeInfo">
+    <h3>Madina Public School</h3>
+    <p class="motto">Building Nation With Quality Education</p>
+    <div class="homeGrid">
+      <div class="homeItem"><b>🏫 School Name</b><span>Madina Public School</span></div>
+      <div class="homeItem"><b>📍 School Address</b><span>Basti Khokhar Abad, Tehsil Karor, District Layyah</span></div>
+      <div class="homeItem"><b>🎓 School Program</b><span>PEF-FAS</span></div>
+      <div class="homeItem"><b>🔢 Code</b><span>—</span></div>
+      <div class="homeItem"><b>👨‍🏫 Principal Name</b><span>Ghulam Mustafa</span></div>
+      <div class="homeItem"><b>📞 Number</b><span>03052604160</span></div>
+      <div class="homeItem"><b>📚 Classes</b><span>Nursery to Matric</span></div>
+      <div class="homeItem"><b>💰 Monthly Fee</b><span>Rs. 0</span></div>
+      <div class="homeItem"><b>✉️ Email</b><span>mps.lyh@gmail.com</span></div>
+    </div>
+  </div>
+  <h3 class="graphTitle" style="margin:22px 0 8px;color:#15803d">🟢🟠 PEF / Non PEF Students Graph</h3>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
+  <div id="categoryGraph"></div>
+  <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a circle part or a class below to show its students.</p>
+  <div id="classGraph"></div>
+  <div id="studentListWrap" style="display:none">
+  <h3 id="selectedClassTitle" class="graphTitle" style="margin:14px 0 8px;color:#0f766e">Total Students</h3>
+  <button class="btn gold" id="printStudentList" type="button">🖨 Print List</button>
+  <div id="studentList"></div>
+  </div>
+</section>
+<section id="students">
   <h2>Students</h2>
   <div class="studentActions">
     <button class="btn gold" id="uploadSisBtn" type="button" style="display:none">Upload SIS Booklet</button>
@@ -269,17 +306,6 @@
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit">Cancel</button>
   <div class="msg" id="studentMsg"></div>
-  </div>
-  <h3 class="graphTitle" style="margin:22px 0 8px;color:#15803d">🟢🟠 PEF / Non PEF Students Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
-  <div id="categoryGraph"></div>
-  <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a circle part or a class below to show its students.</p>
-  <div id="classGraph"></div>
-  <div id="studentListWrap" style="display:none">
-  <h3 id="selectedClassTitle" class="graphTitle" style="margin:14px 0 8px;color:#0f766e">Total Students</h3>
-  <button class="btn gold" id="printStudentList" type="button">🖨 Print List</button>
-  <div id="studentList"></div>
   </div>
 </section>
 <section id="attendance">
@@ -464,6 +490,11 @@ function showLock(msg){
   document.getElementById('lock').style.display='block';
   if(msg) document.getElementById('lockMsg').textContent=msg;
 }
+function goTab(name){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active', x.dataset.tab===name));
+  document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
+  const sec=document.getElementById(name); if(sec) sec.classList.add('active');
+}
 function showApp(){
   document.getElementById('lock').style.display='none';
   document.querySelector('main').style.display='block';
@@ -473,11 +504,7 @@ function showApp(){
   document.querySelectorAll('nav button[data-tab]').forEach(b=>{
     b.style.display = (staffOnly && b.dataset.tab !== 'attendance') ? 'none' : '';
   });
-  if(staffOnly){
-    document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
-    document.getElementById('attendance').classList.add('active');
-    document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active', x.dataset.tab==='attendance'));
-  }
+  if(staffOnly){ goTab('attendance'); } else { goTab('home'); }
 }
 async function api(url, opts){
   opts = opts || {};
@@ -808,7 +835,7 @@ function renderStudents(){
     const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
     acts.appendChild(absentWaAction(s,today(),d));
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
