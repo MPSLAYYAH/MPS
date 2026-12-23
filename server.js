@@ -54,6 +54,13 @@ const DEFAULT_STAFF = [
     { id: 'staff-13', name: 'M Adnan', role: 'Security Guard', whatsappNumber: '' }
   ]);
 
+function normalizeCategory(v) { return String(v || '').trim().toUpperCase() === 'PEF' ? 'PEF' : (String(v || '').trim() ? 'Non PEF' : ''); }
+function inferredCategory(st) {
+  const c = normalizeCategory(st && st.category);
+  if (c) return c;
+  if (st && (st.source === 'SIS Booklet' || st.nadraStatus || st.lastStatus || st.subjectGroup)) return 'PEF';
+  return 'Non PEF';
+}
 function loadData() {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -66,10 +73,17 @@ function loadData() {
     if (!Array.isArray(parsed.students)) parsed.students = [];
     if (!Array.isArray(parsed.staff)) parsed.staff = [];
     if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
-    if (parsed.staff.length === 0) {
-      parsed.staff = DEFAULT_STAFF;
-      fs.writeFileSync(DATA_FILE, JSON.stringify(parsed, null, 2));
-    }
+    let migrated = false;
+    parsed.students.forEach((st) => {
+      const cat = inferredCategory(st);
+      if (st.category !== cat) { st.category = cat; migrated = true; }
+      if (!st.source) { st.source = cat === 'PEF' ? 'SIS Booklet' : 'Manual'; migrated = true; }
+      if (cat === 'Non PEF' && (st.subjectGroup || st.nadraStatus || st.lastStatus)) {
+        // Keep old values in data; the app hides PEF-only fields for Non PEF.
+      }
+    });
+    if (parsed.staff.length === 0) { parsed.staff = DEFAULT_STAFF; migrated = true; }
+    if (migrated) fs.writeFileSync(DATA_FILE, JSON.stringify(parsed, null, 2));
     return parsed;
   } catch (e) {
     return { students: [], attendance: {}, staff: [] };
@@ -201,8 +215,8 @@ function saveStudentPhoto(dataUrl, oldPhoto) {
 }
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
-  const out = { ...rest, hasPhoto: Boolean(photo) };
-  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; }
+  const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'), hasPhoto: Boolean(photo) };
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; }
   return out;
 }
 
@@ -215,7 +229,8 @@ app.get('/api/students', (req, res) => {
 });
 
 app.post('/api/students', requirePrincipal, (req, res) => {
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, picture } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, picture, category } = req.body || {};
+  const cat = normalizeCategory(category) || 'Non PEF';
   if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   const data = loadData();
@@ -232,9 +247,11 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     dateOfBirth: String(dateOfBirth || '').trim(),
     admissionDate: String(admissionDate || '').trim(),
     motherCnic: String(motherCnic || '').trim(),
-    subjectGroup: String(subjectGroup || '').trim(),
-    nadraStatus: String(nadraStatus || '').trim(),
-    lastStatus: String(lastStatus || '').trim(),
+    subjectGroup: cat === 'PEF' ? String(subjectGroup || '').trim() : '',
+    nadraStatus: cat === 'PEF' ? String(nadraStatus || '').trim() : '',
+    lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '',
+    category: cat,
+    source: 'Manual',
     photo: picture ? (saveStudentPhoto(picture) || '') : '',
   };
   data.students.push(student);
@@ -302,6 +319,8 @@ function parseSisText(text) {
       motherCnic: sisCnic(sisField(block, ['Mother CNIC'])),
       nadraStatus: sisField(block, ['Nadra verification Status', 'NADRA Verification Status', 'Nadra Status']),
       lastStatus: sisField(block, ['Last Status']),
+      category: 'PEF',
+      source: 'SIS Booklet',
     });
     // Name header of the NEXT card sits at the end of this block.
     const tail = block.match(/(?:^|\n)\s*\d+\s*:\s*([A-Za-z][A-Za-z .'-]{1,60})\s*(?:\n|$)/g);
@@ -489,7 +508,8 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, picture } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, picture, category } = req.body || {};
+  const cat = category !== undefined ? (normalizeCategory(category) || 'Non PEF') : inferredCategory(data.students[idx]);
   if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   data.students[idx] = {
     ...data.students[idx],
@@ -504,9 +524,10 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(dateOfBirth !== undefined ? { dateOfBirth: String(dateOfBirth).trim() } : {}),
     ...(admissionDate !== undefined ? { admissionDate: String(admissionDate).trim() } : {}),
     ...(motherCnic !== undefined ? { motherCnic: String(motherCnic).trim() } : {}),
-    ...(subjectGroup !== undefined ? { subjectGroup: String(subjectGroup).trim() } : {}),
-    ...(nadraStatus !== undefined ? { nadraStatus: String(nadraStatus).trim() } : {}),
-    ...(lastStatus !== undefined ? { lastStatus: String(lastStatus).trim() } : {}),
+    category: cat,
+    ...(subjectGroup !== undefined || cat === 'Non PEF' ? { subjectGroup: cat === 'PEF' ? String(subjectGroup || '').trim() : '' } : {}),
+    ...(nadraStatus !== undefined || cat === 'Non PEF' ? { nadraStatus: cat === 'PEF' ? String(nadraStatus || '').trim() : '' } : {}),
+    ...(lastStatus !== undefined || cat === 'Non PEF' ? { lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '' } : {}),
     ...(picture ? { photo: saveStudentPhoto(picture, data.students[idx].photo) || data.students[idx].photo || '' } : {}),
   };
   saveData(data);

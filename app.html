@@ -143,6 +143,8 @@
   </div>
   <label>Gender</label>
   <select id="fGender"><option>Male</option><option>Female</option></select>
+  <label>Student Category</label>
+  <select id="fCategory"><option value="Non PEF">Non PEF Student</option><option value="PEF">PEF Student</option></select>
   <label>Student B-Form No</label><input id="fBForm" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
   <label>Father CNIC Number</label><input id="fFatherCnic" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
   <label>Student Date of Birth</label><input type="date" id="fDob">
@@ -150,14 +152,19 @@
   <img id="fPicturePreview" alt="Student picture" style="display:none;width:90px;height:90px;object-fit:cover;border-radius:10px;margin-top:8px">
   <label>Admission Date</label><input type="date" id="fAdmissionDate">
   <label>Mother CNIC Number</label><input id="fMotherCnic" placeholder="e.g. 33202-1234567-2" inputmode="numeric">
+  <div id="pefOnlyFields" style="display:none">
   <label>Subject Group</label><input id="fSubjectGroup" placeholder="e.g. N/A, Science, Arts">
   <label>Nadra Verification Status</label><input id="fNadraStatus" placeholder="e.g. Verified">
   <label>Last Status</label><input id="fLastStatus" placeholder="e.g. Not Available/Not Available">
+  </div>
   <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit">Cancel</button>
   <div class="msg" id="studentMsg"></div>
   </div>
+  <h3 style="margin:22px 0 4px">PEF / Non PEF Students Graph</h3>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
+  <div id="categoryGraph"></div>
   <h3 style="margin:22px 0 4px">Class Wise Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a class to show its students below. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
   <div id="classGraph"></div>
@@ -330,8 +337,10 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
-function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
-$('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value) $('formTitle').textContent='Add Student'; showStudentForm(show); });
+function updatePefFields(){ $('pefOnlyFields').style.display=$('fCategory').value==='PEF'?'block':'none'; }
+$('fCategory').addEventListener('change', updatePefFields);
+function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; if(show) updatePefFields(); }
+$('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; } showStudentForm(show); });
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
 function sisShowView(view){
   $('sisConfirmView').style.display=view==='confirm'?'block':'none';
@@ -433,6 +442,7 @@ async function loadStudents(){
   renderStudents();
 }
 function renderClassCounts(){
+  renderStatusGraph('categoryGraph','category',['PEF','Non PEF']);
   renderClassGraph();
   renderStatusGraph('nadraGraph','nadraStatus',['Verified','To Be Verified']);
   renderStatusGraph('lastStatusGraph','lastStatus',['Present/Verify','Not Available/Not Available']);
@@ -441,7 +451,7 @@ function updateStudentTitle(){
   const parts=[];
   if(selectedClass) parts.push('Class '+selectedClass);
   if(selectedStatus) parts.push(selectedStatus.label);
-  const base=parts.length?parts.join(' — ')+' Students':'Total Students';
+  const joined=parts.join(' — '); const base=parts.length?(joined.endsWith('Students')?joined:joined+' Students'):'Total Students';
   $('selectedClassTitle').textContent=base+' ('+students.length+')';
 }
 function selectClass(cls){
@@ -459,21 +469,21 @@ function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not
 function renderStatusGraph(boxId,type,known){
   const box=$(boxId); if(!box) return; box.innerHTML='';
   const counts={};
-  allStudents.forEach(s=>{ const v=statusValue(s,type); counts[v]=(counts[v]||0)+1; });
+  allStudents.filter(s=>type==='category'||s.category==='PEF').forEach(s=>{ const v=statusValue(s,type); counts[v]=(counts[v]||0)+1; });
   const values=[...known];
   Object.keys(counts).sort().forEach(v=>{ if(!values.includes(v)) values.push(v); });
   const max=Math.max(1,...values.map(v=>counts[v]||0));
-  const colors={'Verified':'#16a34a','To Be Verified':'#d97706','Present/Verify':'#2563eb','Not Available/Not Available':'#dc2626','Not Set':'#6b7280'};
+  const colors={'PEF':'#16a34a','Non PEF':'#d97706','Verified':'#16a34a','To Be Verified':'#d97706','Present/Verify':'#2563eb','Not Available/Not Available':'#dc2626','Not Set':'#6b7280'};
   values.forEach(v=>{
     const total=counts[v]||0;
     const active=selectedStatus && selectedStatus.type===type && selectedStatus.value===v;
-    const label=(type==='nadraStatus'?'Nadra: ':'Last Status: ')+v;
+    const label=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):(type==='nadraStatus'?'Nadra: ':'Last Status: ')+v;
     const row=document.createElement('button'); row.type='button';
     row.setAttribute('aria-label','Show '+label+' students');
     row.style.cssText='display:grid;grid-template-columns:minmax(120px,220px) 1fr 90px;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid '
       +(active?'#166534':'#d1d5db')+';background:'+(active?'#dcfce7':'#fff')
       +';border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:13px';
-    const name=document.createElement('b'); name.textContent=v;
+    const name=document.createElement('b'); name.textContent=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):v;
     const track=document.createElement('span');
     track.style.cssText='display:block;height:20px;background:#e5e7eb;border-radius:999px;overflow:hidden;min-width:60px';
     const bar=document.createElement('span');
@@ -490,14 +500,14 @@ function printStudentList(list,title){
   list=list||students;
   title=title||$('selectedClassTitle').textContent;
   const date=new Date().toLocaleDateString('en-GB');
-  const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
+  const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml((s.category||'Non PEF')+' Student')+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #444;padding:5px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
     +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date: '+date+'</span></div>'
-    +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Reg No</th><th>B-Form</th><th>Father CNIC</th><th>DOB</th><th>WhatsApp</th></tr></thead><tbody>'
-    +(rows||'<tr><td colspan="9">No students found.</td></tr>')
+    +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Category</th><th>Reg No</th><th>B-Form</th><th>Father CNIC</th><th>DOB</th><th>WhatsApp</th></tr></thead><tbody>'
+    +(rows||'<tr><td colspan="10">No students found.</td></tr>')
     +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
@@ -546,7 +556,7 @@ function renderStudents(){
     d.innerHTML = '<div class="info"><b></b><small></small><small class="extra"></small></div>';
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
-    d.querySelector('.extra').textContent = 'B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | Subject Group: '+(s.subjectGroup||'-')+' | Nadra: '+(s.nadraStatus||'-')+' | Last Status: '+(s.lastStatus||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
+    d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+(s.category==='PEF'?' | Subject Group: '+(s.subjectGroup||'-')+' | Nadra: '+(s.nadraStatus||'-')+' | Last Status: '+(s.lastStatus||'-'):'')+' | WhatsApp: '+(s.whatsappNumber||'-');
     if(s.hasPhoto){
       const img=document.createElement('img'); img.alt=s.name;
       img.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:50%';
@@ -555,7 +565,7 @@ function renderStudents(){
     }
     const acts=document.createElement('div');
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; updatePefFields(); $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
@@ -565,7 +575,7 @@ function renderStudents(){
 $('studentSearch').addEventListener('input', renderStudents);
 $('printStudentList').addEventListener('click', ()=>printStudentList());
 $('printTotalStudents').addEventListener('click', ()=>printStudentList(allStudents,'Total Students ('+allStudents.length+')'));
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; showStudentForm(false); });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fCategory').value='Non PEF'; updatePefFields(); $('fPicturePreview').style.display='none'; showStudentForm(false); });
 let pendingPicture='';
 $('fPicture').addEventListener('change', ()=>{
   const file=$('fPicture').files[0]; pendingPicture='';
@@ -582,7 +592,7 @@ $('fPicture').addEventListener('change', ()=>{
   img.src=URL.createObjectURL(file);
 });
 $('saveStudent').addEventListener('click', async()=>{
-  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, subjectGroup:$('fSubjectGroup').value, nadraStatus:$('fNadraStatus').value, lastStatus:$('fLastStatus').value };
+  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value, subjectGroup:$('fCategory').value==='PEF'?$('fSubjectGroup').value:'', nadraStatus:$('fCategory').value==='PEF'?$('fNadraStatus').value:'', lastStatus:$('fCategory').value==='PEF'?$('fLastStatus').value:'' };
   if(pendingPicture) body.picture=pendingPicture;
   try{
     const id=$('studentId').value;
