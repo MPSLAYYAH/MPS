@@ -279,6 +279,11 @@
       <div class="homeItem"><b>✉️ Email</b><span>mps.lyh@gmail.com</span></div>
     </div>
   </div>
+  <div class="studentActions" id="sisHomeWrap" style="display:none">
+    <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
+  </div>
+  <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
+  <div class="msg" id="sisMsg"></div>
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#15803d">🟢🟠 PEF / Non PEF Students Graph</h3>
     <div id="categoryGraph"></div>
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
@@ -287,11 +292,8 @@
 <section id="students">
   <h2>Students</h2>
   <div class="studentActions">
-    <button class="btn gold" id="uploadSisBtn" type="button" style="display:none">Upload SIS Booklet</button>
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
-  <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
-  <div class="msg" id="sisMsg"></div>
   <h3 style="margin:20px 0 8px;color:#0f766e">🔍 Search Students</h3>
   <label>Student Name / Father Name / Reg No</label>
   <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
@@ -573,7 +575,7 @@ let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=fa
 // hides this option for good (refresh / re-login par bhi nahi aata).
 // Add Student (PEF / Non PEF) hamesha rehta hai.
 let sisBookletDone=false;
-function sisApplyBookletVisibility(){ $('uploadSisBtn').style.display=sisBookletDone?'none':''; }
+function sisApplyBookletVisibility(){ $('sisHomeWrap').style.display=sisBookletDone?'none':'flex'; }
 async function sisCheckBookletStatus(){
   if(appRole==='staff'){ sisBookletDone=true; sisApplyBookletVisibility(); return; }
   for(let i=0;i<3;i++){
