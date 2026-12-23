@@ -361,21 +361,23 @@
 </section>
 <section id="payment">
   <h2>PEF Monthly Payment</h2>
-  <p class="payNote">Payment is calculated from the <b>PEF Students</b> in the app, class wise. If the app data is not complete yet, change any Students count yourself — the payment updates at once.</p>
+  <p class="payNote">Students come automatically from the <b>PEF Students</b> in the app, class wise. If the app data is not complete yet, change any Students count yourself, then press <b>Calculate</b> at the end to generate the payment.</p>
   <div class="payControls">
     <label>📅 Select Month</label>
     <input type="month" id="payMonth">
   </div>
-  <p class="payNote" id="payFormula"></p>
   <div class="payTableWrap">
   <table class="payTable">
     <thead><tr><th>Class</th><th>Students</th><th>Paid Students</th><th>Rate (Rs.)</th><th>Amount (Rs.)</th></tr></thead>
     <tbody id="payRows"></tbody>
   </table>
   </div>
-  <div class="payTotal">
+  <div class="payActions">
+    <button class="btn gold" id="calculatePayment" type="button" style="font-size:19px;padding:14px 34px">🧮 Calculate Payment</button>
+  </div>
+  <div class="payTotal" id="payTotalBox" style="display:none">
     <div class="payTotalLabel">💰 TOTAL PEF PAYMENT</div>
-    <div class="payTotalValue" id="payTotalValue">Rs. 0</div>
+    <div class="payTotalValue" id="payTotalValue"></div>
     <div class="payTotalSub" id="payTotalSub"></div>
   </div>
   <div class="payActions">
@@ -891,6 +893,7 @@ document.getElementById('forgotPin').addEventListener('click', e=>{
 const PAY_RATES = {'Nursery':880,'Prep':880,'1':880,'2':880,'3':990,'4':990,'5':990,'6':1210,'7':1210,'8':1210,'9':1980,'10':1980};
 const PAY_BANDS = {'Nursery':'Nursery to Two — Rs. 880 per student','3':'Three to Five — Rs. 990 per student','6':'Six to Eight — Rs. 1,210 per student','9':'9th to 10th — Rs. 1,980 per student'};
 let payCounts = null; // manual counts; null = take from app PEF students
+let payGenerated = false; // payment shows only after Calculate is pressed
 function payAppCounts(){
   const counts = {};
   CLASSES.forEach(c=>{ counts[c]=allStudents.filter(s=>s.category==='PEF' && s.class===c).length; });
@@ -922,8 +925,6 @@ function renderPayment(){
   if(!$('payMonth').value) $('payMonth').value = today().slice(0,7);
   const counts = payCounts || payAppCounts();
   const calc = payCalculate(counts);
-  $('payFormula').innerHTML = 'Formula: Class One to Ten total <b>'+calc.oneToTen+'</b> ÷ 10 = <b>'+calc.formulaPaid+'</b> paid students each for Nursery and Prep (not more than the actual class strength).'
-    + (payCounts ? ' <b>Counts changed manually.</b>' : ' Counts are from app PEF Students.');
   const tbody=$('payRows'); tbody.innerHTML='';
   calc.rows.forEach(r=>{
     if(PAY_BANDS[r.cls]){
@@ -941,21 +942,24 @@ function renderPayment(){
     inp.addEventListener('input',()=>{
       if(!payCounts) payCounts=payAppCounts();
       payCounts[r.cls]=Math.max(0,Math.floor(Number(inp.value)||0));
-      renderPayment();
-      const again=document.querySelector('#payRows input[data-cls="'+r.cls+'"]');
-      if(again){ again.focus(); again.setSelectionRange(again.value.length,again.value.length); }
+      payGenerated=false;
+      $('payTotalBox').style.display='none';
+      document.querySelectorAll('#payRows .payPaid, #payRows .payAmount').forEach(td=>{ td.textContent='—'; });
+      $('payMsg').textContent='Counts changed manually. Press Calculate Payment to generate the payment.';
     });
     tdActual.appendChild(inp);
-    const tdPaid=document.createElement('td'); tdPaid.textContent=r.paid;
+    const tdPaid=document.createElement('td'); tdPaid.className='payPaid'; tdPaid.textContent=payGenerated ? r.paid : '—';
     const tdRate=document.createElement('td'); tdRate.textContent=r.rate.toLocaleString('en-PK');
-    const tdAmount=document.createElement('td'); tdAmount.className='payAmount'; tdAmount.textContent=r.amount.toLocaleString('en-PK');
+    const tdAmount=document.createElement('td'); tdAmount.className='payAmount'; tdAmount.textContent=payGenerated ? r.amount.toLocaleString('en-PK') : '—';
     tr.append(tdClass,tdActual,tdPaid,tdRate,tdAmount);
     tbody.appendChild(tr);
   });
-  $('payTotalValue').textContent=fmtRs(calc.total);
-  $('payTotalSub').textContent=(payMonthLabel()?payMonthLabel()+' — ':'')+'Total Students: '+calc.totalStudents+' | Paid Students: '+calc.totalPaid;
+  $('payTotalBox').style.display = payGenerated ? '' : 'none';
+  $('payTotalValue').textContent = payGenerated ? fmtRs(calc.total) : '';
+  $('payTotalSub').textContent = payGenerated ? ((payMonthLabel()?payMonthLabel()+' — ':'')+'Total Students: '+calc.totalStudents+' | Paid Students: '+calc.totalPaid) : '';
 }
 function printPaymentSheet(){
+  if(!payGenerated){ $('payMsg').textContent='Press Calculate Payment first, then print the payment sheet.'; return; }
   const counts = payCounts || payAppCounts();
   const calc = payCalculate(counts);
   const month = payMonthLabel();
@@ -971,15 +975,16 @@ function printPaymentSheet(){
     +rows
     +'<tr class="totalRow"><td>Total</td><td>'+calc.totalStudents+'</td><td>'+calc.totalPaid+'</td><td>-</td><td>'+calc.total.toLocaleString('en-PK')+'</td></tr>'
     +'</tbody></table>'
-    +'<p class="note">Formula: Class One to Ten total '+calc.oneToTen+' ÷ 10 = '+calc.formulaPaid+' paid students each for Nursery and Prep, not more than the actual class strength. Rates: Nursery-Two Rs. 880, Three-Five Rs. 990, Six-Eight Rs. 1,210, 9th-10th Rs. 1,980 per student.</p>'
+    +'<p class="note">Rates: Nursery-Two Rs. 880, Three-Five Rs. 990, Six-Eight Rs. 1,210, 9th-10th Rs. 1,980 per student.</p>'
     +'<div class="sign"><span>Prepared By: ___________</span><span>Principal Signature: ___________</span></div>'
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
 }
-$('payMonth').addEventListener('change', renderPayment);
+$('payMonth').addEventListener('change', ()=>{ payGenerated=false; renderPayment(); $('payMsg').textContent='Press Calculate Payment to generate the payment.'; });
+$('calculatePayment').addEventListener('click', ()=>{ payGenerated=true; renderPayment(); $('payMsg').textContent='Payment generated.'; });
 $('printPayment').addEventListener('click', printPaymentSheet);
-$('resetPayment').addEventListener('click', ()=>{ payCounts=null; renderPayment(); $('payMsg').textContent='Counts are again from app PEF Students.'; });
-document.querySelector('nav button[data-tab="payment"]').addEventListener('click', renderPayment);
+$('resetPayment').addEventListener('click', ()=>{ payCounts=null; payGenerated=false; renderPayment(); $('payMsg').textContent='Counts are again from app PEF Students. Press Calculate Payment.'; });
+document.querySelector('nav button[data-tab="payment"]').addEventListener('click', ()=>{ payGenerated=false; renderPayment(); });
 
 // ---- AI Notice Writer (AI istemal sirf Notice mein) ----
 function urduDate(dateStr){
