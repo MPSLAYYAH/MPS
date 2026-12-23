@@ -89,8 +89,8 @@ function toWaNumber(raw) {
   return n;
 }
 
-app.use('/api/students/upload-sis', express.raw({ type: ['application/pdf','application/octet-stream'], limit: '100mb' }));
-app.use(express.json({ limit: '120mb' }));
+app.use('/api/students/upload-sis', express.raw({ type: ['application/pdf','application/octet-stream'], limit: '2gb' }));
+app.use(express.json({ limit: '2gb' }));
 // v5 unified: website + MPS App on ONE server / one domain.
 // Only these named files are served - server.js, data.json and package
 // files are never web-accessible.
@@ -401,7 +401,6 @@ app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
   }
   if (!buf || !buf.length) return res.status(400).json({ error: 'Please upload a PDF SIS Booklet.' });
   if (buf.slice(0, 4).toString() !== '%PDF') return res.status(400).json({ error: 'This file is not a PDF. Please upload the SIS Booklet PDF.' });
-  if (buf.length > 100 * 1024 * 1024) return res.status(400).json({ error: 'PDF is too large (max 100 MB).' });
   let text = '';
   try { text = await extractPdfText(buf); }
   catch (e) { console.error('SIS upload parse error:', e); return res.status(400).json({ error: 'Could not read this PDF. Please upload the original SIS Booklet PDF with selectable text.' }); }

@@ -107,14 +107,17 @@
     </div>
     <div id="sisLoadingView" style="display:none">
       <div class="spinner" aria-label="Loading"></div>
-      <h3>Uploading SIS Booklet…</h3>
-      <p>Students are being added. Please wait.</p>
+      <h3 id="sisLoadingTitle">Uploading SIS Booklet…</h3>
+      <p><b>File:</b> <span id="sisLoadingFile"></span></p>
+      <p id="sisLoadingMsg">Uploading file. Please wait.</p>
       <div class="progressWrap"><div class="progressBar" id="sisProgressBar"></div></div>
       <p><b id="sisProgressText">0%</b></p>
+      <div class="modalBtns"><button class="btn grey" id="sisCancelUploadBtn" type="button">✕ Cancel Upload</button></div>
     </div>
     <div id="sisDoneView" style="display:none">
       <div class="modalIcon success" id="sisDoneIcon">✓</div>
       <h3 id="sisDoneTitle">Uploaded Successful</h3>
+      <p><b>File:</b> <span id="sisDoneFile"></span></p>
       <p id="sisDoneMsg"></p>
       <div class="sisStats" id="sisStats"></div>
       <div id="sisReport"></div>
@@ -329,7 +332,7 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 }));
 function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
 $('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value) $('formTitle').textContent='Add Student'; showStudentForm(show); });
-let sisPendingFile=null, sisUploading=false, sisProgressTimer=null;
+let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
 function sisShowView(view){
   $('sisConfirmView').style.display=view==='confirm'?'block':'none';
   $('sisLoadingView').style.display=view==='loading'?'block':'none';
@@ -347,16 +350,44 @@ $('sisFile').addEventListener('change',()=>{
 });
 $('sisCancelBtn').addEventListener('click',sisCloseModal);
 $('sisCloseBtn').addEventListener('click',sisCloseModal);
+$('sisCancelUploadBtn').addEventListener('click',()=>{ if(sisCurrentXhr){ sisCancelled=true; $('sisLoadingMsg').textContent='Cancelling upload. Please wait.'; sisCurrentXhr.abort(); } });
 $('sisModal').addEventListener('click',e=>{ if(e.target===$('sisModal')) sisCloseModal(); });
 $('sisOkBtn').addEventListener('click',()=>{
   const file=sisPendingFile; if(!file||sisUploading) return;
-  sisUploading=true; sisShowView('loading'); sisSetProgress(5);
-  let progress=5;
-  sisProgressTimer=setInterval(()=>{ if(progress<90){ progress=Math.min(90,progress+Math.ceil(Math.random()*7)); sisSetProgress(progress); } },350);
+  sisUploading=true; sisCancelled=false; sisFileUploaded=false; sisShowView('loading'); sisSetProgress(0); $('sisLoadingFile').textContent=file.name; $('sisDoneFile').textContent=file.name; $('sisCancelUploadBtn').disabled=false;
+  $('sisLoadingTitle').textContent='Uploading SIS Booklet…';
+  $('sisLoadingMsg').textContent='Uploading file. Please wait.';
   (async()=>{
     try{
-      const r=await api('/api/students/upload-sis',{method:'POST',headers:{'Content-Type':'application/pdf'},body:file});
-      clearInterval(sisProgressTimer); sisSetProgress(100);
+      const r=await new Promise((resolve,reject)=>{
+        const xhr=new XMLHttpRequest(); sisCurrentXhr=xhr;
+        xhr.open('POST','/api/students/upload-sis');
+        xhr.setRequestHeader('Content-Type','application/pdf');
+        if(appToken) xhr.setRequestHeader('x-app-token',appToken);
+        xhr.upload.onprogress=e=>{
+          if(e.lengthComputable){
+            const pct=Math.round(e.loaded/e.total*100);
+            sisSetProgress(pct);
+            $('sisLoadingMsg').textContent='Uploading file: '+(e.loaded/1024/1024).toFixed(1)+' MB of '+(e.total/1024/1024).toFixed(1)+' MB. Please wait.';
+          }
+        };
+        xhr.upload.onload=()=>{ sisFileUploaded=true;
+          sisSetProgress(100);
+          $('sisLoadingTitle').textContent='Processing SIS Booklet…';
+          $('sisLoadingMsg').textContent='File uploaded. Students are being added. Please wait.';
+        };
+        xhr.onload=()=>{
+          let data={}; try{ data=JSON.parse(xhr.responseText||'{}'); }catch(e){}
+          if(xhr.status===401){ appToken=''; appRole=''; localStorage.removeItem('mps_token'); localStorage.removeItem('mps_role'); showLock('PIN required. Please enter the school PIN.'); reject(new Error('PIN required')); }
+          else if(xhr.status>=200&&xhr.status<300) resolve(data);
+          else reject(new Error(data.error||'Upload failed. Please try again.'));
+        };
+        xhr.onerror=()=>reject(new Error('Network error. Please check your internet and try again.'));
+        xhr.onabort=()=>reject(new Error(sisFileUploaded?'Upload cancelled while processing. Please check the students list before uploading again.':'Upload cancelled. No students were added from this file.'));
+        xhr.ontimeout=()=>reject(new Error('Upload timed out. Please try again.'));
+        xhr.send(file);
+      });
+      sisSetProgress(100);
       await new Promise(res=>setTimeout(res,450));
       $('sisDoneIcon').textContent='✓'; $('sisDoneIcon').className='modalIcon success';
       $('sisDoneTitle').textContent='Uploaded Successful';
@@ -374,15 +405,14 @@ $('sisOkBtn').addEventListener('click',()=>{
       sisShowView('done');
       loadStudents();
     }catch(e){
-      clearInterval(sisProgressTimer);
       $('sisDoneIcon').textContent='✕'; $('sisDoneIcon').className='modalIcon error';
-      $('sisDoneTitle').textContent='Upload Failed';
+      $('sisDoneTitle').textContent=sisCancelled?'Upload Cancelled':'Upload Failed';
       $('sisDoneMsg').textContent=e.message;
       $('sisStats').innerHTML=''; $('sisReport').innerHTML=''; $('sisReport').style.display='none';
       $('sisMsg').textContent=e.message;
       sisShowView('done');
     }
-    sisUploading=false; sisPendingFile=null; $('sisFile').value='';
+    sisUploading=false; sisCurrentXhr=null; sisPendingFile=null; $('sisFile').value='';
   })();
 });
 let students = [];
