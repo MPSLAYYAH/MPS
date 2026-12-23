@@ -312,7 +312,7 @@
 </section>
 <section id="booklet">
   <h2>SIS Booklet</h2>
-  <p class="payNote">Booklet aik baar upload karein. Upload ke baad students data sab classes mein add ho jayega aur booklet ki details (Last Status / Verified) neeche alag alag show hongi.</p>
+  <p class="payNote">Booklet upload karein, students data sab classes mein add ho jayega aur details (Last Status / Verified) neeche show hongi. New booklet aye to Update Booklet se upload karein — duplicate student add nahi hoga, purana data update ho jayega.</p>
   <div class="studentActions" id="sisUploadWrap" style="display:none">
     <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
   </div>
@@ -336,11 +336,12 @@
   <div class="studentActions">
     <button class="btn" id="searchStudentsBtn" type="button">🔍 Search</button>
   </div>
-  <div id="studentSearchResults"></div>
+  <div id="searchTotal"></div>
   <div class="searchActions" id="searchActions">
     <button class="btn red" id="resetSearch" type="button">↺ Reset Search</button>
     <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
   </div>
+  <div id="studentSearchResults"></div>
   </div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
@@ -614,9 +615,11 @@ let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=fa
 // Add Student (PEF / Non PEF) hamesha rehta hai.
 let sisBookletDone=false;
 function sisApplyBookletVisibility(){
-  // Upload option sirf Booklet page par hai; aik baar successful upload ke
-  // baad hide ho jata hai, details Booklet page par show hoti rehti hain.
-  if($('sisUploadWrap')) $('sisUploadWrap').style.display=sisBookletDone?'none':'flex';
+  // Booklet page: pehli dafa Upload SIS Booklet, us ke baad Update Booklet
+  // option rehta hai taake new booklet se information update ho sake.
+  // Duplicate student add nahi hota (Reg No wala update, new add).
+  if($('sisUploadWrap')) $('sisUploadWrap').style.display=(appRole==='staff')?'none':'flex';
+  if($('uploadSisBtn')) $('uploadSisBtn').textContent=sisBookletDone?'🔄 Update Booklet':'Upload SIS Booklet';
   renderBookletDetails();
 }
 async function sisCheckBookletStatus(){
@@ -925,7 +928,7 @@ function searchTitle(){
   return (parts.length?parts.join(' — '):'All')+' Students ('+searchResults.length+')';
 }
 function clearSearchResults(hint){
-  const box=$('studentSearchResults'); if(box) box.innerHTML=hint?'<p class="payNote">Search button dabayen, students show hon ge.</p>':'';
+  const box=$('studentSearchResults'); if($('searchTotal')) $('searchTotal').innerHTML=''; if(box) box.innerHTML=hint?'<p class="payNote">Search button dabayen, students show hon ge.</p>':'';
   searchResults=[]; students=[];
   if($('searchActions')) $('searchActions').style.display='none';
   if($('printSearchList')) $('printSearchList').style.display='none';
@@ -944,10 +947,11 @@ function renderStudentSearch(){
     (!gender || (s.gender||'Male')===gender) &&
     (!category || (s.category||'Non PEF')===category));
   students=searchResults;
+  if($('searchTotal')) $('searchTotal').innerHTML='';
   if(searchResults.length){
     const head=document.createElement('p'); head.className='msg'; head.style.fontSize='20px';
     head.textContent='👥 Total Students: '+searchResults.length+' — '+searchTitle();
-    box.appendChild(head);
+    $('searchTotal').appendChild(head);
   } else {
     const nr=document.createElement('div'); nr.className='noRecord';
     nr.textContent='No Record Found';

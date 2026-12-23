@@ -397,7 +397,6 @@ app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
   res.json({ uploaded: sisBookletUploaded(data), info: data.sisBookletUploaded || null });
 });
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
-  if (sisBookletUploaded(loadData())) return sisAlreadyUploaded(res);
   let buf = null;
   if (Buffer.isBuffer(req.body) && req.body.length) buf = req.body;
   else { const raw = String((req.body || {}).pdf || ''); const m = /^data:[^;]*;base64,([A-Za-z0-9+/=\s]+)$/.exec(raw); if (m) buf = Buffer.from(m[1].replace(/\s/g, ''), 'base64'); }
@@ -420,7 +419,6 @@ function sisCleanupOld() {
   } catch (e) {}
 }
 app.post('/api/students/upload-sis/chunk', requirePrincipal, (req, res) => {
-  if (sisBookletUploaded(loadData())) return sisAlreadyUploaded(res);
   try {
     const id = String(req.query.uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
     const index = Number(req.query.index);
@@ -434,7 +432,6 @@ app.post('/api/students/upload-sis/chunk', requirePrincipal, (req, res) => {
   } catch (e) { console.error('SIS chunk error:', e); res.status(500).json({ error: 'Server could not save upload part. Please try again.' }); }
 });
 app.post('/api/students/upload-sis/complete', requirePrincipal, async (req, res) => {
-  if (sisBookletUploaded(loadData())) return sisAlreadyUploaded(res);
   try {
     const id = String((req.body || {}).uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
     const totalParts = Number((req.body || {}).totalParts || 0);
