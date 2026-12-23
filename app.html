@@ -859,11 +859,21 @@ function renderBookletDetails(){
   // Upar sirf total tadad + teen Last Status counts (Verified / To Be
   // Verified boxes hata diye gaye hain). Status match case/spacing ke
   // baghair hota hai, maslan "Absent / Not Verified" bhi gin liya jata hai.
-  const statusKey=v=>norm(v).toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ');
-  const countStatus=key=>list.filter(s=>statusKey(s.lastStatus)===key).length;
-  const absentNotVerified=countStatus('absent/not verified');
-  const notAvailable=countStatus('not available/not available');
-  const presentVerify=countStatus('present/verify');
+  // PDF split status ("Absent/Not Veri fi ed") ko canonical banao taake
+  // upar box count aur neeche list heading/count match karein, aur
+  // "Verified" hamesha aik sath likha aye.
+  const canonicalStatus=v=>{
+    const raw=norm(v); if(!raw) return 'Not Set';
+    const key=raw.toLowerCase().replace(/[^a-z]/g,'');
+    if(key==='absentnotverified') return 'Absent/Not Verified';
+    if(key==='notavailablenotavailable') return 'Not Available/Not Available';
+    if(key==='presentverify'||key==='presentverified') return 'Present/Verify';
+    return raw.replace(/\bVeri\s+fi\s+ed\b/gi,'Verified').replace(/\bVeri\s+fied\b/gi,'Verified').replace(/\bAvail\s+able\b/gi,'Available');
+  };
+  const countStatus=key=>list.filter(s=>canonicalStatus(s.lastStatus)===key).length;
+  const absentNotVerified=countStatus('Absent/Not Verified');
+  const notAvailable=countStatus('Not Available/Not Available');
+  const presentVerify=countStatus('Present/Verify');
   let html='<div class="bookletCards">'
     +'<div class="bookletCard"><b>'+list.length+'</b><span>👥 Total Students</span></div>'
     +'<div class="bookletCard"><b>'+absentNotVerified+'</b><span>🚫 Last Status: Absent/Not Verified</span></div>'
@@ -883,7 +893,7 @@ function renderBookletDetails(){
   };
   // Tamam students Last Status wise
   const byStatus={};
-  list.forEach(s=>{ const v=norm(s.lastStatus)||'Not Set'; (byStatus[v]=byStatus[v]||[]).push(s); });
+  list.forEach(s=>{ const v=canonicalStatus(s.lastStatus); (byStatus[v]=byStatus[v]||[]).push(s); });
   html+='<h3 style="text-align:center;color:#1d4ed8">📌 Last Status Wise Students</h3>';
   Object.keys(byStatus).sort().forEach(v=>{ html+=group('Last Status: '+v,byStatus[v]); });
   // Neeche Class Wise Students, print ho sakte hain

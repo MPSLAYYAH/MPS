@@ -299,6 +299,24 @@ function sisField(block, labels) {
   }
   return '';
 }
+
+// PDF text mein status kabhi split aa jata hai ("Absent/Not Veri fi ed").
+// Compact key (sirf letters) se sahi canonical status banao taake upar
+// boxes ka count aur neeche list heading/count hamesha match karein.
+function normalizeLastStatus(v) {
+  const raw = String(v || '').trim().replace(/\s+/g, ' ');
+  if (!raw) return '';
+  const key = raw.toLowerCase().replace(/[^a-z]/g, '');
+  if (key === 'absentnotverified') return 'Absent/Not Verified';
+  if (key === 'notavailablenotavailable') return 'Not Available/Not Available';
+  if (key === 'presentverify' || key === 'presentverified') return 'Present/Verify';
+  // Unknown status: split words jor do (Veri fi ed -> Verified waghera)
+  return raw.replace(/\bVeri\s+fi\s+ed\b/gi, 'Verified')
+            .replace(/\bVeri\s+fied\b/gi, 'Verified')
+            .replace(/\bVerif\s+ied\b/gi, 'Verified')
+            .replace(/\bAvail\s+able\b/gi, 'Available')
+            .replace(/\bNot\s+Avail\s+able\b/gi, 'Not Available');
+}
 function parseSisText(text) {
   const clean = String(text || '').replace(/\r/g, '');
   const students = [];
@@ -330,7 +348,7 @@ function parseSisText(text) {
       fatherCnic: sisCnic(sisField(block, ['Father CNIC'])),
       motherCnic: sisCnic(sisField(block, ['Mother CNIC'])),
       nadraStatus: sisField(block, ['Nadra verification Status', 'NADRA Verification Status', 'Nadra Status']),
-      lastStatus: sisField(block, ['Last Status']),
+      lastStatus: normalizeLastStatus(sisField(block, ['Last Status'])),
       category: 'PEF',
       source: 'SIS Booklet',
     });
@@ -393,16 +411,16 @@ async function processSisBuffer(buf) {
     fatherCnic: st.fatherCnic || '',
     dateOfBirth: st.dateOfBirth || '',
     nadraStatus: st.nadraStatus || '',
-    lastStatus: st.lastStatus || '',
+    lastStatus: normalizeLastStatus(st.lastStatus),
   }));
   // Upar ke boxes ke liye teen Last Status counts + total. Status match
   // case/spacing ke baghair hota hai ("Absent / Not Verified" bhi gin
   // liya jata hai). Verified / To Be Verified counts hata diye gaye.
-  const statusKey = (v) => String(v || '').trim().toLowerCase().replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+  const statusKey = (v) => normalizeLastStatus(v);
   const countStatus = (key) => bookletStudents.filter((st) => statusKey(st.lastStatus) === key).length;
-  const absentNotVerified = countStatus('absent/not verified');
-  const notAvailable = countStatus('not available/not available');
-  const presentVerify = countStatus('present/verify');
+  const absentNotVerified = countStatus('Absent/Not Verified');
+  const notAvailable = countStatus('Not Available/Not Available');
+  const presentVerify = countStatus('Present/Verify');
   const report = bookletStudents.map((st) => st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-') + ' — Last Status: ' + (st.lastStatus || 'Not Set') + ' — Nadra: ' + (st.nadraStatus || 'Not Set'));
   saveBooklet({ done: true, at: new Date().toISOString(), total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, students: bookletStudents });
   res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true });
@@ -412,7 +430,13 @@ app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
   const b = loadBooklet();
   if (!b || !b.done) return res.json({ uploaded: false, info: null, students: [] });
   const { students, ...info } = b;
-  res.json({ uploaded: true, info, students: students || [] });
+  const list = (students || []).map((st) => ({ ...st, lastStatus: normalizeLastStatus(st.lastStatus) }));
+  const cnt = (v) => list.filter((st) => st.lastStatus === v).length;
+  info.total = list.length;
+  info.absentNotVerified = cnt('Absent/Not Verified');
+  info.notAvailable = cnt('Not Available/Not Available');
+  info.presentVerify = cnt('Present/Verify');
+  res.json({ uploaded: true, info, students: list });
 });
 // Booklet page Reset: sirf alag booklet.json data hat-ta hai taake new
 // booklet upload ho sake. Main students data ko haath nahi lagta.
