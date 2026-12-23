@@ -57,6 +57,51 @@
   #sisReport{max-height:180px;overflow:auto;text-align:left;background:#f9faf9;border:1px solid #e5e7eb;border-radius:12px;padding:6px 14px;margin-top:12px}
   @media(max-width:560px){.sisStats{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.row{grid-template-columns:1fr}}
+
+  /* Professional 3D look */
+  body{background:linear-gradient(160deg,#e8f5ec,#fef9e7 55%,#e0f2fe);min-height:100vh}
+  header{background:linear-gradient(135deg,#052e16,#166534 55%,#15803d);box-shadow:0 6px 18px #14532d55;border-bottom:4px solid #facc15}
+  header h1{font-size:26px;letter-spacing:.5px;text-shadow:0 2px 0 #052e16,0 4px 8px #0009}
+  header p{text-shadow:0 1px 3px #000a;font-weight:700}
+  nav{background:linear-gradient(90deg,#14532d,#166534,#14532d);box-shadow:0 4px 12px #0003;gap:8px;padding:10px}
+  nav button{border-radius:999px;padding:9px 16px;font-weight:700;background:#ffffff22;box-shadow:0 3px 0 #052e16,0 5px 10px #0004;transition:transform .15s}
+  nav button:active{transform:translateY(2px);box-shadow:0 1px 0 #052e16}
+  nav button.active{background:linear-gradient(180deg,#fde047,#eab308);box-shadow:0 3px 0 #a16207,0 6px 12px #0005}
+  section{border-radius:20px;padding:22px;box-shadow:0 10px 30px #14532d22,0 2px 6px #0001;border:1px solid #d1fae5}
+  h2{font-size:24px;text-align:center;color:#14532d;text-shadow:0 2px 0 #bbf7d0,0 4px 8px #0002;letter-spacing:.4px}
+  #attendance h2{color:#1d4ed8;text-shadow:0 2px 0 #bfdbfe,0 4px 8px #0002}
+  #absent h2{color:#b91c1c;text-shadow:0 2px 0 #fecaca,0 4px 8px #0002}
+  #notice h2{color:#7c3aed;text-shadow:0 2px 0 #ddd6fe,0 4px 8px #0002}
+  #staff h2{color:#b45309;text-shadow:0 2px 0 #fde68a,0 4px 8px #0002}
+  h3{font-size:19px;text-shadow:0 2px 0 #00000014,0 3px 6px #0002}
+  .graphTitle{text-align:center;padding:10px;border-radius:14px;background:linear-gradient(180deg,#ffffff,#f0fdf4);box-shadow:0 4px 0 #d1fae5,0 8px 16px #0001;border:1px solid #e5e7eb}
+  .btn{border-radius:14px;font-weight:800;box-shadow:0 5px 0 #052e16,0 9px 16px #0003;transition:transform .12s,box-shadow .12s;background:linear-gradient(180deg,#22c55e,#15803d)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #052e16,0 4px 8px #0003}
+  .btn.gold{background:linear-gradient(180deg,#fbbf24,#d97706);box-shadow:0 5px 0 #92400e,0 9px 16px #0003}
+  .btn.gold:active{box-shadow:0 2px 0 #92400e}
+  .btn.red{background:linear-gradient(180deg,#f87171,#b91c1c);box-shadow:0 5px 0 #7f1d1d,0 9px 16px #0003}
+  .btn.grey{background:linear-gradient(180deg,#f3f4f6,#d1d5db);box-shadow:0 5px 0 #9ca3af,0 9px 16px #0002}
+  .btn.small{box-shadow:0 3px 0 #052e16,0 5px 9px #0002}
+  .studentActions{display:flex;flex-direction:column;align-items:center;gap:14px;margin:18px auto 6px}
+  .studentActions .btn{width:min(440px,100%);margin-top:0;padding:16px 20px;font-size:18px;border-radius:18px}
+  #uploadSisBtn::before{content:"📤 ";font-size:22px;filter:drop-shadow(0 3px 2px #0006)}
+  #toggleAddStudent::before{content:"➕🎓 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
+  #students>h2::before{content:"🎓 ";filter:drop-shadow(0 3px 2px #0005)}
+  #attendance>h2::before{content:"📅 ";filter:drop-shadow(0 3px 2px #0005)}
+  #absent>h2::before{content:"📲 ";filter:drop-shadow(0 3px 2px #0005)}
+  #notice>h2::before{content:"📢 ";filter:drop-shadow(0 3px 2px #0005)}
+  #staff>h2::before{content:"👩‍🏫 ";filter:drop-shadow(0 3px 2px #0005)}
+  input,select,textarea{border:2px solid #d1d5db;border-radius:12px;background:#fcfefd;box-shadow:inset 0 2px 4px #0001}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 4px #bbf7d0}
+  label{color:#14532d}
+  .card{border-radius:16px;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;border:1px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb)}
+  #categoryGraph button,#classGraph button,#nadraGraph button,#lastStatusGraph button{box-shadow:0 3px 0 #d1d5db,0 6px 12px #0001;transition:transform .12s}
+  #categoryGraph button:active,#classGraph button:active,#nadraGraph button:active,#lastStatusGraph button:active{transform:translateY(2px)}
+  #lock{border-radius:22px;box-shadow:0 14px 36px #14532d33;border:2px solid #bbf7d0}
+  .modalCard{border:2px solid #bbf7d0}
+  .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
+  #printTotalStudents,#printStudentList{width:min(440px,100%);display:block;margin:14px auto;padding:13px}
+  @media(max-width:560px){section{padding:16px 12px;border-radius:16px}header h1{font-size:21px}h2{font-size:21px}h3{font-size:17px}.studentActions .btn{font-size:16px;padding:15px 12px}nav button{padding:8px 11px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -66,12 +111,12 @@
   <p style="margin:6px 0 0"><a href="/" style="color:#ffd94d;font-weight:700;text-decoration:none">← Back to Website</a></p>
 </header>
 <nav>
-  <button data-tab="students" class="active">Students</button>
-  <button data-tab="attendance">Attendance</button>
-  <button data-tab="absent">Absent</button>
-  <button data-tab="notice">Notice</button>
-  <button data-tab="staff">Staff</button>
-  <button id="logoutBtn" style="display:none">Logout</button>
+  <button data-tab="students" class="active">🎓 Students</button>
+  <button data-tab="attendance">📅 Attendance</button>
+  <button data-tab="absent">📲 Absent</button>
+  <button data-tab="notice">📢 Notice</button>
+  <button data-tab="staff">👩‍🏫 Staff</button>
+  <button id="logoutBtn" style="display:none">🚪 Logout</button>
 </nav>
 <div id="lock">
   <img src="/logo-anim.gif" alt="Madina Public School logo" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px" /><h2>Madina Public School — PIN</h2>
@@ -128,8 +173,10 @@
 
 <section id="students" class="active">
   <h2>Students</h2>
-  <div><button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button></div>
-  <div><button class="btn" id="toggleAddStudent" type="button">Add Student</button></div>
+  <div class="studentActions">
+    <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
+    <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
+  </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
   <div class="msg" id="sisMsg"></div>
   <div id="studentFormWrap" style="display:none">
@@ -162,22 +209,22 @@
   <button class="btn gold" id="cancelEdit">Cancel</button>
   <div class="msg" id="studentMsg"></div>
   </div>
-  <h3 style="margin:22px 0 4px">PEF / Non PEF Students Graph</h3>
+  <h3 class="graphTitle" style="margin:22px 0 8px;color:#15803d">🟢🟠 PEF / Non PEF Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
   <div id="categoryGraph"></div>
-  <h3 style="margin:22px 0 4px">Class Wise Students Graph</h3>
+  <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a class to show its students below. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
   <div id="classGraph"></div>
-  <h3 style="margin:14px 0 4px">Nadra Verification Status Graph</h3>
+  <h3 class="graphTitle" style="margin:18px 0 8px;color:#7c3aed">🪪 Nadra Verification Status Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
   <div id="nadraGraph"></div>
-  <h3 style="margin:14px 0 4px">Last Status Graph</h3>
+  <h3 class="graphTitle" style="margin:18px 0 8px;color:#dc2626">📌 Last Status Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
   <div id="lastStatusGraph"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Type name, father name or registration no">
   <button class="btn" id="printTotalStudents" type="button">🖨 Print Total Students</button>
   <div id="studentListWrap" style="display:none">
-  <h3 id="selectedClassTitle" style="margin:10px 0 4px">Total Students</h3>
+  <h3 id="selectedClassTitle" class="graphTitle" style="margin:14px 0 8px;color:#0f766e">Total Students</h3>
   <button class="btn gold" id="printStudentList" type="button">🖨 Print List</button>
   <div id="studentList"></div>
   </div>
