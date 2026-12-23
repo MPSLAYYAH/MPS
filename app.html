@@ -127,6 +127,16 @@
   #todayGraph .donutLegend{gap:6px}
   #todayGraph .donutLegend button{padding:5px 10px;font-size:12px}
   #todayGraph .donutDot{width:12px;height:12px}
+  /* Home graphs: small size */
+  #categoryGraph .donutWrap,#classGraph .donutWrap{gap:6px;padding:6px 6px 2px}
+  #categoryGraph .donutSvg,#classGraph .donutSvg{width:min(190px,58vw)}
+  #categoryGraph .donutLegend,#classGraph .donutLegend{gap:6px}
+  #categoryGraph .donutLegend button,#classGraph .donutLegend button{padding:5px 10px;font-size:12px;cursor:default}
+  #categoryGraph .donutDot,#classGraph .donutDot{width:12px;height:12px}
+  #categoryGraph .donutSeg,#classGraph .donutSeg{cursor:default}
+  .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+  .searchFilters label{margin-top:0}
+  #printSearchList{width:min(440px,100%);display:none;margin:10px auto;padding:12px}
   .genderTotals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
   .genderTotal{display:flex;align-items:center;gap:8px;border-radius:999px;padding:10px 20px;font-size:16px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0006}
   .genderTotal.boys{background:linear-gradient(180deg,#60a5fa,#1d4ed8);box-shadow:0 5px 0 #1e3a8a,0 9px 14px #0003,inset 0 2px 3px #fff8}
@@ -134,7 +144,6 @@
   #lock{border-radius:22px;box-shadow:0 14px 36px #14532d33;border:2px solid #bbf7d0}
   .modalCard{border:2px solid #bbf7d0}
   .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
-  #printStudentList{width:min(440px,100%);display:block;margin:14px auto;padding:13px}
   #payment h2{color:#b45309;text-shadow:0 2px 0 #fde68a,0 4px 8px #0002}
   #payment>h2::before{content:"💰 ";filter:drop-shadow(0 3px 2px #0005)}
   .payControls{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px auto}
@@ -271,16 +280,9 @@
     </div>
   </div>
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#15803d">🟢🟠 PEF / Non PEF Students Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
-  <div id="categoryGraph"></div>
+    <div id="categoryGraph"></div>
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a circle part or a class below to show its students.</p>
-  <div id="classGraph"></div>
-  <div id="studentListWrap" style="display:none">
-  <h3 id="selectedClassTitle" class="graphTitle" style="margin:14px 0 8px;color:#0f766e">Total Students</h3>
-  <button class="btn gold" id="printStudentList" type="button">🖨 Print List</button>
-  <div id="studentList"></div>
-  </div>
+    <div id="classGraph"></div>
 </section>
 <section id="students">
   <h2>Students</h2>
@@ -290,8 +292,15 @@
   </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
   <div class="msg" id="sisMsg"></div>
-  <label>🔍 Search Student</label>
+  <h3 style="margin:20px 0 8px;color:#0f766e">🔍 Search Students</h3>
+  <label>Student Name / Father Name / Reg No</label>
   <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
+  <div class="searchFilters">
+    <div><label>Class</label><select id="searchClass"></select></div>
+    <div><label>Male / Female</label><select id="searchGender"><option value="">All</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+    <div><label>PEF / Non PEF</label><select id="searchCategory"><option value="">All</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
+  </div>
+  <button class="btn gold" id="printSearchList" type="button">🖨 Print List</button>
   <div id="studentSearchResults"></div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
@@ -456,7 +465,7 @@ function fillClassSelect(el, allLabel){
   el.innerHTML = allLabel ? '<option value="">'+allLabel+'</option>' : '';
   CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; el.appendChild(o); });
 }
-fillClassSelect($('fClass')); fillClassSelect($('attClass'));
+fillClassSelect($('fClass')); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes');
 fillClassSelect($('absClass'),'All Classes'); fillClassSelect($('noticeClass'),'All Classes'); fillClassSelect($('sClassIncharge'),'None'); fillClassSelect($('repClass'),'All Classes');
 $('attDate').value = today(); $('absDate').value = today();
 function toWa(raw){
@@ -690,8 +699,7 @@ $('sisOkBtn').addEventListener('click',()=>{
   })();
 });
 let students = [];
-let selectedClass = '';
-let selectedStatus = null; // {type, value, label}
+let searchResults = [];
 let allStudents = [];
 async function loadStudents(){
   sisCheckBookletStatus();
@@ -702,24 +710,6 @@ async function loadStudents(){
 function renderClassCounts(){
   renderStatusGraph('categoryGraph','category',['PEF','Non PEF']);
   renderClassGraph();
-}
-function updateStudentTitle(){
-  const parts=[];
-  if(selectedClass) parts.push('Class '+selectedClass);
-  if(selectedStatus) parts.push(selectedStatus.label);
-  const joined=parts.join(' — '); const base=parts.length?(joined.endsWith('Students')?joined:joined+' Students'):'Total Students';
-  $('selectedClassTitle').textContent=base+' ('+students.length+')';
-}
-function selectClass(cls){
-  selectedClass=cls; selectedStatus=null;
-  renderClassCounts(); renderStudents(); updateStudentTitle();
-  if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
-}
-function selectStatus(type,value,label){
-  if(selectedStatus && selectedStatus.type===type && selectedStatus.value===value) selectedStatus=null;
-  else selectedStatus={type,value,label};
-  renderClassCounts(); renderStudents(); updateStudentTitle();
-  if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
 
@@ -753,7 +743,7 @@ function donutChart(box,segments,centerTop,centerBottom){
   segments.forEach((seg,i)=>{
     const b=document.createElement('button'); b.type='button';
     if(seg.active) b.className='active';
-    b.setAttribute('aria-label','Show '+seg.label);
+    b.setAttribute('aria-label',seg.label);
     b.innerHTML='<span class="donutDot" style="background:'+seg.color+'"></span><span></span>';
     b.querySelector('span:last-child').textContent=seg.legend||(seg.label+': '+seg.value);
     if(seg.onclick) b.onclick=seg.onclick; else b.style.cursor='default';
@@ -779,9 +769,7 @@ function renderStatusGraph(boxId,type,known){
     const label=v==='PEF'?'PEF Students':'Non PEF Students';
     const name=v==='PEF'?'PEF Students':'Non PEF Students';
     return {label:name,value:counts[v]||0,color:colors[v]||'#7c3aed',
-      active:!!(selectedStatus && selectedStatus.type===type && selectedStatus.value===v),
-      legend:name+': '+(counts[v]||0),
-      onclick:()=>selectStatus(type,v,label)};
+      legend:name+': '+(counts[v]||0)};
   });
   donutChart(box,segments,String(total),'TOTAL STUDENTS');
 }
@@ -789,7 +777,7 @@ function escHtml(x){ return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&a
 function printDateTime(){ const n=new Date(); return n.toLocaleDateString('en-GB')+', '+n.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}); }
 function printStudentList(list,title){
   list=list||students;
-  title=title||$('selectedClassTitle').textContent;
+  title=title||'Students List ('+list.length+')';
   const date=printDateTime();
   const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml((s.category||'Non PEF')+' Student')+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
   const w=window.open('','_blank');
@@ -817,9 +805,7 @@ function renderClassGraph(){
   const totalGirls=allStudents.filter(s=>s.gender==='Female').length;
   const segments=data.map(d=>({
     label:'Class '+d.cls,value:d.total,color:d.color,
-    active:selectedClass===d.cls,
-    legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')',
-    onclick:()=>selectClass(d.cls)
+    legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')'
   }));
   donutChart(box,segments,String(total),'TOTAL STUDENTS');
   const totals=document.createElement('div'); totals.className='genderTotals';
@@ -847,27 +833,26 @@ function studentCard(s){
 function renderStudentSearch(){
   const box=$('studentSearchResults'); if(!box) return;
   const q=String($('studentSearch').value||'').trim().toLowerCase();
-  box.innerHTML='';
-  if(!q) return;
-  const found=allStudents.filter(s=>[s.name,s.fatherName,s.registrationNo,s.class].some(v=>String(v||'').toLowerCase().includes(q)));
+  const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
+  box.innerHTML=''; searchResults=[];
+  $('printSearchList').style.display='none';
+  if(!q && !cls && !gender && !category) return;
+  searchResults=allStudents.filter(s=>
+    (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
+    (!cls || s.class===cls) &&
+    (!gender || (s.gender||'Male')===gender) &&
+    (!category || (s.category||'Non PEF')===category));
+  students=searchResults;
   const head=document.createElement('p'); head.className='msg';
-  head.textContent=found.length ? ('Search Results: '+found.length+' student(s)') : 'Koi student nahi mila.';
+  head.textContent=searchResults.length ? ('Search Results: '+searchResults.length+' student(s)') : 'Koi student nahi mila.';
   box.appendChild(head);
-  found.forEach(s=>box.appendChild(studentCard(s)));
+  searchResults.forEach(s=>box.appendChild(studentCard(s)));
+  if(searchResults.length) $('printSearchList').style.display='block';
 }
-function renderStudents(){
-  const cls=selectedClass;
-  const showList=!!(cls||selectedStatus);
-  $('studentListWrap').style.display=showList?'block':'none';
-  students=allStudents.filter(s=>(!cls||s.class===cls) && (!selectedStatus||statusValue(s,selectedStatus.type)===selectedStatus.value));
-  const box = $('studentList');
-  box.innerHTML = students.length ? '' : '<p>No students found.</p>';
-  students.forEach(s=>box.appendChild(studentCard(s)));
-  updateStudentTitle();
-  renderStudentSearch();
-}
+function renderStudents(){ renderStudentSearch(); }
 $('studentSearch').addEventListener('input', renderStudentSearch);
-$('printStudentList').addEventListener('click', ()=>printStudentList());
+['searchClass','searchGender','searchCategory'].forEach(id=>$(id).addEventListener('change', renderStudentSearch));
+$('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,'Students List ('+searchResults.length+')'));
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
   const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value };
