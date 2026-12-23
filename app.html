@@ -155,9 +155,7 @@
   <button class="btn gold" id="cancelEdit">Cancel</button>
   <div class="msg" id="studentMsg"></div>
   </div>
-  <h2 style="margin-top:22px">Students List</h2>
-  <div id="classCounts" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
-  <h3 style="margin:14px 0 4px">Class Wise Students Graph</h3>
+  <h3 style="margin:22px 0 4px">Class Wise Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a class to show its students below. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
   <div id="classGraph"></div>
   <h3 style="margin:14px 0 4px">Nadra Verification Status Graph</h3>
@@ -397,24 +395,6 @@ async function loadStudents(){
   renderStudents();
 }
 function renderClassCounts(){
-  const box=$('classCounts'); box.innerHTML='';
-  const chip=(label,count,cls)=>{
-    const b=document.createElement('button'); b.type='button';
-    b.textContent=label+': '+count;
-    b.style.cssText='border:1px solid #166534;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;background:'
-      +(selectedClass===cls?'#166534':'#fff')+';color:'+(selectedClass===cls?'#fff':'#166534');
-    b.onclick=()=>selectClass(cls);
-    box.appendChild(b);
-  };
-  chip('Total Students', allStudents.length, '');
-  chip('Boys', allStudents.filter(s=>s.gender!=='Female').length, '');
-  chip('Girls', allStudents.filter(s=>s.gender==='Female').length, '');
-  CLASSES.forEach(c=>{
-    const inClass=allStudents.filter(s=>s.class===c);
-    const boys=inClass.filter(s=>s.gender!=='Female').length;
-    const girls=inClass.filter(s=>s.gender==='Female').length;
-    chip('Class '+c, inClass.length+' (Boys '+boys+' / Girls '+girls+')', c);
-  });
   renderClassGraph();
   renderStatusGraph('nadraGraph','nadraStatus',['Verified','To Be Verified']);
   renderStatusGraph('lastStatusGraph','lastStatus',['Present/Verify','Not Available/Not Available']);
