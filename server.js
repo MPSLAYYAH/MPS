@@ -478,25 +478,64 @@ app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
 });
 // Chunked upload: large booklets on slow internet hit Railway's 5-minute
 // request-body limit and Node memory limits when sent in one request.
-// The app now sends 2 MB parts; processing runs as a background job.
+// The app sends 512 KB parts and retries a failed part 3 times. Each part
+// is stored as its own file (overwritten on retry), so a retry after a lost
+// response can never duplicate/append data and corrupt the PDF -- that was
+// a real risk with the old append-to-one-file design. Processing runs as a
+// background job after all parts are assembled and size-checked.
 const sisJobs = new Map();
+const SIS_DIR = () => path.join(DATA_DIR, 'sis-uploads');
+function sisCleanupOld() {
+  try {
+    const dir = SIS_DIR(); if (!fs.existsSync(dir)) return;
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    fs.readdirSync(dir).forEach((f) => { try { const p = path.join(dir, f); if (fs.statSync(p).mtimeMs < cutoff) fs.unlinkSync(p); } catch (e) {} });
+  } catch (e) {}
+}
 app.post('/api/students/upload-sis/chunk', requirePrincipal, (req, res) => {
-  const id = String(req.query.uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
-  const index = Number(req.query.index || 0);
-  if (!id || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Upload part was empty. Please upload the booklet again.' });
-  const dir = path.join(DATA_DIR, 'sis-uploads'); fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, id + '.pdf');
-  if (index === 0) fs.writeFileSync(file, req.body); else fs.appendFileSync(file, req.body);
-  res.json({ ok: true, index, received: fs.statSync(file).size });
+  try {
+    const id = String(req.query.uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
+    const index = Number(req.query.index);
+    const totalParts = Number(req.query.totalParts || 0);
+    if (!id || !Number.isInteger(index) || index < 0 || index > 20000 || (totalParts && index >= totalParts)) return res.status(400).json({ error: 'Upload part number is not valid. Please upload the booklet again.' });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Upload part ' + (index + 1) + ' was empty. Please upload the booklet again.' });
+    const dir = SIS_DIR(); fs.mkdirSync(dir, { recursive: true }); sisCleanupOld();
+    const partFile = path.join(dir, id + '.part-' + index);
+    fs.writeFileSync(partFile, req.body); // overwrite: retry-safe, no duplicate append
+    res.json({ ok: true, index, partSize: req.body.length });
+  } catch (e) { console.error('SIS chunk error:', e); res.status(500).json({ error: 'Server could not save upload part. Please try again.' }); }
 });
-app.post('/api/students/upload-sis/complete', requirePrincipal, (req, res) => {
-  const id = String((req.body || {}).uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
-  const file = path.join(DATA_DIR, 'sis-uploads', id + '.pdf');
-  if (!id || !fs.existsSync(file)) return res.status(400).json({ error: 'Uploaded file was not found on the server. Please upload the booklet again.' });
-  const jobId = crypto.randomUUID();
-  sisJobs.set(jobId, { status: 'processing' });
-  (async () => { try { const buf = fs.readFileSync(file); const out = await processSisBuffer(buf); sisJobs.set(jobId, { status: out.statusCode === 200 ? 'done' : 'error', result: out.body }); } catch (e) { console.error('SIS job error:', e); sisJobs.set(jobId, { status: 'error', result: { error: 'Server could not process this booklet. Please upload the original SIS Booklet PDF again.' } }); } finally { try { fs.unlinkSync(file); } catch (e) {} setTimeout(() => sisJobs.delete(jobId), 30 * 60 * 1000); } })();
-  res.json({ ok: true, jobId });
+app.post('/api/students/upload-sis/complete', requirePrincipal, async (req, res) => {
+  try {
+    const id = String((req.body || {}).uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
+    const totalParts = Number((req.body || {}).totalParts || 0);
+    const fileSize = Number((req.body || {}).fileSize || 0);
+    const dir = SIS_DIR(); const file = path.join(dir, id + '.pdf');
+    if (!id) return res.status(400).json({ error: 'Uploaded file was not found on the server. Please upload the booklet again.' });
+    if (totalParts > 0) {
+      for (let i = 0; i < totalParts; i++) {
+        if (!fs.existsSync(path.join(dir, id + '.part-' + i))) return res.status(400).json({ error: 'Upload part ' + (i + 1) + ' of ' + totalParts + ' is missing. Please check your internet and upload the booklet again.' });
+      }
+      // Assemble parts in order (streaming, low memory).
+      await new Promise((resolve, reject) => {
+        const out = fs.createWriteStream(file); let i = 0;
+        const next = () => {
+          if (i >= totalParts) { out.end(resolve); return; }
+          const rs = fs.createReadStream(path.join(dir, id + '.part-' + i++));
+          rs.on('error', reject); rs.on('end', next); rs.pipe(out, { end: false });
+        };
+        out.on('error', reject); next();
+      });
+      for (let i = 0; i < totalParts; i++) { try { fs.unlinkSync(path.join(dir, id + '.part-' + i)); } catch (e) {} }
+      if (fileSize && fs.statSync(file).size !== fileSize) { try { fs.unlinkSync(file); } catch (e) {} return res.status(400).json({ error: 'Uploaded file size does not match. Please check your internet and upload the booklet again.' }); }
+    } else if (!fs.existsSync(file)) {
+      return res.status(400).json({ error: 'Uploaded file was not found on the server. Please upload the booklet again.' });
+    }
+    const jobId = crypto.randomUUID();
+    sisJobs.set(jobId, { status: 'processing' });
+    (async () => { try { const buf = fs.readFileSync(file); const out = await processSisBuffer(buf); sisJobs.set(jobId, { status: out.statusCode === 200 ? 'done' : 'error', result: out.body }); } catch (e) { console.error('SIS job error:', e); sisJobs.set(jobId, { status: 'error', result: { error: 'Server could not process this booklet. Please upload the original SIS Booklet PDF again.' } }); } finally { try { fs.unlinkSync(file); } catch (e) {} setTimeout(() => sisJobs.delete(jobId), 30 * 60 * 1000); } })();
+    res.json({ ok: true, jobId });
+  } catch (e) { console.error('SIS complete error:', e); res.status(500).json({ error: 'Server could not finish the upload. Please upload the booklet again.' }); }
 });
 app.get('/api/students/upload-sis/status/:jobId', requirePrincipal, (req, res) => {
   const job = sisJobs.get(req.params.jobId);
@@ -720,3 +759,4 @@ const server = app.listen(PORT, () => {
 server.requestTimeout = 15 * 60 * 1000;
 server.headersTimeout = 16 * 60 * 1000;
 server.timeout = 15 * 60 * 1000;
+server.keepAliveTimeout = 75000;

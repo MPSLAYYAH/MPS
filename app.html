@@ -369,36 +369,61 @@ $('sisOkBtn').addEventListener('click',()=>{
   (async()=>{
     try{
       const r=await (async()=>{
-        // Chunked upload (2 MB parts): one large request fails on slow
-        // internet / Railway body time limit. Progress = real bytes sent.
+        // Chunked upload (512 KB parts) with automatic retry: on slow
+        // internet one dropped connection must not fail the whole booklet.
+        // Each part is retried 3 times; the server stores parts separately,
+        // so retrying a part never duplicates data.
         const uploadId=(crypto.randomUUID?crypto.randomUUID():'up-'+Date.now());
-        const CHUNK=2*1024*1024; let sent=0; const totalParts=Math.max(1,Math.ceil(file.size/CHUNK));
+        const CHUNK=512*1024; let sent=0; const totalParts=Math.max(1,Math.ceil(file.size/CHUNK));
+        const sleep=ms=>new Promise(res=>setTimeout(res,ms));
         for(let part=0; part<totalParts; part++){
           if(sisCancelled) throw new Error('Upload cancelled. No students were added from this file.');
           const blob=file.slice(part*CHUNK,(part+1)*CHUNK);
-          await new Promise((resolve,reject)=>{
-            const xhr=new XMLHttpRequest(); sisCurrentXhr=xhr;
-            xhr.open('POST','/api/students/upload-sis/chunk?uploadId='+encodeURIComponent(uploadId)+'&index='+part);
-            xhr.setRequestHeader('Content-Type','application/octet-stream');
-            if(appToken) xhr.setRequestHeader('x-app-token',appToken);
-            xhr.upload.onprogress=e=>{ if(e.lengthComputable){ const done=sent+e.loaded; sisSetProgress(Math.min(99,Math.round(done/file.size*100))); $('sisLoadingMsg').textContent='Uploading file: '+(done/1024/1024).toFixed(1)+' MB of '+(file.size/1024/1024).toFixed(1)+' MB. Please wait.'; } };
-            xhr.onload=()=>{ let d={}; try{d=JSON.parse(xhr.responseText||'{}');}catch(e){}
-              if(xhr.status===401){ appToken=''; appRole=''; localStorage.removeItem('mps_token'); localStorage.removeItem('mps_role'); showLock('PIN required. Please enter the school PIN.'); reject(new Error('PIN required. Please enter the school PIN and upload again.')); }
-              else if(xhr.status>=200&&xhr.status<300) resolve(d);
-              else reject(new Error(d.error||('Upload failed (server error '+xhr.status+'). Please check your internet and upload the booklet again.'))); };
-            xhr.onerror=()=>reject(new Error('Network error during upload. Please check your internet and upload the booklet again.'));
-            xhr.onabort=()=>reject(new Error('Upload cancelled. No students were added from this file.'));
-            xhr.send(blob);
-          });
+          let lastErr=null, donePart=false;
+          for(let attempt=0; attempt<=3 && !donePart; attempt++){
+            if(sisCancelled) throw new Error('Upload cancelled. No students were added from this file.');
+            if(attempt>0){
+              $('sisLoadingMsg').textContent='Connection slow. Retrying part '+(part+1)+' of '+totalParts+' (retry '+attempt+' of 3). Please wait.';
+              await sleep([2000,5000,10000][attempt-1]);
+              if(sisCancelled) throw new Error('Upload cancelled. No students were added from this file.');
+            }
+            try{
+              await new Promise((resolve,reject)=>{
+                const xhr=new XMLHttpRequest(); sisCurrentXhr=xhr;
+                xhr.open('POST','/api/students/upload-sis/chunk?uploadId='+encodeURIComponent(uploadId)+'&index='+part+'&totalParts='+totalParts);
+                xhr.setRequestHeader('Content-Type','application/octet-stream');
+                if(appToken) xhr.setRequestHeader('x-app-token',appToken);
+                xhr.timeout=120000;
+                xhr.upload.onprogress=e=>{ if(e.lengthComputable){ const done=sent+e.loaded; sisSetProgress(Math.min(99,Math.round(done/file.size*100))); $('sisLoadingMsg').textContent='Uploading file: '+(done/1024/1024).toFixed(1)+' MB of '+(file.size/1024/1024).toFixed(1)+' MB (part '+(part+1)+' of '+totalParts+'). Please wait.'; } };
+                xhr.onload=()=>{ let d={}; try{d=JSON.parse(xhr.responseText||'{}');}catch(e){}
+                  if(xhr.status===401){ const err=new Error('PIN required. Please enter the school PIN and upload again.'); err.noRetry=true; appToken=''; appRole=''; localStorage.removeItem('mps_token'); localStorage.removeItem('mps_role'); showLock('PIN required. Please enter the school PIN.'); reject(err); }
+                  else if(xhr.status>=200&&xhr.status<300) resolve(d);
+                  else { const err=new Error(d.error||('Upload failed (server error '+xhr.status+').')); if(xhr.status<500&&xhr.status!==429) err.noRetry=true; reject(err); } };
+                xhr.onerror=()=>reject(new Error('Network error'));
+                xhr.ontimeout=()=>reject(new Error('Network timeout'));
+                xhr.onabort=()=>{ const err=new Error('Upload cancelled. No students were added from this file.'); err.noRetry=true; reject(err); };
+                xhr.send(blob);
+              });
+              donePart=true;
+            }catch(e){ lastErr=e; if(e.noRetry||sisCancelled) throw e; sisSetProgress(Math.min(99,Math.round(sent/file.size*100))); }
+          }
+          if(!donePart) throw new Error('Network error on part '+(part+1)+' of '+totalParts+' after 3 retries. Please check your internet and upload the booklet again.');
           sent+=blob.size; sisSetProgress(Math.min(99,Math.round(sent/file.size*100)));
         }
         sisFileUploaded=true; sisSetProgress(100);
         $('sisLoadingTitle').textContent='Processing SIS Booklet…';
         $('sisLoadingMsg').textContent='File uploaded. Students are being added. Please wait.';
-        const started=await api('/api/students/upload-sis/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId})});
-        for(let i=0;i<600;i++){
+        let started=null;
+        for(let attempt=0; attempt<=3 && !started; attempt++){
+          try{ started=await api('/api/students/upload-sis/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId,totalParts,fileSize:file.size})}); }
+          catch(e){ if(attempt===3||/PIN required/.test(e.message)) throw new Error(/PIN required/.test(e.message)?'PIN required. Please enter the school PIN and upload again.':'Network error while finishing the upload after 3 retries. Please check your internet and upload the booklet again.'); await new Promise(res=>setTimeout(res,[2000,5000,10000][attempt])); }
+        }
+        let statusFails=0;
+        for(let i=0;i<900;i++){
           await new Promise(res=>setTimeout(res,2000));
-          const st=await api('/api/students/upload-sis/status/'+started.jobId);
+          let st;
+          try{ st=await api('/api/students/upload-sis/status/'+started.jobId); statusFails=0; }
+          catch(e){ if(/PIN required/.test(e.message)) throw new Error('PIN required. Please enter the school PIN and upload again.'); if(++statusFails>15) throw new Error('Network error while checking the booklet result. Please check the students list after a few minutes before uploading again.'); continue; }
           if(st.status==='done') return st.result;
           if(st.status==='error') throw new Error((st.result&&st.result.error)||'Server could not process this booklet. Please upload the original SIS Booklet PDF again.');
         }
