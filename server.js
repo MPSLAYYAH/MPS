@@ -89,7 +89,8 @@ function toWaNumber(raw) {
   return n;
 }
 
-app.use(express.json({ limit: '35mb' }));
+app.use('/api/students/upload-sis', express.raw({ type: ['application/pdf','application/octet-stream'], limit: '100mb' }));
+app.use(express.json({ limit: '120mb' }));
 // v5 unified: website + MPS App on ONE server / one domain.
 // Only these named files are served - server.js, data.json and package
 // files are never web-accessible.
@@ -366,16 +367,46 @@ function extractPdfJpegs(buf) {
   }
   return imgs;
 }
+async function extractPdfText(buf) {
+  // pdfjs-dist first: old pdf-parse fails ("bad XRef entry") on many real PDFs.
+  try {
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), disableFontFace: true, verbosity: 0 }).promise;
+    let text = '';
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const tc = await page.getTextContent();
+      let lastY = null;
+      for (const it of tc.items) {
+        if (!('str' in it)) continue;
+        const y = it.transform ? it.transform[5] : null;
+        if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) text += '\n';
+        text += it.str + ' ';
+        if (y !== null) lastY = y;
+        if (it.hasEOL) text += '\n';
+      }
+      text += '\n';
+    }
+    if (text.trim()) return text;
+  } catch (e) { console.error('pdfjs extract failed:', e.message); }
+  return (await require('pdf-parse')(buf)).text || '';
+}
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
-  const m = /^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body || {}).pdf || ''));
-  if (!m) return res.status(400).json({ error: 'Please upload a PDF SIS Booklet.' });
-  const buf = Buffer.from(m[1], 'base64');
-  if (buf.length > 25 * 1024 * 1024) return res.status(400).json({ error: 'PDF is too large (max 25 MB).' });
+  let buf = null;
+  if (Buffer.isBuffer(req.body) && req.body.length) buf = req.body;
+  else {
+    const raw = String((req.body || {}).pdf || '');
+    const m = /^data:[^;]*;base64,([A-Za-z0-9+/=\s]+)$/.exec(raw);
+    if (m) buf = Buffer.from(m[1].replace(/\s/g, ''), 'base64');
+  }
+  if (!buf || !buf.length) return res.status(400).json({ error: 'Please upload a PDF SIS Booklet.' });
+  if (buf.slice(0, 4).toString() !== '%PDF') return res.status(400).json({ error: 'This file is not a PDF. Please upload the SIS Booklet PDF.' });
+  if (buf.length > 100 * 1024 * 1024) return res.status(400).json({ error: 'PDF is too large (max 100 MB).' });
   let text = '';
-  try { text = (await require('pdf-parse')(buf)).text || ''; }
-  catch (e) { return res.status(400).json({ error: 'PDF read nahi ho saki. Text wali SIS booklet PDF upload karein.' }); }
+  try { text = await extractPdfText(buf); }
+  catch (e) { console.error('SIS upload parse error:', e); return res.status(400).json({ error: 'Could not read this PDF. Please upload the original SIS Booklet PDF with selectable text.' }); }
   const parsed = parseSisText(text);
-  if (!parsed.length) return res.status(400).json({ error: 'Booklet se students nahi mile. PDF text selectable hona chahiye.' });
+  if (!parsed.length) return res.status(400).json({ error: 'No students were found in this booklet. Please upload the original SIS Booklet PDF with selectable text.' });
   const jpegs = extractPdfJpegs(buf);
   // Booklet cards carry Old + New picture: take the New (2nd) of each pair.
   let pictures = [];
@@ -402,16 +433,16 @@ app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
         if (existing.photo) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(existing.photo))); } catch (e) {} }
         existing.photo = photoName;
       }
-      updated++; report.push('Updated (duplicate Reg No, duplicate nahi banaya): ' + st.name + ' — Class ' + st.class + ' — Reg ' + st.registrationNo);
+      updated++; report.push('Updated (duplicate Reg No, no duplicate created): ' + st.name + ' — Class ' + st.class + ' — Reg ' + st.registrationNo);
     } else if (!st.registrationNo && data.students.some((s) => s.name.toLowerCase() === st.name.toLowerCase() && s.class === st.class)) {
-      skipped++; report.push('Skipped (same name+class pehle se hai, Reg No nahi tha): ' + st.name + ' — Class ' + st.class);
+      skipped++; report.push('Skipped (same name and class already exist, no Reg No): ' + st.name + ' — Class ' + st.class);
       if (photoName) { try { fs.unlinkSync(path.join(UPLOAD_DIR, photoName)); } catch (e) {} pictureCount--; }
     } else {
       data.students.push({ id: crypto.randomUUID(), whatsappNumber: '', photo: photoName, ...st });
       added++; report.push('Added: ' + st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-'));
     }
   });
-  if (!pictures.length) report.push('Pictures booklet se extract nahi huin, students bina picture add hue.');
+  if (!pictures.length) report.push('Pictures could not be extracted from the booklet. Students were added without pictures.');
   saveData(data);
   res.json({ ok: true, total: parsed.length, added, updated, skipped, pictures: pictureCount, report });
 });
