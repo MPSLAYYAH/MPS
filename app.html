@@ -59,10 +59,21 @@
   .homeInfo{background:linear-gradient(180deg,#f0fdf4,#dcfce7);border:2px solid #86efac;border-radius:20px;padding:18px;margin:14px auto;box-shadow:0 7px 0 #4ade80,0 14px 26px #0001;text-align:center}
   .homeInfo h3{margin:0 0 4px;color:#14532d;font-size:24px}
   .homeInfo .motto{color:#b45309;font-weight:800;margin:0 0 12px}
-  .welcomeBanner{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:12px}
-  #welcomeIcon{font-size:46px;line-height:1.15;filter:drop-shadow(0 4px 3px #0005)}
-  #welcomeTitle{font-size:21px;font-weight:900;color:#14532d}
-  #welcomeSub{font-size:13px;font-weight:700;color:#166534}
+  .homeTotals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px auto 4px}
+  .homeTotal{border-radius:999px;padding:12px 22px;font-size:17px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0006}
+  .homeTotal.all{background:linear-gradient(180deg,#22c55e,#14532d);box-shadow:0 5px 0 #052e16,0 9px 14px #0003,inset 0 2px 3px #fff8}
+  .homeTotal.pef{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 5px 0 #14532d,0 9px 14px #0003,inset 0 2px 3px #fff8}
+  .homeTotal.nonpef{background:linear-gradient(180deg,#fbbf24,#d97706);box-shadow:0 5px 0 #92400e,0 9px 14px #0003,inset 0 2px 3px #fff8}
+  .bookletCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px auto;max-width:760px}
+  .bookletCard{background:linear-gradient(180deg,#fff,#f0fdf4);border:2px solid #bbf7d0;border-radius:18px;box-shadow:0 5px 0 #86efac,0 10px 20px #0001;padding:16px 10px;text-align:center}
+  .bookletCard b{display:block;font-size:30px;color:#14532d}
+  .bookletCard span{font-size:13px;font-weight:800;color:#4b5563}
+  .bookletGroup{max-width:760px;margin:12px auto;border:2px solid #d1fae5;border-radius:16px;background:#f9fefb;padding:12px 16px}
+  .bookletGroup summary{cursor:pointer;font-weight:900;color:#14532d;font-size:16px}
+  .bookletGroup ul{margin:10px 0 4px;padding-left:20px;font-size:14px;line-height:1.7}
+  .noRecord{text-align:center;font-size:19px;font-weight:900;color:#b91c1c;background:#fef2f2;border:2px solid #fecaca;border-radius:16px;padding:18px;margin:16px auto;max-width:560px}
+  #booklet h2{color:#b45309;text-shadow:0 2px 0 #fde68a,0 4px 8px #0002}
+  #booklet>h2::before{content:"📖 ";filter:drop-shadow(0 3px 2px #0005)}
   .homeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;text-align:left}
   .homeItem{background:#fff;border:2px solid #bbf7d0;border-radius:14px;padding:10px 12px;box-shadow:0 4px 0 #bbf7d0}
   .homeItem b{display:block;color:#15803d;font-size:13px}
@@ -139,12 +150,12 @@
   #todayGraph .donutLegend button{padding:5px 10px;font-size:12px}
   #todayGraph .donutDot{width:12px;height:12px}
   /* Home graphs: small size */
-  #categoryGraph .donutWrap,#classGraph .donutWrap{gap:6px;padding:6px 6px 2px}
-  #categoryGraph .donutSvg,#classGraph .donutSvg{width:min(190px,58vw)}
-  #categoryGraph .donutLegend,#classGraph .donutLegend{gap:6px}
-  #categoryGraph .donutLegend button,#classGraph .donutLegend button{padding:5px 10px;font-size:12px;cursor:default}
-  #categoryGraph .donutDot,#classGraph .donutDot{width:12px;height:12px}
-  #categoryGraph .donutSeg,#classGraph .donutSeg{cursor:default}
+  #classGraph .donutWrap{gap:6px;padding:6px 6px 2px}
+  #classGraph .donutSvg{width:min(190px,58vw)}
+  #classGraph .donutLegend{gap:6px}
+  #classGraph .donutLegend button{padding:5px 10px;font-size:12px;cursor:default}
+  #classGraph .donutDot{width:12px;height:12px}
+  #classGraph .donutSeg{cursor:default}
   .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
   .searchFilters label{margin-top:0}
   .searchActions{display:none;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px auto;max-width:560px}
@@ -218,6 +229,7 @@
 <nav>
   <button data-tab="home" class="active">🏠 Home</button>
   <button data-tab="students">🎓 Students</button>
+  <button data-tab="booklet">📖 Booklet</button>
   <button data-tab="attendance">📅 Attendance</button>
   <button data-tab="absent">📲 Absent</button>
   <button data-tab="notice">📢 Notice</button>
@@ -281,11 +293,6 @@
 <section id="home" class="active">
   <h2>🏠 Home</h2>
   <div class="homeInfo">
-    <div class="welcomeBanner">
-      <div id="welcomeIcon">👋</div>
-      <div id="welcomeTitle">Welcome to Madina Public School</div>
-      <div id="welcomeSub">SIS Booklet upload karein, students data sab classes mein add ho jayega.</div>
-    </div>
     <h3>Madina Public School</h3>
     <p class="motto">Building Nation With Quality Education</p>
     <div class="homeGrid">
@@ -299,15 +306,19 @@
       <div class="homeItem"><b>✉️ Email</b><span>mps.lyh@gmail.com</span></div>
     </div>
   </div>
-  <div class="studentActions" id="sisHomeWrap" style="display:none">
+  <div class="homeTotals" id="homeTotals"></div>
+  <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
+    <div id="classGraph"></div>
+</section>
+<section id="booklet">
+  <h2>SIS Booklet</h2>
+  <p class="payNote">Booklet aik baar upload karein. Upload ke baad students data sab classes mein add ho jayega aur booklet ki details (Last Status / Verified) neeche alag alag show hongi.</p>
+  <div class="studentActions" id="sisUploadWrap" style="display:none">
     <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
   </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
-  <div class="msg" id="sisMsg"></div>
-  <h3 class="graphTitle" style="margin:22px 0 8px;color:#15803d">🟢🟠 PEF / Non PEF Students Graph</h3>
-    <div id="categoryGraph"></div>
-  <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
-    <div id="classGraph"></div>
+  <div class="msg" id="sisMsg" style="text-align:center"></div>
+  <div id="bookletDetails"></div>
 </section>
 <section id="students">
   <h2>Students</h2>
@@ -330,6 +341,9 @@
   <h3 style="margin:20px 0 8px;color:#0f766e">2️⃣ Phir Search Karein</h3>
   <label>Student Name / Father Name / Reg No</label>
   <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
+  <div class="studentActions">
+    <button class="btn" id="searchStudentsBtn" type="button">🔍 Search</button>
+  </div>
   <div id="studentSearchResults"></div>
   <h3 id="searchStep3" style="margin:20px 0 8px;color:#0f766e;display:none">3️⃣ Reset ya Print Karein</h3>
   <div class="searchActions" id="searchActions">
@@ -357,8 +371,8 @@
   <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit">Cancel</button>
-  <div class="msg" id="studentMsg"></div>
   </div>
+  <div class="msg" id="studentMsg" style="text-align:center;font-weight:800"></div>
 </section>
 <section id="attendance">
   <h2>Daily Attendance</h2>
@@ -608,13 +622,10 @@ let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=fa
 // Add Student (PEF / Non PEF) hamesha rehta hai.
 let sisBookletDone=false;
 function sisApplyBookletVisibility(){
-  $('sisHomeWrap').style.display=sisBookletDone?'none':'flex';
-  // Booklet uploaded ho to Home welcome icon change ho jata hai (pehle se
-  // uploaded halat mein bhi status check par yahi icon show hota hai).
-  if(appRole!=='staff' && $('welcomeIcon')){
-    $('welcomeIcon').textContent=sisBookletDone?'✅🎓':'👋';
-    $('welcomeSub').textContent=sisBookletDone?'SIS Booklet uploaded. Students data sab classes aur graphs mein add hai.':'SIS Booklet upload karein, students data sab classes mein add ho jayega.';
-  }
+  // Upload option sirf Booklet page par hai; aik baar successful upload ke
+  // baad hide ho jata hai, details Booklet page par show hoti rehti hain.
+  if($('sisUploadWrap')) $('sisUploadWrap').style.display=sisBookletDone?'none':'flex';
+  renderBookletDetails();
 }
 async function sisCheckBookletStatus(){
   if(appRole==='staff'){ sisBookletDone=true; sisApplyBookletVisibility(); return; }
@@ -748,11 +759,63 @@ async function loadStudents(){
   sisCheckBookletStatus();
   allStudents = await api('/api/students');
   renderClassCounts();
+  renderBookletDetails();
   renderStudents();
+  // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
+  try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
+  try{ loadTodayGraph(); }catch(e){}
 }
 function renderClassCounts(){
-  renderStatusGraph('categoryGraph','category',['PEF','Non PEF']);
+  renderHomeTotals();
   renderClassGraph();
+}
+function renderHomeTotals(){
+  const box=$('homeTotals'); if(!box) return;
+  const pef=allStudents.filter(s=>(s.category||'Non PEF')==='PEF').length;
+  const nonPef=allStudents.length-pef;
+  box.innerHTML='<span class="homeTotal all">👥 Total Students: '+allStudents.length+'</span>'
+    +'<span class="homeTotal pef">🟢 PEF: '+pef+'</span>'
+    +'<span class="homeTotal nonpef">🟠 Non PEF: '+nonPef+'</span>';
+}
+function bookletStudents(){
+  return allStudents.filter(s=>s.source==='SIS Booklet' || s.nadraStatus || s.lastStatus);
+}
+function renderBookletDetails(){
+  const box=$('bookletDetails'); if(!box) return;
+  const list=bookletStudents();
+  if(!list.length){
+    box.innerHTML='<p class="payNote">'+(sisBookletDone?'Booklet uploaded hai, lekin booklet students ka data nahi mila.':'Abhi booklet upload nahi hui. Upar se SIS Booklet upload karein, phir details yahan show hongi.')+'</p>';
+    return;
+  }
+  const norm=v=>String(v||'').trim();
+  const isVerified=s=>{ const v=norm(s.nadraStatus).toLowerCase(); return v.includes('verified') && !v.includes('to be'); };
+  const isToVerify=s=>norm(s.nadraStatus).toLowerCase().includes('to be');
+  const isAbsentStatus=s=>{ const v=norm(s.lastStatus).toLowerCase(); return v.includes('absent') || v.includes('not available'); };
+  const verified=list.filter(isVerified), toVerify=list.filter(isToVerify), absent=list.filter(isAbsentStatus);
+  let html='<div class="bookletCards">'
+    +'<div class="bookletCard"><b>'+list.length+'</b><span>📖 Booklet Students</span></div>'
+    +'<div class="bookletCard"><b>'+verified.length+'</b><span>✅ Verified (Nadra)</span></div>'
+    +'<div class="bookletCard"><b>'+toVerify.length+'</b><span>⏳ To Be Verified</span></div>'
+    +'<div class="bookletCard"><b>'+absent.length+'</b><span>🚫 Absent / Not Available (Last Status)</span></div>'
+    +'</div>';
+  const group=(title,arr)=>{
+    if(!arr.length) return '<div class="bookletGroup"><b>'+escHtml(title)+' (0)</b><p class="payNote">No Record Found</p></div>';
+    const items=arr.map(s=>'<li>'+escHtml(s.name)+' — Class '+escHtml(s.class)+' (Reg: '+escHtml(s.registrationNo||'-')+')</li>').join('');
+    return '<details class="bookletGroup"><summary>'+escHtml(title)+' ('+arr.length+')</summary><ul>'+items+'</ul></details>';
+  };
+  html+='<h3 style="text-align:center;color:#15803d">✅ Verified Students</h3>'+group('Verified (Nadra)',verified);
+  html+='<h3 style="text-align:center;color:#b45309">⏳ To Be Verified Students</h3>'+group('To Be Verified',toVerify);
+  html+='<h3 style="text-align:center;color:#b91c1c">🚫 Absent / Not Available Students (Last Status)</h3>'+group('Absent / Not Available',absent);
+  // Last Status ke tamam groups alag alag
+  const byStatus={};
+  list.forEach(s=>{ const v=norm(s.lastStatus)||'Not Set'; (byStatus[v]=byStatus[v]||[]).push(s); });
+  html+='<h3 style="text-align:center;color:#1d4ed8">📌 Last Status Wise Students</h3>';
+  Object.keys(byStatus).sort().forEach(v=>{ html+=group('Last Status: '+v,byStatus[v]); });
+  const byClass={};
+  list.forEach(s=>{ (byClass[s.class]=byClass[s.class]||[]).push(s); });
+  html+='<h3 style="text-align:center;color:#0f766e">📚 Class Wise Booklet Students</h3>';
+  CLASSES.forEach(c=>{ if(byClass[c]) html+=group('Class '+c,byClass[c]); });
+  box.innerHTML=html;
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
 
@@ -800,22 +863,6 @@ function donutChart(box,segments,centerTop,centerBottom){
   });
 }
 
-function renderStatusGraph(boxId,type,known){
-  const box=$(boxId); if(!box) return; box.innerHTML='';
-  const counts={};
-  allStudents.filter(s=>type==='category'||s.category==='PEF').forEach(s=>{ const v=statusValue(s,type); counts[v]=(counts[v]||0)+1; });
-  const values=[...known];
-  Object.keys(counts).sort().forEach(v=>{ if(!values.includes(v)) values.push(v); });
-  const colors={'PEF':'#16a34a','Non PEF':'#d97706','Verified':'#16a34a','To Be Verified':'#d97706','Present/Verify':'#2563eb','Not Available/Not Available':'#dc2626','Not Set':'#6b7280'};
-  const total=values.reduce((a,v)=>a+(counts[v]||0),0);
-  const segments=values.map(v=>{
-    const label=v==='PEF'?'PEF Students':'Non PEF Students';
-    const name=v==='PEF'?'PEF Students':'Non PEF Students';
-    return {label:name,value:counts[v]||0,color:colors[v]||'#7c3aed',
-      legend:name+': '+(counts[v]||0)};
-  });
-  donutChart(box,segments,String(total),'TOTAL STUDENTS');
-}
 function escHtml(x){ return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function printDateTime(){ const n=new Date(); return n.toLocaleDateString('en-GB')+', '+n.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}); }
 function printStudentList(list,title){
@@ -869,11 +916,12 @@ function studentCard(s){
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
     eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
-    db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
+    db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts);
     return d;
 }
 let searchAll=false;
+let searchPerformed=false;
 function searchTitle(){
   const q=String($('studentSearch').value||'').trim();
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
@@ -884,44 +932,60 @@ function searchTitle(){
   if(q) parts.push('Search: '+q);
   return (parts.length?parts.join(' — '):'All')+' Students ('+searchResults.length+')';
 }
+function clearSearchResults(hint){
+  const box=$('studentSearchResults'); if(box) box.innerHTML=hint?'<p class="payNote">Category select karein, phir Search button dabayen.</p>':'';
+  searchResults=[]; students=[];
+  if($('searchActions')) $('searchActions').style.display='none';
+  if($('searchStep3')) $('searchStep3').style.display='none';
+  if($('printSearchList')) $('printSearchList').style.display='none';
+}
 function renderStudentSearch(){
   const box=$('studentSearchResults'); if(!box) return;
+  if(!searchPerformed){ clearSearchResults(true); return; }
   const q=String($('studentSearch').value||'').trim().toLowerCase();
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   box.innerHTML=''; searchResults=[];
   $('searchActions').style.display='none';
   $('searchStep3').style.display='none';
   $('printSearchList').style.display='none';
-  if(!searchAll && !q && !cls && !gender && !category) return;
   searchResults=allStudents.filter(s=>
     (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
     (!cls || s.class===cls) &&
     (!gender || (s.gender||'Male')===gender) &&
     (!category || (s.category||'Non PEF')===category));
   students=searchResults;
-  const head=document.createElement('p'); head.className='msg';
-  head.textContent=searchResults.length ? searchTitle() : 'Koi student nahi mila.';
-  box.appendChild(head);
+  if(searchResults.length){
+    const head=document.createElement('p'); head.className='msg';
+    head.textContent=searchTitle();
+    box.appendChild(head);
+  } else {
+    const nr=document.createElement('div'); nr.className='noRecord';
+    nr.textContent='No Record Found';
+    box.appendChild(nr);
+  }
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
   $('searchActions').style.display='flex';
   $('searchStep3').style.display='block';
   if(searchResults.length) $('printSearchList').style.display='block';
 }
 function renderStudents(){ renderStudentSearch(); }
-$('studentSearch').addEventListener('input', renderStudentSearch);
-['searchClass','searchGender','searchCategory'].forEach(id=>$(id).addEventListener('change', renderStudentSearch));
+function searchFiltersChanged(){ searchPerformed=false; clearSearchResults(true); }
+$('studentSearch').addEventListener('input', searchFiltersChanged);
+$('studentSearch').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('searchStudentsBtn').click(); } });
+['searchClass','searchGender','searchCategory'].forEach(id=>$(id).addEventListener('change', searchFiltersChanged));
+$('searchStudentsBtn').addEventListener('click', ()=>{ searchPerformed=true; renderStudentSearch(); });
 document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click', ()=>{
   const v=b.dataset.quick;
   if(v==='all'){ searchAll=true; $('studentSearch').value=''; $('searchClass').value=''; $('searchGender').value=''; $('searchCategory').value=''; }
   else if(v==='PEF'||v==='Non PEF'){ searchAll=false; $('searchCategory').value=v; }
   else { searchAll=false; $('searchGender').value=v; }
-  renderStudentSearch();
+  searchFiltersChanged();
 }));
 $('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,searchTitle()));
 $('resetSearch').addEventListener('click', ()=>{
-  searchAll=false;
+  searchAll=false; searchPerformed=false;
   $('studentSearch').value=''; $('searchClass').value=''; $('searchGender').value=''; $('searchCategory').value='';
-  renderStudentSearch();
+  clearSearchResults(true);
   $('studentSearch').focus();
 });
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
@@ -931,7 +995,11 @@ $('saveStudent').addEventListener('click', async()=>{
     const id=$('studentId').value;
     if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     else await api('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    $('studentMsg').textContent='Saved.'; $('cancelEdit').click(); loadStudents();
+    const wasEdit=Boolean(id);
+    $('cancelEdit').click();
+    await loadStudents();
+    $('studentMsg').textContent=wasEdit?'Student update ho gaya. Data har jagah update hai ✓':'Student add ho gaya. Class, gender, graphs aur counts har jagah update hain ✓';
+    showStudentForm(false);
   }catch(e){ $('studentMsg').textContent=e.message; }
 });
 let attState = {};
