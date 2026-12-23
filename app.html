@@ -265,11 +265,6 @@
   <label>Student Date of Birth</label><input type="date" id="fDob">
   <label>Admission Date</label><input type="date" id="fAdmissionDate">
   <label>Mother CNIC Number</label><input id="fMotherCnic" placeholder="e.g. 33202-1234567-2" inputmode="numeric">
-  <div id="pefOnlyFields" style="display:none">
-  <label>Subject Group</label><input id="fSubjectGroup" placeholder="e.g. N/A, Science, Arts">
-  <label>Nadra Verification Status</label><input id="fNadraStatus" placeholder="e.g. Verified">
-  <label>Last Status</label><input id="fLastStatus" placeholder="e.g. Not Available/Not Available">
-  </div>
   <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit">Cancel</button>
@@ -528,9 +523,7 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
-function updatePefFields(){ $('pefOnlyFields').style.display=$('fCategory').value==='PEF'?'block':'none'; }
-$('fCategory').addEventListener('change', updatePefFields);
-function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; if(show) updatePefFields(); }
+function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
 $('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; } showStudentForm(show); });
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
 // SIS Booklet uploads only once: after a successful upload the server flag
@@ -664,7 +657,7 @@ $('sisOkBtn').addEventListener('click',()=>{
 });
 let students = [];
 let selectedClass = '';
-let selectedStatus = null; // {type:'lastStatus', value, label}
+let selectedStatus = null; // {type, value, label}
 let allStudents = [];
 async function loadStudents(){
   sisCheckBookletStatus();
@@ -749,8 +742,8 @@ function renderStatusGraph(boxId,type,known){
   const colors={'PEF':'#16a34a','Non PEF':'#d97706','Verified':'#16a34a','To Be Verified':'#d97706','Present/Verify':'#2563eb','Not Available/Not Available':'#dc2626','Not Set':'#6b7280'};
   const total=values.reduce((a,v)=>a+(counts[v]||0),0);
   const segments=values.map(v=>{
-    const label=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):'Last Status: '+v;
-    const name=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):v;
+    const label=v==='PEF'?'PEF Students':'Non PEF Students';
+    const name=v==='PEF'?'PEF Students':'Non PEF Students';
     return {label:name,value:counts[v]||0,color:colors[v]||'#7c3aed',
       active:!!(selectedStatus && selectedStatus.type===type && selectedStatus.value===v),
       legend:name+': '+(counts[v]||0),
@@ -817,11 +810,11 @@ function renderStudents(){
     d.innerHTML = '<div class="info"><b></b><small></small><small class="extra"></small></div>';
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
-    d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+(s.category==='PEF'?' | Subject Group: '+(s.subjectGroup||'-')+' | Nadra: '+(s.nadraStatus||'-')+' | Last Status: '+(s.lastStatus||'-'):'')+' | WhatsApp: '+(s.whatsappNumber||'-');
+    d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
     acts.appendChild(absentWaAction(s,today(),d));
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; updatePefFields(); $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
@@ -831,9 +824,9 @@ function renderStudents(){
 $('studentSearch').addEventListener('input', renderStudents);
 $('printStudentList').addEventListener('click', ()=>printStudentList());
 $('printTotalStudents').addEventListener('click', ()=>printStudentList(allStudents,'Total Students ('+allStudents.length+')'));
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; updatePefFields(); showStudentForm(false); });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
-  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value, subjectGroup:$('fCategory').value==='PEF'?$('fSubjectGroup').value:'', nadraStatus:$('fCategory').value==='PEF'?$('fNadraStatus').value:'', lastStatus:$('fCategory').value==='PEF'?$('fLastStatus').value:'' };
+  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value };
   try{
     const id=$('studentId').value;
     if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

@@ -492,9 +492,10 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(admissionDate !== undefined ? { admissionDate: String(admissionDate).trim() } : {}),
     ...(motherCnic !== undefined ? { motherCnic: String(motherCnic).trim() } : {}),
     category: cat,
-    ...(subjectGroup !== undefined || cat === 'Non PEF' ? { subjectGroup: cat === 'PEF' ? String(subjectGroup || '').trim() : '' } : {}),
-    ...(nadraStatus !== undefined || cat === 'Non PEF' ? { nadraStatus: cat === 'PEF' ? String(nadraStatus || '').trim() : '' } : {}),
-    ...(lastStatus !== undefined || cat === 'Non PEF' ? { lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '' } : {}),
+    // Subject Group / Nadra / Last Status are hidden in the app; keep saved values unless explicitly sent.
+    ...(subjectGroup !== undefined ? { subjectGroup: String(subjectGroup || '').trim() } : {}),
+    ...(nadraStatus !== undefined ? { nadraStatus: String(nadraStatus || '').trim() } : {}),
+    ...(lastStatus !== undefined ? { lastStatus: String(lastStatus || '').trim() } : {}),
   };
   saveData(data);
   res.json(publicStudent(data.students[idx], 'principal'));
