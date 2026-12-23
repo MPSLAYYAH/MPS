@@ -34,6 +34,28 @@
   #lock{max-width:420px;margin:40px auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 6px #0002;text-align:center}
   #lock input{text-align:center;font-size:22px;letter-spacing:8px}
   #lock .msg{color:#b91c1c}
+
+  .modalOverlay{display:none;position:fixed;inset:0;background:rgba(10,30,16,.55);z-index:50;align-items:center;justify-content:center;padding:16px}
+  .modalOverlay.show{display:flex}
+  .modalCard{background:#fff;border-radius:18px;max-width:460px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 18px 50px #0005;animation:modalIn .22s ease}
+  @keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+  .modalIcon{width:66px;height:66px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:32px;background:#fef9c3}
+  .modalIcon.success{background:#dcfce7;color:#15803d}.modalIcon.error{background:#fee2e2;color:#b91c1c}
+  .modalCard h3{margin:0 0 8px;font-size:20px;color:#14532d}
+  .modalCard p{margin:6px 0;color:#444;font-size:14px;word-break:break-word}
+  .modalBtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .modalBtns .btn{margin-top:0;min-width:130px}
+  .btn.grey{background:#e5e7eb;color:#374151}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .spinner{width:58px;height:58px;border-radius:50%;border:6px solid #bbf7d0;border-top-color:#166534;margin:6px auto 14px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progressWrap{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:14px 0 6px}
+  .progressBar{height:100%;width:0;background:linear-gradient(90deg,#16a34a,#facc15);border-radius:999px;transition:width .35s ease}
+  .sisStats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 4px}
+  .sisStat{background:#f4f7f4;border:1px solid #dbe7db;border-radius:12px;padding:10px 4px}
+  .sisStat b{display:block;font-size:20px;color:#14532d}.sisStat span{font-size:12px;color:#555}
+  #sisReport{max-height:180px;overflow:auto;text-align:left;background:#f9faf9;border:1px solid #e5e7eb;border-radius:12px;padding:6px 14px;margin-top:12px}
+  @media(max-width:560px){.sisStats{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -71,13 +93,42 @@
   <p id="pinNotSet" style="display:none;font-size:13px;color:#b91c1c">PIN is not set yet. Set APP_PIN in Railway, then enter the PIN here.</p>
 </div>
 <main>
+<div class="modalOverlay" id="sisModal" role="dialog" aria-modal="true" aria-labelledby="sisModalTitle">
+  <div class="modalCard">
+    <div id="sisConfirmView">
+      <div class="modalIcon">📄</div>
+      <h3 id="sisModalTitle">Upload SIS Booklet?</h3>
+      <p id="sisFileInfo"></p>
+      <p>OK dabane par tamam students automatic add / update ho jayenge. Duplicate nahi banenge.</p>
+      <div class="modalBtns">
+        <button class="btn grey" id="sisCancelBtn" type="button">Cancel</button>
+        <button class="btn" id="sisOkBtn" type="button">✓ OK, Upload</button>
+      </div>
+    </div>
+    <div id="sisLoadingView" style="display:none">
+      <div class="spinner" aria-label="Loading"></div>
+      <h3>Uploading SIS Booklet…</h3>
+      <p>Students add ho rahe hain, baraye meharbani intezar karein.</p>
+      <div class="progressWrap"><div class="progressBar" id="sisProgressBar"></div></div>
+      <p><b id="sisProgressText">0%</b></p>
+    </div>
+    <div id="sisDoneView" style="display:none">
+      <div class="modalIcon success" id="sisDoneIcon">✓</div>
+      <h3 id="sisDoneTitle">Uploaded Successful</h3>
+      <p id="sisDoneMsg"></p>
+      <div class="sisStats" id="sisStats"></div>
+      <div id="sisReport"></div>
+      <div class="modalBtns"><button class="btn" id="sisCloseBtn" type="button">OK</button></div>
+    </div>
+  </div>
+</div>
+
 <section id="students" class="active">
   <h2>Students</h2>
   <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
   <div class="msg" id="sisMsg"></div>
-  <div id="sisReport" style="font-size:14px"></div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
   <input type="hidden" id="studentId">
@@ -278,21 +329,63 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 }));
 function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
 $('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value) $('formTitle').textContent='Add Student'; showStudentForm(show); });
+let sisPendingFile=null, sisUploading=false, sisProgressTimer=null;
+function sisShowView(view){
+  $('sisConfirmView').style.display=view==='confirm'?'block':'none';
+  $('sisLoadingView').style.display=view==='loading'?'block':'none';
+  $('sisDoneView').style.display=view==='done'?'block':'none';
+  $('sisModal').classList.add('show');
+}
+function sisCloseModal(){ if(sisUploading) return; $('sisModal').classList.remove('show'); sisPendingFile=null; $('sisFile').value=''; }
+function sisSetProgress(p){ $('sisProgressBar').style.width=p+'%'; $('sisProgressText').textContent=p+'%'; }
 $('uploadSisBtn').addEventListener('click',()=>$('sisFile').click());
 $('sisFile').addEventListener('change',()=>{
   const file=$('sisFile').files[0]; if(!file) return;
-  $('sisMsg').textContent='SIS Booklet upload ho rahi hai, students add ho rahe hain...'; $('sisReport').innerHTML='';
+  sisPendingFile=file;
+  $('sisFileInfo').textContent=file.name+' ('+(file.size/1024/1024).toFixed(2)+' MB)';
+  sisShowView('confirm');
+});
+$('sisCancelBtn').addEventListener('click',sisCloseModal);
+$('sisCloseBtn').addEventListener('click',sisCloseModal);
+$('sisModal').addEventListener('click',e=>{ if(e.target===$('sisModal')) sisCloseModal(); });
+$('sisOkBtn').addEventListener('click',()=>{
+  const file=sisPendingFile; if(!file||sisUploading) return;
+  sisUploading=true; sisShowView('loading'); sisSetProgress(5);
+  let progress=5;
+  sisProgressTimer=setInterval(()=>{ if(progress<90){ progress=Math.min(90,progress+Math.ceil(Math.random()*7)); sisSetProgress(progress); } },350);
   const reader=new FileReader();
   reader.onload=async()=>{
     try{
       const r=await api('/api/students/upload-sis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pdf:reader.result})});
-      $('sisMsg').textContent='SIS Booklet complete: '+r.added+' added, '+r.updated+' updated, '+r.skipped+' skipped, pictures '+r.pictures+'.';
-      $('sisReport').innerHTML='<ul>'+r.report.map(x=>'<li></li>').join('')+'</ul>';
+      clearInterval(sisProgressTimer); sisSetProgress(100);
+      await new Promise(res=>setTimeout(res,450));
+      $('sisDoneIcon').textContent='✓'; $('sisDoneIcon').className='modalIcon success';
+      $('sisDoneTitle').textContent='Uploaded Successful';
+      $('sisDoneMsg').textContent='SIS Booklet upload mukammal ho gayi hai.';
+      $('sisStats').innerHTML='';
+      [['Added',r.added],['Updated',r.updated],['Skipped',r.skipped],['Pictures',r.pictures]].forEach(([label,val])=>{
+        const d=document.createElement('div'); d.className='sisStat';
+        const b=document.createElement('b'); b.textContent=val; const sp=document.createElement('span'); sp.textContent=label;
+        d.append(b,sp); $('sisStats').appendChild(d);
+      });
+      $('sisReport').innerHTML='<ul>'+(r.report||[]).map(()=>'<li></li>').join('')+'</ul>';
       [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
+      $('sisReport').style.display=(r.report&&r.report.length)?'block':'none';
+      $('sisMsg').textContent='Uploaded Successful: '+r.added+' added, '+r.updated+' updated, '+r.skipped+' skipped, pictures '+r.pictures+'.';
+      sisShowView('done');
       loadStudents();
-    }catch(e){ $('sisMsg').textContent=e.message; }
-    $('sisFile').value='';
+    }catch(e){
+      clearInterval(sisProgressTimer);
+      $('sisDoneIcon').textContent='✕'; $('sisDoneIcon').className='modalIcon error';
+      $('sisDoneTitle').textContent='Upload Failed';
+      $('sisDoneMsg').textContent=e.message;
+      $('sisStats').innerHTML=''; $('sisReport').innerHTML=''; $('sisReport').style.display='none';
+      $('sisMsg').textContent=e.message;
+      sisShowView('done');
+    }
+    sisUploading=false; sisPendingFile=null; $('sisFile').value='';
   };
+  reader.onerror=()=>{ clearInterval(sisProgressTimer); sisUploading=false; $('sisDoneIcon').textContent='✕'; $('sisDoneIcon').className='modalIcon error'; $('sisDoneTitle').textContent='Upload Failed'; $('sisDoneMsg').textContent='File read nahi ho saki, dobara try karein.'; $('sisStats').innerHTML=''; $('sisReport').style.display='none'; sisShowView('done'); };
   reader.readAsDataURL(file);
 });
 let students = [];
