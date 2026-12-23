@@ -106,6 +106,9 @@
   </div>
   <h2 style="margin-top:22px">Students List</h2>
   <div id="classCounts" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+  <h3 style="margin:14px 0 4px">Class Wise Students Graph</h3>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Class par click karein, us class ke students neeche show ho jayenge. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
+  <div id="classGraph"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Name, father name or registration no likhein">
   <h3 id="selectedClassTitle" style="margin:10px 0 4px">All Students</h3>
   <div id="studentList"></div>
@@ -299,7 +302,7 @@ function renderClassCounts(){
     b.textContent=label+': '+count;
     b.style.cssText='border:1px solid #166534;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;background:'
       +(selectedClass===cls?'#166534':'#fff')+';color:'+(selectedClass===cls?'#fff':'#166534');
-    b.onclick=()=>{ selectedClass=cls; renderClassCounts(); renderStudents(); $('selectedClassTitle').textContent=cls?('Class '+cls+' Students'):'All Students'; $('studentList').scrollIntoView({behavior:'smooth'}); };
+    b.onclick=()=>selectClass(cls);
     box.appendChild(b);
   };
   chip('Total Students', allStudents.length, '');
@@ -310,6 +313,40 @@ function renderClassCounts(){
     const boys=inClass.filter(s=>s.gender!=='Female').length;
     const girls=inClass.filter(s=>s.gender==='Female').length;
     chip('Class '+c, inClass.length+' (Boys '+boys+' / Girls '+girls+')', c);
+  });
+  renderClassGraph();
+}
+function selectClass(cls){
+  selectedClass=cls; renderClassCounts(); renderStudents();
+  $('selectedClassTitle').textContent=cls?('Class '+cls+' Students'):'All Students';
+  if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
+}
+function renderClassGraph(){
+  const box=$('classGraph'); if(!box) return; box.innerHTML='';
+  const data=CLASSES.map(c=>{
+    const inClass=allStudents.filter(s=>s.class===c);
+    return {cls:c,total:inClass.length,
+      boys:inClass.filter(s=>s.gender!=='Female').length,
+      girls:inClass.filter(s=>s.gender==='Female').length};
+  });
+  const max=Math.max(1,...data.map(d=>d.total));
+  data.forEach(d=>{
+    const row=document.createElement('button'); row.type='button';
+    row.setAttribute('aria-label','Class '+d.cls+' students show karein');
+    row.style.cssText='display:grid;grid-template-columns:86px 1fr 128px;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid '
+      +(selectedClass===d.cls?'#166534':'#d1d5db')+';background:'+(selectedClass===d.cls?'#dcfce7':'#fff')
+      +';border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:13px';
+    const label=document.createElement('b'); label.textContent='Class '+d.cls;
+    const track=document.createElement('span');
+    track.style.cssText='display:flex;height:20px;background:#e5e7eb;border-radius:999px;overflow:hidden;min-width:60px';
+    const bw=document.createElement('span'); bw.style.cssText='height:100%;background:#2563eb;width:'+(d.boys/max*100)+'%';
+    const gw=document.createElement('span'); gw.style.cssText='height:100%;background:#db2777;width:'+(d.girls/max*100)+'%';
+    track.append(bw,gw);
+    const counts=document.createElement('span');
+    counts.textContent='Total '+d.total+' | Boys '+d.boys+' | Girls '+d.girls;
+    row.append(label,track,counts);
+    row.onclick=()=>selectClass(d.cls);
+    box.appendChild(row);
   });
 }
 function renderStudents(){
