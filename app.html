@@ -143,7 +143,12 @@
   .aiNoticePanel{background:linear-gradient(180deg,#faf5ff,#ede9fe);border:2px solid #ddd6fe;border-radius:20px;padding:18px;margin:14px auto 20px;box-shadow:0 7px 0 #c4b5fd,0 14px 26px #0001}
   .aiNoticePanel h3{text-align:center;color:#6d28d9;margin:0 0 4px;font-size:21px}
   .aiNoticePanel .aiNote{margin-top:2px}
-  #aiNoticeOutput{direction:rtl;text-align:right;font-size:16px;line-height:2;background:#fff}
+  #aiNoticeOutputUrdu{direction:rtl;text-align:right;font-size:16px;line-height:2;background:#fff}
+  #aiNoticeOutputEnglish{direction:ltr;text-align:left;font-size:16px;line-height:1.7;background:#fff}
+  .aiLangCard{border:2px solid #ddd6fe;border-radius:16px;padding:12px;margin-top:12px;background:#fff;cursor:pointer}
+  .aiLangCard.selected{border-color:#7c3aed;box-shadow:0 0 0 3px #ddd6fe,0 6px 16px #0001}
+  .aiLangHead{display:flex;align-items:center;gap:10px;font-weight:900;color:#6d28d9;font-size:17px}
+  .aiLangHead input{width:auto;margin:0;transform:scale(1.35);accent-color:#7c3aed}
   .aiNoticeActions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
   .aiNoticeActions .btn,.aiNoticeActions .wa{margin-top:0;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 5px 0 #14532d,0 9px 16px #0002}
   .aiNoticeActions .wa{display:inline-block}
@@ -311,25 +316,29 @@
   <h2>Notice</h2>
   <div class="aiNoticePanel">
     <h3>✨ AI Notice Writer</h3>
-    <p class="aiNote">Upar topic select karein — Urdu notice khud tayyar ho jayega. Apna Topic rakhein to apna message likhein, woh bhi Urdu mein tayyar ho jayega.</p>
-    <label>Topic Select Karein</label>
+    <p class="aiNote">Upar short message likhein — AI usay Urdu aur English dono mein proper message bana dega. Phir jo version chahiye select karke OK dabayen.</p>
+    <label>Short Message Likhein (Roman Urdu / Urdu / English)</label>
+    <textarea id="aiNoticeCustom" rows="4" placeholder="e.g. Kal barish ki wajah se school band rahe ga. Bachay ghar par parhai karein."></textarea>
+    <label>Ya Topic Select Karein (short message khali ho to)</label>
     <select id="aiNoticeTopic">
+      <option value="custom">✍️ Apna Short Message</option>
       <option value="chutti">🏖 Chutti (Holiday)</option>
       <option value="timing">🕐 Timing Change</option>
       <option value="event">🎉 Event / Program</option>
       <option value="test">📝 Test / Exam</option>
       <option value="admission">🎓 Admission</option>
-      <option value="custom">✍️ Apna Topic</option>
     </select>
-    <div id="aiNoticeCustomWrap" style="display:none">
-      <label>Apna Message Likhein (Roman Urdu ya Urdu)</label>
-      <textarea id="aiNoticeCustom" rows="4" placeholder="e.g. Kal barish ki wajah se school band rahe ga. Bachay ghar par parhai karein."></textarea>
-    </div>
     <div class="aiNoticeActions">
-      <button class="btn purple" id="aiNoticeMake" type="button">✨ Notice Banayen</button>
+      <button class="btn purple" id="aiNoticeMake" type="button">✨ Urdu + English Message Banayen</button>
     </div>
-    <label>Tayyar Notice (Urdu)</label>
-    <textarea id="aiNoticeOutput" rows="7" dir="rtl" placeholder="Notice yahan tayyar hoga…"></textarea>
+    <div class="aiLangCard selected" id="aiCardUrdu">
+      <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="urdu" checked> 🇵🇰 Urdu Version Select Karein</label>
+      <textarea id="aiNoticeOutputUrdu" rows="7" dir="rtl" placeholder="Urdu message yahan tayyar hoga…"></textarea>
+    </div>
+    <div class="aiLangCard" id="aiCardEnglish">
+      <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="english"> 🇬🇧 English Version Select Karein</label>
+      <textarea id="aiNoticeOutputEnglish" rows="7" dir="ltr" placeholder="English message will be ready here…"></textarea>
+    </div>
     <div class="aiNoticeActions">
       <button class="btn gold" id="aiNoticeCopy" type="button">📋 Copy</button>
       <a class="wa" id="aiNoticeWa" target="_blank" rel="noopener" href="https://wa.me/?text=">📲 WhatsApp Share</a>
@@ -1172,24 +1181,163 @@ function romanUrduToUrdu(text){
   if(t && !/[۔؟!]$/.test(t)) t+='۔';
   return t;
 }
-function buildAiNotice(topic, custom){
-  const head='📢 اطلاع برائے والدین\nمدینہ پبلک سکول، بستی کھوکھر آباد\n\nالسلام علیکم ورحمۃ اللہ!\n';
-  const foot='\n\nآپ کے تعاون کا شکریہ۔\n— غلام مصطفیٰ، پرنسپل\nمدینہ پبلک سکول، بستی کھوکھر آباد، تحصیل کروڑ، ضلع لیہ\nرابطہ: 03052604160';
-  let body='';
-  if(topic==='chutti'){
-    body='محترم والدین کو اطلاع دی جاتی ہے کہ سکول میں چھٹی ہوگی۔ بچے اس دن سکول نہ آئیں۔ اگلے دن معمول کے مطابق سکول کھلے گا، ان شاء اللہ۔';
-  }else if(topic==='timing'){
-    body='محترم والدین کو اطلاع دی جاتی ہے کہ سکول کے اوقات تبدیل کر دیے گئے ہیں۔ براہ کرم بچوں کو نئے وقت کے مطابق سکول بھیجیں۔';
-  }else if(topic==='event'){
-    body='خوشخبری! سکول میں ایک پروگرام کا انعقاد کیا جا رہا ہے۔ تمام بچے بھرپور شرکت کریں اور والدین سے بھی شرکت کی درخواست ہے۔';
-  }else if(topic==='test'){
-    body='محترم والدین کو اطلاع دی جاتی ہے کہ بچوں کا ٹیسٹ لیا جائے گا۔ براہ کرم بچوں کو گھر پر تیاری کروائیں اور ٹیسٹ والے دن وقت پر سکول بھیجیں۔';
-  }else if(topic==='admission'){
-    body='مدینہ پبلک سکول میں نرسری تا میٹرک داخلے جاری ہیں۔ تعلیم 100% مفت ہے: داخلہ مفت، کتابیں مفت اور ماہانہ فیس Rs. 0۔ داخلے کے لیے بچے کا بے فارم، والد اور والدہ کے شناختی کارڈ کی کاپی اور بچے کی تصویر لے کر سکول آئیں۔';
-  }else{
-    body=romanUrduToUrdu(custom);
+// ---- Short message -> Urdu + English (bina paid API, school dictionary) ----
+const ROMAN_TO_EN_PHRASES=[
+ ['tamam walidain ko ittila di jati hai ke','all parents are informed that'],
+ ['walidain ko ittila di jati hai ke','parents are informed that'],
+ ['ittila di jati hai ke','it is informed that'],
+ ['barish ki wajah se','due to rain'],['sardi ki wajah se','due to cold weather'],['garmi ki wajah se','due to hot weather'],
+ ['school band rahe ga','the school will remain closed'],['school band rahega','the school will remain closed'],
+ ['school band hai','the school is closed'],['school band ho ga','the school will be closed'],
+ ['school khula rahe ga','the school will remain open'],['school khule ga','the school will open'],
+ ['bachay ghar par parhai karein','children should study at home'],['bachay ghar par parhein','children should study at home'],
+ ['ghar par parhai karein','please study at home'],
+ ['parents meeting hogi','a parents meeting will be held'],['parents meeting ho gi','a parents meeting will be held'],
+ ['meeting hogi','a meeting will be held'],['meeting ho gi','a meeting will be held'],
+ ['test liya jaye ga','a test will be taken'],['test ho ga','a test will be held'],['test hoga','a test will be held'],
+ ['copy pencil sath rakhein','please keep notebook and pencil with you'],['copy pencil sath layen','please bring notebook and pencil'],
+ ['waqt par school ayen','please come to school on time'],['waqt par ayen','please come on time'],
+ ['school bhejein','please send to school'],['school bhej dein','please send to school'],
+ ['tayyari karwayen','please help them prepare'],['tayyari karein','please prepare'],
+ ['shirkat karein','please participate'],['shareek hon','please join'],
+ ['rabta karein','please contact'],['maloomat ke liye','for information'],
+ ['madina public school','Madina Public School'],['basti khokhar abad','Basti Khokhar Abad'],
+ ['assalam o alaikum','Assalam-o-Alaikum'],['in sha allah','In Sha Allah'],['inshallah','In Sha Allah'],
+ ['baraye meharbani','please'],['meharbani farma kar','please'],
+ ['ki wajah se','because of'],['ke liye','for'],['ke sath','with'],['ke baad','after'],['se pehle','before'],
+ ['ghar par','at home'],['school mein','in school'],['class mein','in class'],
+ ['rahe ga','will remain'],['rahe gi','will remain'],['ho ga','will be'],['ho gi','will be'],['hon ge','will be'],
+ ['aa jayen','please come'],['le kar ayen','please bring'],['le ayen','please bring']
+];
+const ROMAN_TO_EN_WORDS={
+kal:'tomorrow',aaj:'today',aj:'today',parson:'day after tomorrow',subah:'morning',sham:'evening',raat:'night',din:'day',hafta:'week',mahina:'month',saal:'year',waqt:'time',baje:"o'clock",
+school:'school',bachay:'children',bachche:'children',bacha:'child',bachi:'girl',bachon:'children',students:'students',student:'student',walidain:'parents',parents:'parents',teacher:'teacher',teachers:'teachers',ustad:'teacher',principal:'principal',staff:'staff',class:'class',nursery:'Nursery',matric:'Matric',
+chutti:'holiday',chhutti:'holiday',chuttian:'holidays',chuttiyan:'holidays',band:'closed',khula:'open',khulega:'will open',timing:'timing',tabdeel:'changed',tabdeeli:'change',naya:'new',nayi:'new',naye:'new',
+barish:'rain',sardi:'cold',garmi:'heat',mausam:'weather',wajah:'reason',bimari:'illness',sehat:'health',
+parhai:'study',parhein:'study',parhen:'study',likhein:'write',kitab:'book',kitabein:'books',kitabain:'books',copy:'notebook',pencil:'pencil',bag:'bag',uniform:'uniform',homework:'homework',kaam:'work',ghar:'home',
+test:'test',exam:'exam',paper:'paper',papers:'papers',result:'result',marks:'marks',tayyari:'preparation',date:'date',tareekh:'date',sheet:'sheet',
+admission:'admission',dakhla:'admission',fees:'fee',fee:'fee',muft:'free',free:'free',form:'form',cnic:'CNIC',tasveer:'photo',photo:'photo',documents:'documents',
+event:'event',program:'program',function:'function',sports:'sports',khel:'games',match:'match',inaam:'prize',shirkat:'participation',
+notice:'notice',ittila:'information',elaan:'announcement',zaroori:'important',aham:'important',shukriya:'thank you',meharbani:'kindness',taawun:'cooperation',madad:'help',darkhwast:'request',guzarish:'request',
+tamam:'all',sab:'all',har:'every',hai:'is',hain:'are',tha:'was',thi:'was',hoga:'will be',hogi:'will be',rahega:'will remain',rahegi:'will remain',karein:'please do',karen:'please do',karna:'to do',ayen:'come',aayen:'come',jayen:'go',bhejein:'send',layen:'bring',rakhein:'keep',den:'give',dein:'give',
+aur:'and',ya:'or',lekin:'but',agar:'if',phir:'then',bhi:'also',nahi:'not',nahin:'not',sirf:'only',bohat:'very',zyada:'more',ziada:'more',
+par:'at',se:'from',ko:'to',ka:'of',ki:'of',ke:'of',mein:'in',tak:'until',sath:'with',saath:'with',baad:'after',pehle:'before',
+monday:'Monday',tuesday:'Tuesday',wednesday:'Wednesday',thursday:'Thursday',friday:'Friday',saturday:'Saturday',sunday:'Sunday',
+january:'January',february:'February',march:'March',april:'April',may:'May',june:'June',july:'July',august:'August',september:'September',october:'October',november:'November',december:'December',
+hazri:'attendance',absent:'absent',present:'present',safai:'cleanliness',nazm:'discipline',zabt:'discipline',pani:'water',khana:'food',nashta:'breakfast',
+aakhri:'last',akhri:'last',agla:'next',agli:'next',agle:'next',pehla:'first',pehli:'first',doosra:'second',teesra:'third',
+jaldi:'early',foran:'immediately',zaroor:'surely',lazmi:'must',dobara:'again',milega:'will be received',milegi:'will be received',
+kamyabi:'success',mehnat:'hard work',mubarak:'congratulations',dua:'prayer',allah:'Allah',
+sardiyon:'winter',garmiyon:'summer',holidays:'holidays',meeting:'meeting',rakhein:'keep'
+};
+function cleanEnglish(t){
+  t=t.replace(/[ \t]+/g,' ').replace(/\s+([,.!?;:])/g,'$1').trim();
+  t=t.replace(/(^|[.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+  if(t && !/[.!?]$/.test(t)) t+='.';
+  return t;
+}
+function romanUrduToEnglish(text){
+  let t=' '+String(text||'').trim()+' ';
+  if(!t.trim()) return '';
+  for(const [roman,en] of ROMAN_TO_EN_PHRASES){
+    t=t.replace(new RegExp('\\b'+roman.replace(/ /g,'\\s+')+'\\b','gi'),' '+en+' ');
   }
-  return head+body+foot;
+  t=t.replace(/[A-Za-z']+/g,m=>{
+    const w=m.replace(/'/g,'').toLowerCase();
+    return ROMAN_TO_EN_WORDS[w]!==undefined?ROMAN_TO_EN_WORDS[w]:m;
+  });
+  // Urdu-style leftover connectors cleanup
+  t=t.replace(/\bof (the )?(school|class|children|parents)\b/gi,'of $1$2');
+  return cleanEnglish(t);
+}
+const EN_TO_URDU_PHRASES=[
+ ['all parents are informed that','تمام والدین کو اطلاع دی جاتی ہے کہ'],
+ ['parents are informed that','والدین کو اطلاع دی جاتی ہے کہ'],
+ ['school will remain closed','سکول بند رہے گا'],['school will be closed','سکول بند ہوگا'],['school is closed','سکول بند ہے'],
+ ['school will remain open','سکول کھلا رہے گا'],['school will open','سکول کھلے گا'],
+ ['due to rain','بارش کی وجہ سے'],['due to cold weather','سردی کی وجہ سے'],['due to hot weather','گرمی کی وجہ سے'],
+ ['children should study at home','بچے گھر پر پڑھائی کریں'],['study at home','گھر پر پڑھائی کریں'],
+ ['parents meeting will be held','والدین کی میٹنگ ہوگی'],['a parents meeting','والدین کی میٹنگ'],
+ ['meeting will be held','میٹنگ ہوگی'],['test will be held','ٹیسٹ ہوگا'],['a test','ٹیسٹ'],
+ ['please come to school on time','براہ کرم وقت پر سکول آئیں'],['come on time','وقت پر آئیں'],
+ ['please bring','براہ کرم لے کر آئیں'],['please send','براہ کرم بھیجیں'],['please contact','براہ کرم رابطہ کریں'],
+ ['madina public school','مدینہ پبلک سکول'],['basti khokhar abad','بستی کھوکھر آباد'],
+ ['thank you','شکریہ'],['assalam-o-alaikum','السلام علیکم'],['in sha allah','ان شاء اللہ']
+];
+const EN_TO_URDU_WORDS={
+tomorrow:'کل',today:'آج',morning:'صبح',evening:'شام',night:'رات',day:'دن',week:'ہفتہ',month:'مہینہ',year:'سال',time:'وقت',
+school:'سکول',children:'بچے',child:'بچہ',students:'طلبہ',student:'طالب علم',parents:'والدین',teacher:'استاد',teachers:'اساتذہ',principal:'پرنسپل',staff:'عملہ',class:'جماعت',nursery:'نرسری',matric:'میٹرک',
+holiday:'چھٹی',holidays:'چھٹیاں',closed:'بند',open:'کھلا',timing:'اوقات',changed:'تبدیل',new:'نیا',
+rain:'بارش',cold:'سردی',heat:'گرمی',weather:'موسم',study:'پڑھائی',book:'کتاب',books:'کتابیں',notebook:'کاپی',pencil:'پنسل',bag:'بستہ',uniform:'یونیفارم',homework:'ہوم ورک',work:'کام',home:'گھر',
+test:'ٹیسٹ',exam:'امتحان',paper:'پرچہ',result:'نتیجہ',marks:'نمبر',preparation:'تیاری',date:'تاریخ',
+admission:'داخلہ',fee:'فیس',free:'مفت',form:'فارم',photo:'تصویر',documents:'دستاویزات',
+event:'پروگرام',program:'پروگرام',sports:'کھیل',games:'کھیل',prize:'انعام',
+notice:'اطلاع',information:'اطلاع',important:'ضروری',cooperation:'تعاون',help:'مدد',request:'درخواست',
+all:'تمام',every:'ہر',is:'ہے',are:'ہیں',was:'تھا',will:'گا',please:'براہ کرم',come:'آئیں',go:'جائیں',send:'بھیجیں',bring:'لائیں',keep:'رکھیں',give:'دیں',prepare:'تیاری کریں',participate:'شرکت کریں',
+and:'اور',or:'یا',but:'لیکن',if:'اگر',then:'پھر',also:'بھی',not:'نہیں',only:'صرف',very:'بہت',more:'زیادہ',
+at:'پر',from:'سے',to:'کو',of:'کا',in:'میں',until:'تک',with:'ساتھ',after:'بعد',before:'پہلے',on:'پر',
+monday:'پیر',tuesday:'منگل',wednesday:'بدھ',thursday:'جمعرات',friday:'جمعہ',saturday:'ہفتہ',sunday:'اتوار',
+january:'جنوری',february:'فروری',march:'مارچ',april:'اپریل',may:'مئی',june:'جون',july:'جولائی',august:'اگست',september:'ستمبر',october:'اکتوبر',november:'نومبر',december:'دسمبر',
+attendance:'حاضری',absent:'غیر حاضر',present:'حاضر',cleanliness:'صفائی',discipline:'نظم و ضبط',water:'پانی',food:'کھانا',
+last:'آخری',next:'اگلا',first:'پہلا',second:'دوسرا',third:'تیسرا',early:'جلدی',immediately:'فوراً',must:'لازمی',again:'دوبارہ',
+success:'کامیابی',congratulations:'مبارک',winter:'سردیوں',summer:'گرمیوں',meeting:'میٹنگ',the:'',a:'',an:''
+};
+function englishToUrdu(text){
+  let t=' '+String(text||'').trim()+' ';
+  if(!t.trim()) return '';
+  for(const [en,urdu] of EN_TO_URDU_PHRASES){
+    t=t.replace(new RegExp('\\b'+en.replace(/[- ]/g,'[-\\s]')+'\\b','gi'),' '+urdu+' ');
+  }
+  t=t.replace(/[A-Za-z']+/g,m=>{
+    const w=m.replace(/'/g,'').toLowerCase();
+    if(EN_TO_URDU_WORDS[w]!==undefined) return EN_TO_URDU_WORDS[w];
+    if(ROMAN_URDU_WORDS[w]) return ROMAN_URDU_WORDS[w];
+    return romanWordToUrdu(w);
+  });
+  t=t.replace(/\s+([,،.۔?!؟:؛;])/g,'$1').replace(/\./g,'۔').replace(/\?/g,'؟').replace(/,/g,'،');
+  t=t.replace(/[ \t]+/g,' ').trim();
+  if(t && !/[۔؟!]$/.test(t)) t+='۔';
+  return t;
+}
+const URDU_TO_EN_WORDS={'کل':'tomorrow','آج':'today','صبح':'morning','شام':'evening','سکول':'school','بند':'closed','کھلا':'open','چھٹی':'holiday','بارش':'rain','وجہ':'reason','سے':'due to','بچے':'children','گھر':'home','پر':'at','پڑھائی':'study','کریں':'please','والدین':'parents','تمام':'all','اطلاع':'information','دی':'given','جاتی':'is','ہے':'is','ہیں':'are','میٹنگ':'meeting','ہوگی':'will be held','ہوگا':'will be','رہے':'will remain','گا':'','گی':'','ٹیسٹ':'test','امتحان':'exam','داخلہ':'admission','مفت':'free','کتابیں':'books','کتاب':'book','کاپی':'notebook','پنسل':'pencil','ساتھ':'with','رکھیں':'keep','وقت':'time','بجے':"o'clock",'آئیں':'come','بھیجیں':'send','لائیں':'bring','شکریہ':'thank you','براہ':'please','کرم':'','ضروری':'important','تیاری':'preparation','نرسری':'Nursery','میٹرک':'Matric','جماعت':'class','استاد':'teacher','عملہ':'staff','پرنسپل':'principal','مدینہ':'Madina','پبلک':'Public','اور':'and','لیکن':'but','اگر':'if','نہیں':'not','بھی':'also','میں':'in','کا':'of','کی':'of','کے':'of','کو':'to','تک':'until','بعد':'after','پہلے':'before'};
+const URDU_TO_EN_PHRASES=[['تمام والدین کو اطلاع دی جاتی ہے کہ','all parents are informed that'],['والدین کو اطلاع دی جاتی ہے کہ','parents are informed that'],['بارش کی وجہ سے','due to rain'],['سردی کی وجہ سے','due to cold weather'],['سکول بند رہے گا','the school will remain closed'],['سکول بند ہوگا','the school will be closed'],['سکول کھلا رہے گا','the school will remain open'],['بچے گھر پر پڑھائی کریں','children should study at home'],['گھر پر پڑھائی کریں','please study at home'],['والدین کی میٹنگ ہوگی','a parents meeting will be held'],['میٹنگ ہوگی','a meeting will be held'],['کاپی پنسل ساتھ رکھیں','please keep notebook and pencil with you'],['وقت پر سکول آئیں','please come to school on time'],['مدینہ پبلک سکول','Madina Public School']];
+function urduScriptToEnglish(text){
+  let t=' '+String(text||'').trim()+' ';
+  for(const [urdu,en] of URDU_TO_EN_PHRASES){ t=t.split(urdu).join(' '+en+' '); }
+  t=t.trim();
+  t=t.replace(/[\u0600-\u06FF]+/g,m=>URDU_TO_EN_WORDS[m]!==undefined?URDU_TO_EN_WORDS[m]:m);
+  t=t.replace(/۔/g,'.').replace(/؟/g,'?').replace(/،/g,',');
+  return cleanEnglish(t);
+}
+function isUrduScript(t){ return /[\u0600-\u06FF]/.test(t); }
+function isEnglishMessage(t){
+  const words=String(t||'').toLowerCase().match(/[a-z']+/g)||[];
+  if(!words.length) return false;
+  const enHits=words.filter(w=>EN_TO_URDU_WORDS[w]!==undefined && !ROMAN_URDU_WORDS[w]).length;
+  const romanHits=words.filter(w=>ROMAN_URDU_WORDS[w] && EN_TO_URDU_WORDS[w]===undefined).length;
+  return enHits>romanHits;
+}
+const AI_NOTICE_PRESETS={
+ chutti:{urdu:'محترم والدین کو اطلاع دی جاتی ہے کہ سکول میں چھٹی ہوگی۔ بچے اس دن سکول نہ آئیں۔ اگلے دن معمول کے مطابق سکول کھلے گا، ان شاء اللہ۔',english:'Respected parents are informed that the school will remain closed for a holiday. Children should not come to school on that day. The school will reopen as usual the next day, In Sha Allah.'},
+ timing:{urdu:'محترم والدین کو اطلاع دی جاتی ہے کہ سکول کے اوقات تبدیل کر دیے گئے ہیں۔ براہ کرم بچوں کو نئے وقت کے مطابق سکول بھیجیں۔',english:'Respected parents are informed that the school timing has been changed. Please send your children to school according to the new timing.'},
+ event:{urdu:'خوشخبری! سکول میں ایک پروگرام کا انعقاد کیا جا رہا ہے۔ تمام بچے بھرپور شرکت کریں اور والدین سے بھی شرکت کی درخواست ہے۔',english:'Good news! A program is being arranged at the school. All children should participate fully, and parents are also requested to join.'},
+ test:{urdu:'محترم والدین کو اطلاع دی جاتی ہے کہ بچوں کا ٹیسٹ لیا جائے گا۔ براہ کرم بچوں کو گھر پر تیاری کروائیں اور ٹیسٹ والے دن وقت پر سکول بھیجیں۔',english:'Respected parents are informed that a test of the children will be taken. Please help your children prepare at home and send them to school on time on the test day.'},
+ admission:{urdu:'مدینہ پبلک سکول میں نرسری تا میٹرک داخلے جاری ہیں۔ تعلیم 100% مفت ہے: داخلہ مفت، کتابیں مفت اور ماہانہ فیس Rs. 0۔ داخلے کے لیے بچے کا بے فارم، والد اور والدہ کے شناختی کارڈ کی کاپی اور بچے کی تصویر لے کر سکول آئیں۔',english:'Admissions are open at Madina Public School from Nursery to Matric. Education is 100% free: free admission, free books and monthly fee Rs. 0. For admission, please bring the child B-Form, copies of father and mother CNIC, and the child photo to the school.'}
+};
+function buildAiNoticeBoth(topic, custom){
+  let urduBody='', englishBody='';
+  const short=String(custom||'').trim();
+  if(short){
+    if(isUrduScript(short)){ urduBody=short.replace(/\.$/,'۔'); if(!/[۔؟!]$/.test(urduBody)) urduBody+='۔'; englishBody=urduScriptToEnglish(short); }
+    else if(isEnglishMessage(short)){ englishBody=cleanEnglish(short); urduBody=englishToUrdu(short); }
+    else { urduBody=romanUrduToUrdu(short); englishBody=romanUrduToEnglish(short); }
+  }else{
+    const preset=AI_NOTICE_PRESETS[topic]||AI_NOTICE_PRESETS.chutti;
+    urduBody=preset.urdu; englishBody=preset.english;
+  }
+  const urdu='📢 اطلاع برائے والدین\nمدینہ پبلک سکول، بستی کھوکھر آباد\n\nالسلام علیکم ورحمۃ اللہ!\n'+urduBody+'\n\nآپ کے تعاون کا شکریہ۔\n— غلام مصطفیٰ، پرنسپل\nمدینہ پبلک سکول، بستی کھوکھر آباد، تحصیل کروڑ، ضلع لیہ\nرابطہ: 03052604160';
+  const english='📢 Notice for Parents\nMadina Public School, Basti Khokhar Abad\n\nAssalam-o-Alaikum!\n'+englishBody+'\n\nThank you for your cooperation.\n— Ghulam Mustafa, Principal\nMadina Public School, Basti Khokhar Abad, Tehsil Karor, District Layyah\nContact: 03052604160';
+  return {urdu,english};
 }
 async function copyText(text){
   try{ await navigator.clipboard.writeText(text); return true; }
@@ -1200,36 +1348,44 @@ async function copyText(text){
     ta.remove(); return ok;
   }
 }
-// AI Notice Writer
+// AI Notice Writer: short message -> Urdu + English, select, OK, send list
+function aiNoticeSelectedLang(){
+  const r=document.querySelector('input[name="aiNoticeLang"]:checked');
+  return r?r.value:'urdu';
+}
+function aiNoticeSelectedText(){
+  return (aiNoticeSelectedLang()==='english'?$('aiNoticeOutputEnglish'):$('aiNoticeOutputUrdu')).value.trim();
+}
 function aiNoticeRefreshWa(){
-  const text=$('aiNoticeOutput').value.trim();
-  $('aiNoticeWa').href='https://wa.me/?text='+encodeURIComponent(text);
+  $('aiNoticeWa').href='https://wa.me/?text='+encodeURIComponent(aiNoticeSelectedText());
+  $('aiCardUrdu').classList.toggle('selected',aiNoticeSelectedLang()==='urdu');
+  $('aiCardEnglish').classList.toggle('selected',aiNoticeSelectedLang()==='english');
 }
-function aiNoticeTopicChanged(){
-  $('aiNoticeCustomWrap').style.display=$('aiNoticeTopic').value==='custom'?'block':'none';
-}
-$('aiNoticeTopic').addEventListener('change',aiNoticeTopicChanged);
-aiNoticeTopicChanged();
+document.querySelectorAll('input[name="aiNoticeLang"]').forEach(r=>r.addEventListener('change',aiNoticeRefreshWa));
+$('aiCardUrdu').addEventListener('click',()=>{ document.querySelector('input[name="aiNoticeLang"][value="urdu"]').checked=true; aiNoticeRefreshWa(); });
+$('aiCardEnglish').addEventListener('click',()=>{ document.querySelector('input[name="aiNoticeLang"][value="english"]').checked=true; aiNoticeRefreshWa(); });
 $('aiNoticeMake').addEventListener('click',()=>{
   const topic=$('aiNoticeTopic').value;
   const custom=$('aiNoticeCustom').value.trim();
-  if(topic==='custom' && !custom){ $('aiNoticeMsg').textContent='Pehle apna message likhein, phir "Notice Banayen" dabayen.'; $('aiNoticeCustom').focus(); return; }
-  const text=buildAiNotice(topic,custom);
-  $('aiNoticeOutput').value=text;
+  if(topic==='custom' && !custom){ $('aiNoticeMsg').textContent='Pehle upar short message likhein, phir "Urdu + English Message Banayen" dabayen.'; $('aiNoticeCustom').focus(); return; }
+  const both=buildAiNoticeBoth(topic,custom);
+  $('aiNoticeOutputUrdu').value=both.urdu;
+  $('aiNoticeOutputEnglish').value=both.english;
   aiNoticeRefreshWa();
   $('noticeSendWrap').style.display='none';
   $('noticeList').innerHTML='';
-  $('aiNoticeMsg').textContent='Notice tayyar hai ✓ Theek ho to OK dabayen, phir send karne wali list aye gi.';
+  $('aiNoticeMsg').textContent='Urdu aur English dono message tayyar hain ✓ Jo version bhejna hai select karein, phir OK dabayen.';
 });
-$('aiNoticeOutput').addEventListener('input',aiNoticeRefreshWa);
+$('aiNoticeOutputUrdu').addEventListener('input',aiNoticeRefreshWa);
+$('aiNoticeOutputEnglish').addEventListener('input',aiNoticeRefreshWa);
 $('aiNoticeCopy').addEventListener('click',async()=>{
-  const text=$('aiNoticeOutput').value.trim();
-  if(!text){ $('aiNoticeMsg').textContent='Pehle "Notice Banayen" dabayen.'; return; }
-  $('aiNoticeMsg').textContent=(await copyText(text))?'Copy ho gaya ✓':'Copy nahi ho saka, text select karke copy karein.';
+  const text=aiNoticeSelectedText();
+  if(!text){ $('aiNoticeMsg').textContent='Pehle "Urdu + English Message Banayen" dabayen.'; return; }
+  $('aiNoticeMsg').textContent=(await copyText(text))?'Selected message copy ho gaya ✓':'Copy nahi ho saka, text select karke copy karein.';
 });
 $('aiNoticeOk').addEventListener('click',()=>{
-  const text=$('aiNoticeOutput').value.trim();
-  if(!text){ $('aiNoticeMsg').textContent='Pehle "Notice Banayen" dabayen.'; return; }
+  const text=aiNoticeSelectedText();
+  if(!text){ $('aiNoticeMsg').textContent='Pehle "Urdu + English Message Banayen" dabayen.'; return; }
   $('noticeText').value=text;
   $('noticeSendWrap').style.display='block';
   $('noticeClassWrap').style.display=$('noticeTo').value==='class'?'block':'none';
