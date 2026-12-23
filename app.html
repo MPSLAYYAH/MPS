@@ -256,11 +256,10 @@
       <div class="homeItem"><b>🏫 School Name</b><span>Madina Public School</span></div>
       <div class="homeItem"><b>📍 School Address</b><span>Basti Khokhar Abad, Tehsil Karor, District Layyah</span></div>
       <div class="homeItem"><b>🎓 School Program</b><span>PEF-FAS</span></div>
-      <div class="homeItem"><b>🔢 Code</b><span>—</span></div>
+      <div class="homeItem"><b>🔢 Code</b><span>11-LYH-0077</span></div>
       <div class="homeItem"><b>👨‍🏫 Principal Name</b><span>Ghulam Mustafa</span></div>
       <div class="homeItem"><b>📞 Number</b><span>03052604160</span></div>
       <div class="homeItem"><b>📚 Classes</b><span>Nursery to Matric</span></div>
-      <div class="homeItem"><b>💰 Monthly Fee</b><span>Rs. 0</span></div>
       <div class="homeItem"><b>✉️ Email</b><span>mps.lyh@gmail.com</span></div>
     </div>
   </div>
@@ -284,6 +283,9 @@
   </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
   <div class="msg" id="sisMsg"></div>
+  <label>🔍 Search Student</label>
+  <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
+  <div id="studentSearchResults"></div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
   <input type="hidden" id="studentId">
@@ -777,16 +779,17 @@ function renderStatusGraph(boxId,type,known){
   donutChart(box,segments,String(total),'TOTAL STUDENTS');
 }
 function escHtml(x){ return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function printDateTime(){ const n=new Date(); return n.toLocaleDateString('en-GB')+', '+n.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}); }
 function printStudentList(list,title){
   list=list||students;
   title=title||$('selectedClassTitle').textContent;
-  const date=new Date().toLocaleDateString('en-GB');
+  const date=printDateTime();
   const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml((s.category||'Non PEF')+' Student')+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #444;padding:5px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
-    +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date: '+date+'</span></div>'
+    +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date & Time: '+date+'</span></div>'
     +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Category</th><th>Reg No</th><th>B-Form</th><th>Father CNIC</th><th>DOB</th><th>WhatsApp</th></tr></thead><tbody>'
     +(rows||'<tr><td colspan="10">No students found.</td></tr>')
     +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
@@ -819,14 +822,7 @@ function renderClassGraph(){
   const legend=wrap?wrap.querySelector('.donutLegend'):null;
   if(wrap&&legend) wrap.insertBefore(totals,legend); else box.appendChild(totals);
 }
-function renderStudents(){
-  const cls=selectedClass;
-  const showList=!!(cls||selectedStatus);
-  $('studentListWrap').style.display=showList?'block':'none';
-  students=allStudents.filter(s=>(!cls||s.class===cls) && (!selectedStatus||statusValue(s,selectedStatus.type)===selectedStatus.value));
-  const box = $('studentList');
-  box.innerHTML = students.length ? '' : '<p>No students found.</p>';
-  students.forEach(s=>{
+function studentCard(s){
     const d=document.createElement('div'); d.className='card';
     d.innerHTML = '<div class="info"><b></b><small></small><small class="extra"></small></div>';
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
@@ -838,10 +834,32 @@ function renderStudents(){
     eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
-    acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
-  });
-  updateStudentTitle();
+    acts.append(eb,db); d.appendChild(acts);
+    return d;
 }
+function renderStudentSearch(){
+  const box=$('studentSearchResults'); if(!box) return;
+  const q=String($('studentSearch').value||'').trim().toLowerCase();
+  box.innerHTML='';
+  if(!q) return;
+  const found=allStudents.filter(s=>[s.name,s.fatherName,s.registrationNo,s.class].some(v=>String(v||'').toLowerCase().includes(q)));
+  const head=document.createElement('p'); head.className='msg';
+  head.textContent=found.length ? ('Search Results: '+found.length+' student(s)') : 'Koi student nahi mila.';
+  box.appendChild(head);
+  found.forEach(s=>box.appendChild(studentCard(s)));
+}
+function renderStudents(){
+  const cls=selectedClass;
+  const showList=!!(cls||selectedStatus);
+  $('studentListWrap').style.display=showList?'block':'none';
+  students=allStudents.filter(s=>(!cls||s.class===cls) && (!selectedStatus||statusValue(s,selectedStatus.type)===selectedStatus.value));
+  const box = $('studentList');
+  box.innerHTML = students.length ? '' : '<p>No students found.</p>';
+  students.forEach(s=>box.appendChild(studentCard(s)));
+  updateStudentTitle();
+  renderStudentSearch();
+}
+$('studentSearch').addEventListener('input', renderStudentSearch);
 $('printStudentList').addEventListener('click', ()=>printStudentList());
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
@@ -1072,14 +1090,14 @@ function printPaymentSheet(){
   printPaymentData(payCalculate(payCounts || payAppCounts()), payMonthLabel());
 }
 function printPaymentData(calc, month){
-  const date=new Date().toLocaleDateString('en-GB');
+  const date=printDateTime();
   const rows=calc.rows.map(r=>'<tr><td>Class '+escHtml(r.cls)+'</td><td>'+r.actual+'</td><td>'+r.paid+'</td><td>'+r.rate.toLocaleString('en-PK')+'</td><td>'+r.amount.toLocaleString('en-PK')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>PEF Monthly Payment'+(month?' — '+escHtml(month):'')+'</title><style>@page{size:A4 portrait;margin:14mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:25px}.sub{text-align:center;margin:3px 0}.title{text-align:center;font-size:19px;font-weight:bold;margin:14px 0 4px}.meta{display:flex;justify-content:space-between;margin:10px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #444;padding:7px;text-align:center}th{background:#e8f5ec}td:first-child{text-align:left;font-weight:bold}.totalRow td{background:#fef9c3;font-weight:bold;font-size:16px}.note{font-size:12px;color:#333;margin-top:10px}.sign{display:flex;justify-content:space-between;margin-top:55px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
     +'<div class="title">PEF Monthly Payment'+(month?' — '+escHtml(month):'')+'</div>'
-    +'<div class="meta"><span>Total Students: '+calc.totalStudents+'</span><span>Paid Students: '+calc.totalPaid+'</span><span>Date: '+date+'</span></div>'
+    +'<div class="meta"><span>Total Students: '+calc.totalStudents+'</span><span>Paid Students: '+calc.totalPaid+'</span><span>Date & Time: '+date+'</span></div>'
     +'<table><thead><tr><th>Class</th><th>Students</th><th>Paid Students</th><th>Rate (Rs.)</th><th>Amount (Rs.)</th></tr></thead><tbody>'
     +rows
     +'<tr class="totalRow"><td>Total</td><td>'+calc.totalStudents+'</td><td>'+calc.totalPaid+'</td><td>-</td><td>'+calc.total.toLocaleString('en-PK')+'</td></tr>'
