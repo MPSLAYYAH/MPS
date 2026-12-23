@@ -972,22 +972,20 @@ function printStudentList(list,title){
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
 }
-// Booklet page print: sirf ye columns -- Reg No, Student Name,
-// Student B Form, Father Name, Father CNIC, Student DOB, Student Class.
-// Purane booklet data mein B-Form / Father CNIC / DOB na hon to blank
-// show hota hai; new upload par ye fields booklet data mein aa jate hain.
+// Booklet page print: sirf ye columns -- Sir No, Reg No, Student Name,
+// Father Name, Class. Bas yehi.
 function printBookletList(list,title){
   list=list||[];
   title=title||'SIS Booklet Students ('+list.length+')';
   const date=printDateTime();
-  const rows=list.map(s=>'<tr><td>'+escHtml(s.registrationNo||'')+'</td><td>'+escHtml(s.name||'')+'</td><td>'+escHtml(s.bFormNo||'')+'</td><td>'+escHtml(s.fatherName||'')+'</td><td>'+escHtml(s.fatherCnic||'')+'</td><td>'+escHtml(s.dateOfBirth||'')+'</td><td>'+escHtml(s.class||'')+'</td></tr>').join('');
+  const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.registrationNo||'')+'</td><td>'+escHtml(s.name||'')+'</td><td>'+escHtml(s.fatherName||'')+'</td><td>'+escHtml(s.class||'')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0;font-size:14px}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold;font-size:15px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #444;padding:6px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
     +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date & Time: '+date+'</span></div>'
-    +'<table><thead><tr><th>Reg No</th><th>Student Name</th><th>Student B Form</th><th>Father Name</th><th>Father CNIC</th><th>Student DOB</th><th>Student Class</th></tr></thead><tbody>'
-    +(rows||'<tr><td colspan="7">No students found.</td></tr>')
+    +'<table><thead><tr><th>Sir No</th><th>Reg No</th><th>Student Name</th><th>Father Name</th><th>Class</th></tr></thead><tbody>'
+    +(rows||'<tr><td colspan="5">No students found.</td></tr>')
     +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
