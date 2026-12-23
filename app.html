@@ -358,7 +358,7 @@
 </section>
 <section id="booklet">
   <h2>SIS Booklet</h2>
-  <p class="payNote">Ye booklet sirf information ke liye hai: PEF ne last visit mein kitne students absent ya verify kiye, ye check karne ke liye. Is upload se app ke students data mein koi change nahi hoga — na student add hoga, na update. Details (Last Status / Class Wise) neeche isi page par show hongi. New booklet ke liye pehle Reset karein, phir new booklet upload karein.</p>
+  <p class="payNote">Just For Your Information</p>
   <div class="studentActions" id="sisUploadWrap" style="display:none">
     <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
     <button class="btn" id="sisDoneBadge" type="button" disabled style="display:none;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;cursor:default">✅ Done</button>
@@ -847,12 +847,12 @@ function renderBookletDetails(){
   bookletPrintGroups={};
   // Reset ke baad (ya upload se pehle) is page ka data show nahi hota.
   if(!sisBookletDone){
-    box.innerHTML='<p class="payNote">Abhi booklet upload nahi hui. Upar se SIS Booklet upload karein, phir tamam students Last Status wise aur Class wise yahan show honge.</p>';
+    box.innerHTML='';
     return;
   }
   const list=bookletStudents();
   if(!list.length){
-    box.innerHTML='<p class="payNote">Booklet uploaded hai, lekin booklet students ka data nahi mila.</p>';
+    box.innerHTML='';
     return;
   }
   const norm=v=>String(v||'').trim();
