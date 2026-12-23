@@ -147,7 +147,8 @@
   #categoryGraph .donutSeg,#classGraph .donutSeg{cursor:default}
   .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
   .searchFilters label{margin-top:0}
-  #printSearchList{width:min(440px,100%);display:none;margin:14px auto;padding:14px;font-size:17px}
+  .searchActions{display:none;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px auto;max-width:560px}
+  .searchActions .btn{flex:1 1 200px;margin-top:0;padding:14px;font-size:17px}
   .quickSearch{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
   .quickSearch button{border:0;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 4px 0 #14532d,0 7px 12px #0003,inset 0 2px 3px #fff8}
   .quickSearch button:active{transform:translateY(3px);box-shadow:0 1px 0 #14532d}
@@ -329,7 +330,10 @@
     <button type="button" data-quick="Female">👧 Female</button>
   </div>
   <div id="studentSearchResults"></div>
-  <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
+  <div class="searchActions" id="searchActions">
+    <button class="btn red" id="resetSearch" type="button">↺ Reset Search</button>
+    <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
+  </div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
   <input type="hidden" id="studentId">
@@ -883,6 +887,7 @@ function renderStudentSearch(){
   const q=String($('studentSearch').value||'').trim().toLowerCase();
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   box.innerHTML=''; searchResults=[];
+  $('searchActions').style.display='none';
   $('printSearchList').style.display='none';
   if(!searchAll && !q && !cls && !gender && !category) return;
   searchResults=allStudents.filter(s=>
@@ -895,6 +900,7 @@ function renderStudentSearch(){
   head.textContent=searchResults.length ? searchTitle() : 'Koi student nahi mila.';
   box.appendChild(head);
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
+  $('searchActions').style.display='flex';
   if(searchResults.length) $('printSearchList').style.display='block';
 }
 function renderStudents(){ renderStudentSearch(); }
@@ -908,6 +914,12 @@ document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',
   renderStudentSearch();
 }));
 $('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,searchTitle()));
+$('resetSearch').addEventListener('click', ()=>{
+  searchAll=false;
+  $('studentSearch').value=''; $('searchClass').value=''; $('searchGender').value=''; $('searchCategory').value='';
+  renderStudentSearch();
+  $('studentSearch').focus();
+});
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
   const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value };
