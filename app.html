@@ -83,6 +83,11 @@
   <label>Gender</label>
   <select id="fGender"><option>Male</option><option>Female</option></select>
   <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
+  <label>Student B-Form No</label><input id="fBForm" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
+  <label>Father CNIC Number</label><input id="fFatherCnic" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
+  <label>Student Date of Birth</label><input type="date" id="fDob">
+  <label>Student Picture</label><input type="file" id="fPicture" accept="image/*">
+  <img id="fPicturePreview" alt="Student picture" style="display:none;width:90px;height:90px;object-fit:cover;border-radius:10px;margin-top:8px">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit" style="display:none">Cancel Edit</button>
   <div class="msg" id="studentMsg"></div>
@@ -286,21 +291,44 @@ function renderStudents(){
   box.innerHTML = students.length ? '' : '<p>No students found.</p>';
   students.forEach(s=>{
     const d=document.createElement('div'); d.className='card';
-    d.innerHTML = '<div class="info"><b></b><small></small></div>';
+    d.innerHTML = '<div class="info"><b></b><small></small><small class="extra"></small></div>';
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
+    d.querySelector('.extra').textContent = 'B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-');
+    if(s.hasPhoto){
+      const img=document.createElement('img'); img.alt=s.name;
+      img.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:50%';
+      fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b) img.src=URL.createObjectURL(b); }).catch(()=>{});
+      d.insertBefore(img, d.firstChild);
+    }
     const acts=document.createElement('div');
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? Student list se hat jayega.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
 $('studentSearch').addEventListener('input', renderStudents);
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa'].forEach(i=>$(i).value=''); });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; });
+let pendingPicture='';
+$('fPicture').addEventListener('change', ()=>{
+  const file=$('fPicture').files[0]; pendingPicture='';
+  if(!file){ $('fPicturePreview').style.display='none'; return; }
+  const img=new Image();
+  img.onload=()=>{
+    const max=800, scale=Math.min(1, max/Math.max(img.width,img.height));
+    const cv=document.createElement('canvas'); cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    pendingPicture=cv.toDataURL('image/jpeg',0.85);
+    $('fPicturePreview').src=pendingPicture; $('fPicturePreview').style.display='block';
+    URL.revokeObjectURL(img.src);
+  };
+  img.src=URL.createObjectURL(file);
+});
 $('saveStudent').addEventListener('click', async()=>{
-  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value };
+  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value };
+  if(pendingPicture) body.picture=pendingPicture;
   try{
     const id=$('studentId').value;
     if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

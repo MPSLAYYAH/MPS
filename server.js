@@ -183,17 +183,37 @@ app.use('/api', requireAuth);
 
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
+// Student picture: saved as a file under DATA_DIR/uploads (persistent /data
+// on Railway), served only to the Principal via an authenticated route.
+function saveStudentPhoto(dataUrl, oldPhoto) {
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 5 * 1024 * 1024) return null;
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+  const name = 'student-' + crypto.randomUUID() + '.' + ext;
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+  if (oldPhoto) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(oldPhoto))); } catch (e) {} }
+  return name;
+}
+function publicStudent(s, role) {
+  const { photo, ...rest } = s;
+  const out = { ...rest, hasPhoto: Boolean(photo) };
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.dateOfBirth; }
+  return out;
+}
+
 // ---- Students ----
 app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
   if (req.query.class) list = list.filter((s) => s.class === req.query.class);
-  if (req.role !== 'principal') list = list.map(({ whatsappNumber, ...rest }) => rest);
-  res.json(list);
+  res.json(list.map((s) => publicStudent(s, req.role)));
 });
 
 app.post('/api/students', requirePrincipal, (req, res) => {
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, picture } = req.body || {};
   if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   const data = loadData();
@@ -204,18 +224,22 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     class: cls,
     registrationNo: String(registrationNo || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
-    classIncharge: String(classIncharge || '').trim(),
+    gender: gender === 'Female' ? 'Female' : 'Male',
+    bFormNo: String(bFormNo || '').trim(),
+    fatherCnic: String(fatherCnic || '').trim(),
+    dateOfBirth: String(dateOfBirth || '').trim(),
+    photo: picture ? (saveStudentPhoto(picture) || '') : '',
   };
   data.students.push(student);
   saveData(data);
-  res.status(201).json(student);
+  res.status(201).json(publicStudent(student, 'principal'));
 });
 
 app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, picture } = req.body || {};
   if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   data.students[idx] = {
     ...data.students[idx],
@@ -224,14 +248,27 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(cls !== undefined ? { class: cls } : {}),
     ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
-    ...(classIncharge !== undefined ? { classIncharge: String(classIncharge).trim() } : {}),
+    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : 'Male' } : {}),
+    ...(bFormNo !== undefined ? { bFormNo: String(bFormNo).trim() } : {}),
+    ...(fatherCnic !== undefined ? { fatherCnic: String(fatherCnic).trim() } : {}),
+    ...(dateOfBirth !== undefined ? { dateOfBirth: String(dateOfBirth).trim() } : {}),
+    ...(picture ? { photo: saveStudentPhoto(picture, data.students[idx].photo) || data.students[idx].photo || '' } : {}),
   };
   saveData(data);
-  res.json(data.students[idx]);
+  res.json(publicStudent(data.students[idx], 'principal'));
+});
+
+app.get('/api/students/:id/photo', requirePrincipal, (req, res) => {
+  const data = loadData();
+  const st = data.students.find((x) => x.id === req.params.id);
+  if (!st || !st.photo) return res.status(404).end();
+  res.sendFile(path.join(UPLOAD_DIR, path.basename(st.photo)), (err) => { if (err && !res.headersSent) res.status(404).end(); });
 });
 
 app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
+  const gone = data.students.find((x) => x.id === req.params.id);
+  if (gone && gone.photo) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(gone.photo))); } catch (e) {} }
   const before = data.students.length;
   data.students = data.students.filter((s) => s.id !== req.params.id);
   if (data.students.length === before) return res.status(404).json({ error: 'Student not found.' });
@@ -277,7 +314,7 @@ app.get('/api/absent', requirePrincipal, (req, res) => {
   const day = data.attendance[date] || {};
   let absent = data.students.filter((s) => day[s.id] === 'Absent');
   if (cls) absent = absent.filter((s) => s.class === cls);
-  res.json(absent.map((s) => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
+  res.json(absent.map((s) => ({ ...publicStudent(s, 'principal'), waNumber: toWaNumber(s.whatsappNumber) })));
 });
 
 
