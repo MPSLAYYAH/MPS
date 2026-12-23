@@ -48,10 +48,10 @@ const DEFAULT_STAFF = [
   'Sir Mudasir', 'Sir Majeed', 'Sir Ashraf', 'Sir Saeed', 'Sir Haseeb',
   'Teacher Gull', 'Teacher Ayesha', 'Teacher Humaira', 'Teacher Nadia',
   'Teacher Safia', 'Teacher Samreen'
-].map((name, i) => ({ id: 'staff-' + (i + 1), name, role: 'Teacher', whatsappNumber: '' }))
+].map((name, i) => ({ id: 'staff-' + (i + 1), name, gender: i < 5 ? 'Male' : 'Female', role: 'Teacher', whatsappNumber: '' }))
   .concat([
-    { id: 'staff-12', name: 'M Ibrahim', role: 'Peon', whatsappNumber: '' },
-    { id: 'staff-13', name: 'M Adnan', role: 'Security Guard', whatsappNumber: '' }
+    { id: 'staff-12', name: 'M Ibrahim', gender: 'Male', role: 'Peon', whatsappNumber: '' },
+    { id: 'staff-13', name: 'M Adnan', gender: 'Male', role: 'Security Guard', whatsappNumber: '' }
   ]);
 
 function normalizeCategory(v) { return String(v || '').trim().toUpperCase() === 'PEF' ? 'PEF' : (String(v || '').trim() ? 'Non PEF' : ''); }
@@ -83,6 +83,7 @@ function loadData() {
       }
     });
     if (parsed.staff.length === 0) { parsed.staff = DEFAULT_STAFF; migrated = true; }
+    parsed.staff.forEach(m=>{ if(!m.gender){ const d=DEFAULT_STAFF.find(x=>x.id===m.id); if(d){ m.gender=d.gender; migrated=true; } } });
     if (migrated) fs.writeFileSync(DATA_FILE, JSON.stringify(parsed, null, 2));
     return parsed;
   } catch (e) {
@@ -481,6 +482,7 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   data.students[idx] = {
     ...data.students[idx],
     ...(name !== undefined ? { name: String(name).trim() } : {}),
+    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : (gender === 'Male' ? 'Male' : '') } : {}),
     ...(fatherName !== undefined ? { fatherName: String(fatherName).trim() } : {}),
     ...(cls !== undefined ? { class: cls } : {}),
     ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
@@ -581,13 +583,14 @@ app.get('/api/staff', requirePrincipal, (req, res) => {
   res.json((data.staff || []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
 });
 app.post('/api/staff', requirePrincipal, (req, res) => {
-  const { name, role, whatsappNumber, classIncharge } = req.body || {};
+  const { name, gender, role, whatsappNumber, classIncharge } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Name is required.' });
   const data = loadData();
   if (!Array.isArray(data.staff)) data.staff = [];
   const member = {
     id: crypto.randomUUID(),
     name: String(name).trim(),
+    gender: gender === 'Female' ? 'Female' : (gender === 'Male' ? 'Male' : ''),
     role: String(role || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
     classIncharge: String(classIncharge || '').trim(),
@@ -601,10 +604,11 @@ app.put('/api/staff/:id', requirePrincipal, (req, res) => {
   if (!Array.isArray(data.staff)) data.staff = [];
   const idx = data.staff.findIndex(s => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Staff member not found.' });
-  const { name, role, whatsappNumber, classIncharge } = req.body || {};
+  const { name, gender, role, whatsappNumber, classIncharge } = req.body || {};
   data.staff[idx] = {
     ...data.staff[idx],
     ...(name !== undefined ? { name: String(name).trim() } : {}),
+    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : (gender === 'Male' ? 'Male' : '') } : {}),
     ...(role !== undefined ? { role: String(role).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
     ...(classIncharge !== undefined ? { classIncharge: String(classIncharge).trim() } : {}),

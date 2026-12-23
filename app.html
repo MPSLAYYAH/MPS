@@ -101,7 +101,14 @@
   .staffActions{display:flex;flex-direction:column;align-items:center;gap:14px;margin:18px auto 6px}
   .staffActions .btn{width:min(440px,100%);margin-top:0;padding:16px 20px;font-size:18px;border-radius:18px}
   .staffActions .btn.active{outline:4px solid #14532d55;filter:brightness(1.08);transform:translateY(2px);box-shadow:0 3px 0 #92400e,0 7px 14px #0003}
-  #showStaffList::before{content:"📋👩‍🏫 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
+  .staffGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:18px}
+  .staffCard{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:14px 10px;border-radius:20px;background:linear-gradient(180deg,#fff,#f0fdf4);border:2px solid #bbf7d0;box-shadow:0 6px 0 #86efac,0 12px 20px #0002}
+  .staffCard.female{background:linear-gradient(180deg,#fff,#fdf2f8);border-color:#fbcfe8;box-shadow:0 6px 0 #f9a8d4,0 12px 20px #0002}
+  .staffIcon{font-size:54px;line-height:1;filter:drop-shadow(0 6px 4px #0005)}
+  .staffCard b{font-size:16px;color:#14532d}
+  .staffCard small{color:#4b5563;font-size:12px}
+  .staffCard .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  .staffCard .btn.small{padding:6px 10px;font-size:12px}
   #toggleAddStaff::before{content:"➕👩‍🏫 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
   #students>h2::before{content:"🎓 ";filter:drop-shadow(0 3px 2px #0005)}
   #attendance>h2::before{content:"📅 ";filter:drop-shadow(0 3px 2px #0005)}
@@ -420,13 +427,13 @@
 </section>
 <section id="staff">
   <div class="staffActions">
-    <button class="btn gold active" id="showStaffList" type="button">Staff List</button>
     <button class="btn gold" id="toggleAddStaff" type="button">Add Staff</button>
   </div>
   <div id="staffFormWrap" style="display:none">
   <h2 id="staffFormTitle" style="margin-top:22px">Add Staff</h2>
   <input type="hidden" id="staffId">
   <label>Name</label><input id="sName" placeholder="Staff name">
+  <label>Gender</label><select id="sGender"><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option></select>
   <label>Designation / Class / Subject</label><input id="sRole" placeholder="e.g. Teacher — Class 5, Peon, Security Guard">
   <label>Class Incharge</label><select id="sClassIncharge"><option value="">None</option></select>
   <label>WhatsApp Number</label><input id="sWa" placeholder="03xxxxxxxxx" inputmode="tel">
@@ -981,35 +988,36 @@ $('buildNotice').addEventListener('click', async()=>{
 });
 
 let staffMembers = [];
-function showStaffView(view){ const form=view==='form'; $('staffFormWrap').style.display=form?'block':'none'; $('staffList').style.display=form?'none':'block'; $('showStaffList').classList.toggle('active',!form); $('toggleAddStaff').classList.toggle('active',form); }
+function showStaffView(view){ const form=view==='form'; $('staffFormWrap').style.display=form?'block':'none'; $('staffList').style.display=form?'none':'block'; $('toggleAddStaff').classList.toggle('active',form); $('toggleAddStaff').textContent=form?'Hide Add Staff Form':'Add Staff'; }
 function showStaffForm(show){ showStaffView(show?'form':'list'); }
-$('showStaffList').addEventListener('click',()=>{ showStaffView('list'); loadStaff(); });
-$('toggleAddStaff').addEventListener('click',()=>{ if(!$('staffId').value){ $('staffFormTitle').textContent='Add Staff'; } showStaffView('form'); });
+$('toggleAddStaff').addEventListener('click',()=>{ const open=$('staffFormWrap').style.display!=='none'; if(open){ showStaffView('list'); loadStaff(); } else { if(!$('staffId').value){ $('staffFormTitle').textContent='Add Staff'; } showStaffView('form'); } });
 async function loadStaff(){
   staffMembers = await api('/api/staff');
   const box = $('staffList'); box.innerHTML = staffMembers.length ? '' : '<p>No staff added yet.</p>';
+  const grid=document.createElement('div'); grid.className='staffGrid'; box.appendChild(grid);
   staffMembers.forEach(s=>{
-    const d=document.createElement('div'); d.className='card';
-    const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
-    info.querySelector('b').textContent = s.name + (s.role ? ' — ' + s.role : '');
-    info.querySelector('small').textContent = (s.classIncharge?('Class Incharge: Class '+s.classIncharge+' | '):'')+'WhatsApp: ' + (s.whatsappNumber || 'No number');
-    d.appendChild(info);
-    const acts=document.createElement('div');
+    const d=document.createElement('div'); d.className='staffCard'+(s.gender==='Female'?' female':'');
+    const icon=document.createElement('div'); icon.className='staffIcon'; icon.textContent=s.gender==='Female'?'👩‍🏫':(s.gender==='Male'?'👨‍🏫':'🧑‍🏫');
+    const nm=document.createElement('b'); nm.textContent=s.name;
+    const rl=document.createElement('small'); rl.textContent=(s.role||'')+(s.gender?(' • '+s.gender):'');
+    const dt=document.createElement('small'); dt.textContent=(s.classIncharge?('Class Incharge: '+s.classIncharge+' | '):'')+'WhatsApp: '+(s.whatsappNumber||'No number');
+    d.append(icon,nm,rl,dt);
+    const acts=document.createElement('div'); acts.className='acts';
     if(s.whatsappNumber){
       const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
       a.href='https://wa.me/'+toWa(s.whatsappNumber); a.textContent='WhatsApp';
       acts.appendChild(a);
     }
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data form mein aa gaya hai — change karke Save Staff dabayen.'; showStaffForm(true); $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
+    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sGender').value=s.gender||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data form mein aa gaya hai — change karke Save Staff dabayen.'; showStaffForm(true); $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Resign';
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
-    acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
+    acts.append(eb,db); d.appendChild(acts); grid.appendChild(d);
   });
 }
-$('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; });
+$('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
-  const body={ name:$('sName').value, role:$('sRole').value, whatsappNumber:$('sWa').value, classIncharge:$('sClassIncharge').value };
+  const body={ name:$('sName').value, gender:$('sGender').value, role:$('sRole').value, whatsappNumber:$('sWa').value, classIncharge:$('sClassIncharge').value };
   try{
     const id=$('staffId').value;
     if(id) await api('/api/staff/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
