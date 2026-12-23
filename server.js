@@ -380,13 +380,18 @@ async function processSisBuffer(buf) {
   if (!parsed.length) return res.status(400).json({ error: 'No students were found in this booklet. Please upload the original SIS Booklet PDF with selectable text.' });
   // Information only: parsed booklet alag booklet.json mein save hoti hai.
   // Main students (data.json) bilkul nahi chhede jate -- na add, na update.
-  // Sirf status check ke liye zaroori fields rakhe jate hain.
+  // Status check ke fields ke sath Booklet page print ke columns bhi
+  // rakhe jate hain: Reg No, Student Name, Student B Form, Father Name,
+  // Father CNIC, Student DOB, Student Class.
   const bookletStudents = parsed.map((st) => ({
     name: st.name,
     fatherName: st.fatherName || '',
     gender: st.gender || '',
     class: st.class,
     registrationNo: st.registrationNo || '',
+    bFormNo: st.bFormNo || '',
+    fatherCnic: st.fatherCnic || '',
+    dateOfBirth: st.dateOfBirth || '',
     nadraStatus: st.nadraStatus || '',
     lastStatus: st.lastStatus || '',
   }));
