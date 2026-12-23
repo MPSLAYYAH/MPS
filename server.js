@@ -90,6 +90,7 @@ function toWaNumber(raw) {
 }
 
 app.use('/api/students/upload-sis', express.raw({ type: ['application/pdf','application/octet-stream'], limit: '2gb' }));
+app.use((err, req, res, next) => { if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'File is too large for one upload. Please refresh the app and upload again; large booklets now upload in small parts.' }); if (err && err.type && err.type.startsWith('entity.')) return res.status(400).json({ error: 'Upload was interrupted. Please check your internet and upload the booklet again.' }); next(err); });
 app.use(express.json({ limit: '2gb' }));
 // v5 unified: website + MPS App on ONE server / one domain.
 // Only these named files are served - server.js, data.json and package
@@ -243,7 +244,7 @@ app.post('/api/students', requirePrincipal, (req, res) => {
 
 // ---- Upload SIS Booklet (Principal only) ----
 function sisClass(raw) {
-  const v = String(raw || '').trim().toUpperCase().replace(/^CLASS\s*/, '').replace(/(ST|ND|RD|TH)$/, '');
+  const v = String(raw || '').trim().toUpperCase().replace(/^CLASS\s*/, '').split(/[^A-Z0-9.]+/)[0].replace(/(ST|ND|RD|TH)$/, '');
   if (v === 'NURSERY') return 'Nursery';
   if (v === 'PREP' || v === 'KG' || v === 'K.G') return 'Prep';
   const words = { ONE:'1', TWO:'2', THREE:'3', FOUR:'4', FIVE:'5', SIX:'6', SEVEN:'7', EIGHT:'8', NINE:'9', TEN:'10' };
@@ -263,7 +264,7 @@ function sisDate(raw) {
 function sisCnic(v) { const m = String(v || '').match(/\d{5}-\d{7}-\d/); return m ? m[0] : ''; }
 function sisField(block, labels) {
   for (const label of labels) {
-    const re = new RegExp(label + '\\s*:\\s*([^\\n]+)', 'i');
+    const re = new RegExp(label + '\\s*:\\s*\\n?\\s*([^\\n]+)', 'i');
     const m = block.match(re);
     if (m) return m[1].trim().replace(/\s+/g, ' ');
   }
@@ -335,34 +336,43 @@ function ascii85Decode(buf) {
   return Buffer.from(out);
 }
 function extractPdfJpegs(buf) {
+  // Stream-by-stream scan (no latin1 copy of the whole booklet: that
+  // doubled memory and could crash small Railway instances).
   const imgs = [];
-  const latin = buf.toString('latin1');
-  const streamRe = /<<([\s\S]{0,600}?)>>\s*stream\r?\n/g;
-  let m;
-  while ((m = streamRe.exec(latin)) !== null) {
-    if (!/DCTDecode/.test(m[1]) || !/\/Subtype\s*\/Image/.test(m[1])) continue;
-    const start = streamRe.lastIndex;
-    const end = latin.indexOf('endstream', start);
-    if (end === -1) continue;
-    let data = buf.slice(start, end);
-    if (/ASCII85Decode/.test(m[1])) data = ascii85Decode(data);
-    const soi = data.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
-    const eoi = data.lastIndexOf(Buffer.from([0xff, 0xd9]));
-    if (soi !== -1 && eoi > soi) {
-      const img = data.slice(soi, eoi + 2);
-      if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
+  let i = 0;
+  while (imgs.length < 2000) {
+    const sIdx = buf.indexOf(Buffer.from('stream'), i);
+    if (sIdx === -1) break;
+    // skip 'endstream'
+    if (sIdx >= 3 && buf.slice(sIdx - 3, sIdx).toString() === 'end') { i = sIdx + 6; continue; }
+    let start = sIdx + 6;
+    if (buf[start] === 13) start++;
+    if (buf[start] === 10) start++;
+    const end = buf.indexOf(Buffer.from('endstream'), start);
+    if (end === -1) break;
+    const dict = buf.slice(Math.max(0, sIdx - 700), sIdx).toString('latin1');
+    if (/DCTDecode/.test(dict) && /\/Subtype\s*\/Image/.test(dict)) {
+      let data = buf.slice(start, end);
+      if (/ASCII85Decode/.test(dict)) { try { data = ascii85Decode(data); } catch (e) { data = Buffer.alloc(0); } }
+      const soi = data.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+      const eoi = data.lastIndexOf(Buffer.from([0xff, 0xd9]));
+      if (soi !== -1 && eoi > soi) {
+        const img = data.slice(soi, eoi + 2);
+        if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
+      }
     }
+    i = end + 9;
   }
   if (!imgs.length) {
-    let i = 0;
-    while (i < buf.length - 3) {
-      const soi = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]), i);
+    let j = 0;
+    while (j < buf.length - 3 && imgs.length < 2000) {
+      const soi = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]), j);
       if (soi === -1) break;
       const eoi = buf.indexOf(Buffer.from([0xff, 0xd9]), soi + 3);
       if (eoi === -1) break;
       const img = buf.slice(soi, eoi + 2);
       if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
-      i = eoi + 2;
+      j = eoi + 2;
     }
   }
   return imgs;
@@ -387,18 +397,13 @@ async function extractPdfText(buf) {
       }
       text += '\n';
     }
+    await doc.destroy().catch(()=>{});
     if (text.trim()) return text;
   } catch (e) { console.error('pdfjs extract failed:', e.message); }
   return (await require('pdf-parse')(buf)).text || '';
 }
-app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
-  let buf = null;
-  if (Buffer.isBuffer(req.body) && req.body.length) buf = req.body;
-  else {
-    const raw = String((req.body || {}).pdf || '');
-    const m = /^data:[^;]*;base64,([A-Za-z0-9+/=\s]+)$/.exec(raw);
-    if (m) buf = Buffer.from(m[1].replace(/\s/g, ''), 'base64');
-  }
+async function processSisBuffer(buf) {
+  const res = { statusCode: 200, body: null, status(c){ this.statusCode=c; return this; }, json(b){ this.body=b; return this; } };
   if (!buf || !buf.length) return res.status(400).json({ error: 'Please upload a PDF SIS Booklet.' });
   if (buf.slice(0, 4).toString() !== '%PDF') return res.status(400).json({ error: 'This file is not a PDF. Please upload the SIS Booklet PDF.' });
   let text = '';
@@ -406,7 +411,7 @@ app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
   catch (e) { console.error('SIS upload parse error:', e); return res.status(400).json({ error: 'Could not read this PDF. Please upload the original SIS Booklet PDF with selectable text.' }); }
   const parsed = parseSisText(text);
   if (!parsed.length) return res.status(400).json({ error: 'No students were found in this booklet. Please upload the original SIS Booklet PDF with selectable text.' });
-  const jpegs = extractPdfJpegs(buf);
+  let jpegs = []; try { jpegs = extractPdfJpegs(buf); } catch (e) { console.error('SIS picture extract failed:', e.message); }
   // Booklet cards carry Old + New picture: take the New (2nd) of each pair.
   let pictures = [];
   if (jpegs.length >= parsed.length * 2) pictures = parsed.map((_, i) => jpegs[i * 2 + 1]);
@@ -444,6 +449,40 @@ app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
   if (!pictures.length) report.push('Pictures could not be extracted from the booklet. Students were added without pictures.');
   saveData(data);
   res.json({ ok: true, total: parsed.length, added, updated, skipped, pictures: pictureCount, report });
+  return res;
+}
+app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
+  let buf = null;
+  if (Buffer.isBuffer(req.body) && req.body.length) buf = req.body;
+  else { const raw = String((req.body || {}).pdf || ''); const m = /^data:[^;]*;base64,([A-Za-z0-9+/=\s]+)$/.exec(raw); if (m) buf = Buffer.from(m[1].replace(/\s/g, ''), 'base64'); }
+  const out = await processSisBuffer(buf); res.status(out.statusCode).json(out.body);
+});
+// Chunked upload: large booklets on slow internet hit Railway's 5-minute
+// request-body limit and Node memory limits when sent in one request.
+// The app now sends 2 MB parts; processing runs as a background job.
+const sisJobs = new Map();
+app.post('/api/students/upload-sis/chunk', requirePrincipal, (req, res) => {
+  const id = String(req.query.uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
+  const index = Number(req.query.index || 0);
+  if (!id || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Upload part was empty. Please upload the booklet again.' });
+  const dir = path.join(DATA_DIR, 'sis-uploads'); fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, id + '.pdf');
+  if (index === 0) fs.writeFileSync(file, req.body); else fs.appendFileSync(file, req.body);
+  res.json({ ok: true, index, received: fs.statSync(file).size });
+});
+app.post('/api/students/upload-sis/complete', requirePrincipal, (req, res) => {
+  const id = String((req.body || {}).uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
+  const file = path.join(DATA_DIR, 'sis-uploads', id + '.pdf');
+  if (!id || !fs.existsSync(file)) return res.status(400).json({ error: 'Uploaded file was not found on the server. Please upload the booklet again.' });
+  const jobId = crypto.randomUUID();
+  sisJobs.set(jobId, { status: 'processing' });
+  (async () => { try { const buf = fs.readFileSync(file); const out = await processSisBuffer(buf); sisJobs.set(jobId, { status: out.statusCode === 200 ? 'done' : 'error', result: out.body }); } catch (e) { console.error('SIS job error:', e); sisJobs.set(jobId, { status: 'error', result: { error: 'Server could not process this booklet. Please upload the original SIS Booklet PDF again.' } }); } finally { try { fs.unlinkSync(file); } catch (e) {} setTimeout(() => sisJobs.delete(jobId), 30 * 60 * 1000); } })();
+  res.json({ ok: true, jobId });
+});
+app.get('/api/students/upload-sis/status/:jobId', requirePrincipal, (req, res) => {
+  const job = sisJobs.get(req.params.jobId);
+  if (!job) return res.status(404).json({ error: 'Upload status was not found. Please check the students list, then upload again if needed.' });
+  res.json(job);
 });
 
 app.put('/api/students/:id', requirePrincipal, (req, res) => {
@@ -653,6 +692,10 @@ app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   res.json({ ok: true, profiles: clean });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Madina Public School app running on port ${PORT}`);
 });
+
+server.requestTimeout = 15 * 60 * 1000;
+server.headersTimeout = 16 * 60 * 1000;
+server.timeout = 15 * 60 * 1000;
