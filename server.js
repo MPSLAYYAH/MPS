@@ -199,23 +199,9 @@ app.use('/api', requireAuth);
 
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
-// Student picture: saved as a file under DATA_DIR/uploads (persistent /data
-// on Railway), served only to the Principal via an authenticated route.
-function saveStudentPhoto(dataUrl, oldPhoto) {
-  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
-  if (!m) return null;
-  const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > 5 * 1024 * 1024) return null;
-  const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
-  const name = 'student-' + crypto.randomUUID() + '.' + ext;
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
-  if (oldPhoto) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(oldPhoto))); } catch (e) {} }
-  return name;
-}
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
-  const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'), hasPhoto: Boolean(photo) };
+  const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual') };
   if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; }
   return out;
 }
@@ -229,7 +215,7 @@ app.get('/api/students', (req, res) => {
 });
 
 app.post('/api/students', requirePrincipal, (req, res) => {
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, picture, category } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category } = req.body || {};
   const cat = normalizeCategory(category) || 'Non PEF';
   if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
@@ -252,7 +238,6 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '',
     category: cat,
     source: 'Manual',
-    photo: picture ? (saveStudentPhoto(picture) || '') : '',
   };
   data.students.push(student);
   saveData(data);
@@ -332,70 +317,6 @@ function parseSisText(text) {
   }
   return students;
 }
-function ascii85Decode(buf) {
-  const str = buf.toString('latin1').replace(/<~/g, '').replace(/~>[\s\S]*$/, '').replace(/\s+/g, '');
-  const out = []; let group = [];
-  for (const ch of str) {
-    if (ch === 'z' && group.length === 0) { out.push(0,0,0,0); continue; }
-    const code = ch.charCodeAt(0) - 33;
-    if (code < 0 || code > 84) continue;
-    group.push(code);
-    if (group.length === 5) {
-      let val = 0; for (const g of group) val = val * 85 + g;
-      out.push((val >>> 24) & 255, (val >>> 16) & 255, (val >>> 8) & 255, val & 255);
-      group = [];
-    }
-  }
-  if (group.length > 1) {
-    while (group.length < 5) group.push(84);
-    let val = 0; for (const g of group) val = val * 85 + g;
-    const bytes = [(val >>> 24) & 255, (val >>> 16) & 255, (val >>> 8) & 255, val & 255];
-    out.push(...bytes.slice(0, group.length - 1));
-  }
-  return Buffer.from(out);
-}
-function extractPdfJpegs(buf) {
-  // Stream-by-stream scan (no latin1 copy of the whole booklet: that
-  // doubled memory and could crash small Railway instances).
-  const imgs = [];
-  let i = 0;
-  while (imgs.length < 2000) {
-    const sIdx = buf.indexOf(Buffer.from('stream'), i);
-    if (sIdx === -1) break;
-    // skip 'endstream'
-    if (sIdx >= 3 && buf.slice(sIdx - 3, sIdx).toString() === 'end') { i = sIdx + 6; continue; }
-    let start = sIdx + 6;
-    if (buf[start] === 13) start++;
-    if (buf[start] === 10) start++;
-    const end = buf.indexOf(Buffer.from('endstream'), start);
-    if (end === -1) break;
-    const dict = buf.slice(Math.max(0, sIdx - 700), sIdx).toString('latin1');
-    if (/DCTDecode/.test(dict) && /\/Subtype\s*\/Image/.test(dict)) {
-      let data = buf.slice(start, end);
-      if (/ASCII85Decode/.test(dict)) { try { data = ascii85Decode(data); } catch (e) { data = Buffer.alloc(0); } }
-      const soi = data.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
-      const eoi = data.lastIndexOf(Buffer.from([0xff, 0xd9]));
-      if (soi !== -1 && eoi > soi) {
-        const img = data.slice(soi, eoi + 2);
-        if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
-      }
-    }
-    i = end + 9;
-  }
-  if (!imgs.length) {
-    let j = 0;
-    while (j < buf.length - 3 && imgs.length < 2000) {
-      const soi = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]), j);
-      if (soi === -1) break;
-      const eoi = buf.indexOf(Buffer.from([0xff, 0xd9]), soi + 3);
-      if (eoi === -1) break;
-      const img = buf.slice(soi, eoi + 2);
-      if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
-      j = eoi + 2;
-    }
-  }
-  return imgs;
-}
 async function extractPdfText(buf) {
   // pdfjs-dist first: old pdf-parse fails ("bad XRef entry") on many real PDFs.
   try {
@@ -430,44 +351,27 @@ async function processSisBuffer(buf) {
   catch (e) { console.error('SIS upload parse error:', e); return res.status(400).json({ error: 'Could not read this PDF. Please upload the original SIS Booklet PDF with selectable text.' }); }
   const parsed = parseSisText(text);
   if (!parsed.length) return res.status(400).json({ error: 'No students were found in this booklet. Please upload the original SIS Booklet PDF with selectable text.' });
-  let jpegs = []; try { jpegs = extractPdfJpegs(buf); } catch (e) { console.error('SIS picture extract failed:', e.message); }
-  // Booklet cards carry Old + New picture: take the New (2nd) of each pair.
-  let pictures = [];
-  if (jpegs.length >= parsed.length * 2) pictures = parsed.map((_, i) => jpegs[i * 2 + 1]);
-  else if (jpegs.length >= parsed.length) pictures = jpegs.slice(0, parsed.length);
+  // Pictures are not extracted: booklet upload adds student data only.
   const data = loadData();
-  let added = 0, updated = 0, skipped = 0, pictureCount = 0;
+  let added = 0, updated = 0, skipped = 0;
   const report = [];
   parsed.forEach((st, i) => {
     const existing = st.registrationNo
       ? data.students.find((s) => String(s.registrationNo || '').trim() === st.registrationNo)
       : null;
-    let photoName = '';
-    if (pictures[i]) {
-      photoName = 'student-' + crypto.randomUUID() + '.jpg';
-      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-      fs.writeFileSync(path.join(UPLOAD_DIR, photoName), pictures[i]);
-      pictureCount++;
-    }
     if (existing) {
       const keepWa = existing.whatsappNumber || '';
       Object.assign(existing, st, { whatsappNumber: keepWa });
-      if (photoName) {
-        if (existing.photo) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(existing.photo))); } catch (e) {} }
-        existing.photo = photoName;
-      }
       updated++; report.push('Updated (duplicate Reg No, no duplicate created): ' + st.name + ' — Class ' + st.class + ' — Reg ' + st.registrationNo);
     } else if (!st.registrationNo && data.students.some((s) => s.name.toLowerCase() === st.name.toLowerCase() && s.class === st.class)) {
       skipped++; report.push('Skipped (same name and class already exist, no Reg No): ' + st.name + ' — Class ' + st.class);
-      if (photoName) { try { fs.unlinkSync(path.join(UPLOAD_DIR, photoName)); } catch (e) {} pictureCount--; }
     } else {
-      data.students.push({ id: crypto.randomUUID(), whatsappNumber: '', photo: photoName, ...st });
+      data.students.push({ id: crypto.randomUUID(), whatsappNumber: '', ...st });
       added++; report.push('Added: ' + st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-'));
     }
   });
-  if (!pictures.length) report.push('Pictures could not be extracted from the booklet. Students were added without pictures.');
   saveData(data);
-  res.json({ ok: true, total: parsed.length, added, updated, skipped, pictures: pictureCount, report });
+  res.json({ ok: true, total: parsed.length, added, updated, skipped, report });
   return res;
 }
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
@@ -547,7 +451,7 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, picture, category } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category } = req.body || {};
   const cat = category !== undefined ? (normalizeCategory(category) || 'Non PEF') : inferredCategory(data.students[idx]);
   if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   data.students[idx] = {
@@ -567,17 +471,9 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(subjectGroup !== undefined || cat === 'Non PEF' ? { subjectGroup: cat === 'PEF' ? String(subjectGroup || '').trim() : '' } : {}),
     ...(nadraStatus !== undefined || cat === 'Non PEF' ? { nadraStatus: cat === 'PEF' ? String(nadraStatus || '').trim() : '' } : {}),
     ...(lastStatus !== undefined || cat === 'Non PEF' ? { lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '' } : {}),
-    ...(picture ? { photo: saveStudentPhoto(picture, data.students[idx].photo) || data.students[idx].photo || '' } : {}),
   };
   saveData(data);
   res.json(publicStudent(data.students[idx], 'principal'));
-});
-
-app.get('/api/students/:id/photo', requirePrincipal, (req, res) => {
-  const data = loadData();
-  const st = data.students.find((x) => x.id === req.params.id);
-  if (!st || !st.photo) return res.status(404).end();
-  res.sendFile(path.join(UPLOAD_DIR, path.basename(st.photo)), (err) => { if (err && !res.headersSent) res.status(404).end(); });
 });
 
 app.delete('/api/students/:id', requirePrincipal, (req, res) => {
