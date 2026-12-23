@@ -94,6 +94,19 @@ function saveData(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
 }
 
+// SIS Booklet is uploaded only once (Principal's instruction 2026-12-23):
+// after students are successfully added from the booklet, the Upload SIS
+// Booklet option is hidden for good. The flag lives in data.json on the
+// persistent DATA_DIR volume, so it survives refresh, re-login and
+// redeploys. A failed/cancelled upload never sets it, so the option stays.
+// Afterwards students are added manually as PEF or Non PEF via Add Student.
+function sisBookletUploaded(data) {
+  return Boolean(data && data.sisBookletUploaded && data.sisBookletUploaded.done);
+}
+function sisAlreadyUploaded(res) {
+  return res.status(409).json({ error: 'SIS Booklet has already been uploaded successfully. Please add new students with Add Student as PEF or Non PEF.', sisBookletUploaded: true });
+}
+
 // Convert a Pakistani mobile number to wa.me international format.
 // 0305xxxxxxx -> 92305xxxxxxx ; 92305... stays ; +92305... -> 92305...
 function toWaNumber(raw) {
@@ -370,11 +383,20 @@ async function processSisBuffer(buf) {
       added++; report.push('Added: ' + st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-'));
     }
   });
+  // Reaching here means the booklet was read and processed successfully
+  // (added / updated / skipped report ready), so this was the one-time
+  // upload. Failures return earlier and never set the flag.
+  data.sisBookletUploaded = { done: true, at: new Date().toISOString(), total: parsed.length, added, updated, skipped };
   saveData(data);
-  res.json({ ok: true, total: parsed.length, added, updated, skipped, report });
+  res.json({ ok: true, total: parsed.length, added, updated, skipped, report, sisBookletUploaded: sisBookletUploaded(data) });
   return res;
 }
+app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
+  const data = loadData();
+  res.json({ uploaded: sisBookletUploaded(data), info: data.sisBookletUploaded || null });
+});
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
+  if (sisBookletUploaded(loadData())) return sisAlreadyUploaded(res);
   let buf = null;
   if (Buffer.isBuffer(req.body) && req.body.length) buf = req.body;
   else { const raw = String((req.body || {}).pdf || ''); const m = /^data:[^;]*;base64,([A-Za-z0-9+/=\s]+)$/.exec(raw); if (m) buf = Buffer.from(m[1].replace(/\s/g, ''), 'base64'); }
@@ -397,6 +419,7 @@ function sisCleanupOld() {
   } catch (e) {}
 }
 app.post('/api/students/upload-sis/chunk', requirePrincipal, (req, res) => {
+  if (sisBookletUploaded(loadData())) return sisAlreadyUploaded(res);
   try {
     const id = String(req.query.uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
     const index = Number(req.query.index);
@@ -410,6 +433,7 @@ app.post('/api/students/upload-sis/chunk', requirePrincipal, (req, res) => {
   } catch (e) { console.error('SIS chunk error:', e); res.status(500).json({ error: 'Server could not save upload part. Please try again.' }); }
 });
 app.post('/api/students/upload-sis/complete', requirePrincipal, async (req, res) => {
+  if (sisBookletUploaded(loadData())) return sisAlreadyUploaded(res);
   try {
     const id = String((req.body || {}).uploadId || '').replace(/[^A-Za-z0-9-]/g, '');
     const totalParts = Number((req.body || {}).totalParts || 0);

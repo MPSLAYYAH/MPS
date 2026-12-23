@@ -228,7 +228,7 @@
 <section id="students" class="active">
   <h2>Students</h2>
   <div class="studentActions">
-    <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
+    <button class="btn gold" id="uploadSisBtn" type="button" style="display:none">Upload SIS Booklet</button>
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
@@ -525,6 +525,19 @@ $('fCategory').addEventListener('change', updatePefFields);
 function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; if(show) updatePefFields(); }
 $('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; } showStudentForm(show); });
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
+// SIS Booklet uploads only once: after a successful upload the server flag
+// hides this option for good (refresh / re-login par bhi nahi aata).
+// Add Student (PEF / Non PEF) hamesha rehta hai.
+let sisBookletDone=false;
+function sisApplyBookletVisibility(){ $('uploadSisBtn').style.display=sisBookletDone?'none':''; }
+async function sisCheckBookletStatus(){
+  if(appRole==='staff'){ sisBookletDone=true; sisApplyBookletVisibility(); return; }
+  for(let i=0;i<3;i++){
+    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); break; }
+    catch(e){ if(i<2) await new Promise(res=>setTimeout(res,1500)); }
+  }
+  sisApplyBookletVisibility();
+}
 function sisShowView(view){
   $('sisConfirmView').style.display=view==='confirm'?'block':'none';
   $('sisLoadingView').style.display=view==='loading'?'block':'none';
@@ -627,6 +640,7 @@ $('sisOkBtn').addEventListener('click',()=>{
       [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
       $('sisReport').style.display=(r.report&&r.report.length)?'block':'none';
       $('sisMsg').textContent='Uploaded Successful: '+r.added+' added, '+r.updated+' updated, '+r.skipped+' skipped.';
+      if(r.sisBookletUploaded){ sisBookletDone=true; sisApplyBookletVisibility(); }
       sisShowView('done');
       loadStudents();
     }catch(e){
@@ -645,6 +659,7 @@ let selectedClass = '';
 let selectedStatus = null; // {type:'lastStatus', value, label}
 let allStudents = [];
 async function loadStudents(){
+  sisCheckBookletStatus();
   allStudents = await api('/api/students');
   renderClassCounts();
   renderStudents();
