@@ -325,30 +325,22 @@
   <div class="studentActions">
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
-  <h3 style="margin:20px 0 8px;color:#0f766e">1️⃣ Pehle Students Category Select Karein</h3>
-  <div class="quickSearch">
-    <button type="button" data-quick="all">👥 All Students</button>
-    <button type="button" data-quick="PEF">🟢 PEF</button>
-    <button type="button" data-quick="Non PEF">🟠 Non PEF</button>
-    <button type="button" data-quick="Male">👦 Male</button>
-    <button type="button" data-quick="Female">👧 Female</button>
-  </div>
+  <div id="studentSearchWrap">
   <div class="searchFilters">
     <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
     <div><label>Class</label><select id="searchClass"></select></div>
     <div><label>Male / Female</label><select id="searchGender"><option value="">All Male / Female</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
   </div>
-  <h3 style="margin:20px 0 8px;color:#0f766e">2️⃣ Phir Search Karein</h3>
   <label>Student Name / Father Name / Reg No</label>
   <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
   <div class="studentActions">
     <button class="btn" id="searchStudentsBtn" type="button">🔍 Search</button>
   </div>
   <div id="studentSearchResults"></div>
-  <h3 id="searchStep3" style="margin:20px 0 8px;color:#0f766e;display:none">3️⃣ Reset ya Print Karein</h3>
   <div class="searchActions" id="searchActions">
     <button class="btn red" id="resetSearch" type="button">↺ Reset Search</button>
     <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
+  </div>
   </div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
@@ -614,7 +606,7 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
-function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
+function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; if($('studentSearchWrap')) $('studentSearchWrap').style.display=show?'none':'block'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
 $('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; } showStudentForm(show); });
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
 // SIS Booklet uploads only once: after a successful upload the server flag
@@ -933,10 +925,9 @@ function searchTitle(){
   return (parts.length?parts.join(' — '):'All')+' Students ('+searchResults.length+')';
 }
 function clearSearchResults(hint){
-  const box=$('studentSearchResults'); if(box) box.innerHTML=hint?'<p class="payNote">Category select karein, phir Search button dabayen.</p>':'';
+  const box=$('studentSearchResults'); if(box) box.innerHTML=hint?'<p class="payNote">Search button dabayen, students show hon ge.</p>':'';
   searchResults=[]; students=[];
   if($('searchActions')) $('searchActions').style.display='none';
-  if($('searchStep3')) $('searchStep3').style.display='none';
   if($('printSearchList')) $('printSearchList').style.display='none';
 }
 function renderStudentSearch(){
@@ -946,7 +937,6 @@ function renderStudentSearch(){
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   box.innerHTML=''; searchResults=[];
   $('searchActions').style.display='none';
-  $('searchStep3').style.display='none';
   $('printSearchList').style.display='none';
   searchResults=allStudents.filter(s=>
     (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
@@ -955,8 +945,8 @@ function renderStudentSearch(){
     (!category || (s.category||'Non PEF')===category));
   students=searchResults;
   if(searchResults.length){
-    const head=document.createElement('p'); head.className='msg';
-    head.textContent=searchTitle();
+    const head=document.createElement('p'); head.className='msg'; head.style.fontSize='20px';
+    head.textContent='👥 Total Students: '+searchResults.length+' — '+searchTitle();
     box.appendChild(head);
   } else {
     const nr=document.createElement('div'); nr.className='noRecord';
@@ -965,7 +955,6 @@ function renderStudentSearch(){
   }
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
   $('searchActions').style.display='flex';
-  $('searchStep3').style.display='block';
   if(searchResults.length) $('printSearchList').style.display='block';
 }
 function renderStudents(){ renderStudentSearch(); }
@@ -974,13 +963,6 @@ $('studentSearch').addEventListener('input', searchFiltersChanged);
 $('studentSearch').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('searchStudentsBtn').click(); } });
 ['searchClass','searchGender','searchCategory'].forEach(id=>$(id).addEventListener('change', searchFiltersChanged));
 $('searchStudentsBtn').addEventListener('click', ()=>{ searchPerformed=true; renderStudentSearch(); });
-document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click', ()=>{
-  const v=b.dataset.quick;
-  if(v==='all'){ searchAll=true; $('studentSearch').value=''; $('searchClass').value=''; $('searchGender').value=''; $('searchCategory').value=''; }
-  else if(v==='PEF'||v==='Non PEF'){ searchAll=false; $('searchCategory').value=v; }
-  else { searchAll=false; $('searchGender').value=v; }
-  searchFiltersChanged();
-}));
 $('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,searchTitle()));
 $('resetSearch').addEventListener('click', ()=>{
   searchAll=false; searchPerformed=false;
