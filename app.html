@@ -113,6 +113,10 @@
   .donutLegend button:active{transform:translateY(2px);box-shadow:0 2px 0 #d1d5db}
   .donutLegend button.active{border-color:#166534;background:linear-gradient(180deg,#dcfce7,#bbf7d0);box-shadow:0 4px 0 #166534,0 7px 12px #0002}
   .donutDot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px #0004,inset 3px 3px 5px #fff8,0 2px 4px #0003}
+  .genderTotals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+  .genderTotal{display:flex;align-items:center;gap:8px;border-radius:999px;padding:10px 20px;font-size:16px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0006}
+  .genderTotal.boys{background:linear-gradient(180deg,#60a5fa,#1d4ed8);box-shadow:0 5px 0 #1e3a8a,0 9px 14px #0003,inset 0 2px 3px #fff8}
+  .genderTotal.girls{background:linear-gradient(180deg,#f9a8d4,#db2777);box-shadow:0 5px 0 #9d174d,0 9px 14px #0003,inset 0 2px 3px #fff8}
   #lock{border-radius:22px;box-shadow:0 14px 36px #14532d33;border:2px solid #bbf7d0}
   .modalCard{border:2px solid #bbf7d0}
   .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
@@ -781,6 +785,8 @@ function renderClassGraph(){
       girls:inClass.filter(s=>s.gender==='Female').length};
   });
   const total=data.reduce((a,d)=>a+d.total,0);
+  const totalBoys=allStudents.filter(s=>s.gender!=='Female').length;
+  const totalGirls=allStudents.filter(s=>s.gender==='Female').length;
   const segments=data.map(d=>({
     label:'Class '+d.cls,value:d.total,color:d.color,
     active:selectedClass===d.cls,
@@ -788,6 +794,12 @@ function renderClassGraph(){
     onclick:()=>selectClass(d.cls)
   }));
   donutChart(box,segments,String(total),'TOTAL STUDENTS');
+  const totals=document.createElement('div'); totals.className='genderTotals';
+  totals.innerHTML='<span class="genderTotal boys">👦 Total Boys: '+totalBoys+'</span>'
+    +'<span class="genderTotal girls">👧 Total Girls: '+totalGirls+'</span>';
+  const wrap=box.querySelector('.donutWrap');
+  const legend=wrap?wrap.querySelector('.donutLegend'):null;
+  if(wrap&&legend) wrap.insertBefore(totals,legend); else box.appendChild(totals);
 }
 function renderStudents(){
   const cls=selectedClass;
