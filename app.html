@@ -960,14 +960,14 @@ function printStudentList(list,title){
   list=list||students;
   title=title||'Students List ('+list.length+')';
   const date=printDateTime();
-  const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml((s.category||'Non PEF')+' Student')+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
+  const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml((s.category||'Non PEF')+' Student')+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #444;padding:5px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
     +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date & Time: '+date+'</span></div>'
-    +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Category</th><th>Reg No</th><th>B-Form</th><th>Father CNIC</th><th>DOB</th><th>WhatsApp</th></tr></thead><tbody>'
-    +(rows||'<tr><td colspan="10">No students found.</td></tr>')
+    +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Category</th><th>Reg No</th><th>WhatsApp</th></tr></thead><tbody>'
+    +(rows||'<tr><td colspan="7">No students found.</td></tr>')
     +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
