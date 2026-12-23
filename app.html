@@ -142,13 +142,13 @@
   .donutLegend button:active{transform:translateY(2px);box-shadow:0 2px 0 #d1d5db}
   .donutLegend button.active{border-color:#166534;background:linear-gradient(180deg,#dcfce7,#bbf7d0);box-shadow:0 4px 0 #166534,0 7px 12px #0002}
   .donutDot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px #0004,inset 3px 3px 5px #fff8,0 2px 4px #0003}
-  /* Today's Attendance graph: small size */
-  #todayGraph{padding:10px!important}
-  #todayGraph .donutWrap{gap:6px;padding:6px 6px 2px}
-  #todayGraph .donutSvg{width:min(170px,55vw)}
-  #todayGraph .donutLegend{gap:6px}
-  #todayGraph .donutLegend button{padding:5px 10px;font-size:12px}
-  #todayGraph .donutDot{width:12px;height:12px}
+  /* Today's Attendance graph: small size (Attendance + Absent pages) */
+  #todayGraph,#absentGraph{padding:10px!important}
+  #todayGraph .donutWrap,#absentGraph .donutWrap{gap:6px;padding:6px 6px 2px}
+  #todayGraph .donutSvg,#absentGraph .donutSvg{width:min(170px,55vw)}
+  #todayGraph .donutLegend,#absentGraph .donutLegend{gap:6px}
+  #todayGraph .donutLegend button,#absentGraph .donutLegend button{padding:5px 10px;font-size:12px}
+  #todayGraph .donutDot,#absentGraph .donutDot{width:12px;height:12px}
   /* Home graphs: small size */
   #classGraph .donutWrap{gap:6px;padding:6px 6px 2px}
   #classGraph .donutSvg{width:min(190px,58vw)}
@@ -275,11 +275,11 @@
 <nav>
   <button data-tab="home" class="active">🏠 Home</button>
   <button data-tab="students">🎓 Students</button>
-  <button data-tab="booklet">📖 Booklet</button>
   <button data-tab="attendance">📅 Attendance</button>
   <button data-tab="absent">📲 Absent</button>
   <button data-tab="notice">📢 Notice</button>
   <button data-tab="staff">👩‍🏫 Staff</button>
+  <button data-tab="booklet">📖 Booklet</button>
   <button data-tab="payment">💰 Payment</button>
   <button id="logoutBtn" style="display:none">🚪 Logout</button>
 </nav>
@@ -448,6 +448,11 @@
     <div><label>Class (optional)</label><select id="absClass"><option value="">All Classes</option></select></div>
   </div>
   <button class="btn" id="loadAbs">Show Absent List</button>
+  <div id="absentGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:12px 0 10px;text-align:center">
+    <div style="font-weight:bold;font-size:15px">📊 Today's Attendance</div>
+    <div id="absentDonut"></div>
+    <div id="absentCounts" style="font-size:13px">Present: — | Absent: — | Total Students: —</div>
+  </div>
   <div id="absList" style="margin-top:12px"></div>
 </section>
 <section id="notice">
@@ -629,7 +634,7 @@ async function checkAuth(){
     if(!st.pinSet){ document.getElementById('pinNotSet').style.display='block'; showLock(''); return; }
   }catch(e){ /* if status check fails, lock screen still shows */ }
   if(!appToken){ showLock(''); return; }
-  try{ if(appRole==='staff'){ await api('/api/classes'); } else { await loadStudents(); } showApp(); loadTodayGraph(); }catch(e){ showLock(''); }
+  try{ if(appRole==='staff'){ await api('/api/classes'); } else { await loadStudents(); } showApp(); loadTodayGraph(); loadAbsentGraph(); }catch(e){ showLock(''); }
 }
 document.getElementById('rolePrincipal').addEventListener('click', ()=>setLoginRole('principal'));
 document.getElementById('roleStaff').addEventListener('click', ()=>setLoginRole('staff'));
@@ -643,7 +648,7 @@ document.getElementById('unlockBtn').addEventListener('click', async()=>{
     appToken = d.token; appRole = d.role || 'principal';
     localStorage.setItem('mps_token', appToken); localStorage.setItem('mps_role', appRole);
     document.getElementById('pinInput').value=''; document.getElementById('lockMsg').textContent='';
-    showApp(); if(appRole!=='staff') loadStudents(); loadTodayGraph();
+    showApp(); if(appRole!=='staff') loadStudents(); loadTodayGraph(); loadAbsentGraph();
   }catch(e){ document.getElementById('lockMsg').textContent=e.message; }
 });
 document.getElementById('pinInput').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('unlockBtn').click(); });
@@ -1120,6 +1125,28 @@ async function loadTodayGraph(){
   }catch(e){}
 }
 $('attDate').addEventListener('change', loadTodayGraph);
+// Absent page par bhi wahi Today's Attendance circle chart, absent list
+// ke upar. Date/Class Absent page ke apne controls se liye jate hain.
+async function loadAbsentGraph(){
+  try{
+    const date=$('absDate').value || new Date().toISOString().slice(0,10);
+    const cls=$('absClass').value;
+    const r=await api('/api/attendance?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
+    const total=r.records.length;
+    const present=r.records.filter(x=>x.status==='Present').length;
+    const absent=r.records.filter(x=>x.status==='Absent').length;
+    const pct=total?Math.round(present/total*100):0;
+    const box=$('absentDonut'); box.innerHTML='';
+    donutChart(box,[
+      {label:'Present',value:present,color:'#16a34a',legend:'Present: '+present},
+      {label:'Absent',value:absent,color:'#dc2626',legend:'Absent: '+absent}
+    ],pct+'%','PRESENT');
+    $('absentCounts').textContent='Present: '+present+' | Absent: '+absent+' | Total Students: '+total;
+  }catch(e){}
+}
+$('absDate').addEventListener('change', loadAbsentGraph);
+$('absClass').addEventListener('change', loadAbsentGraph);
+document.querySelector('nav button[data-tab="absent"]').addEventListener('click', loadAbsentGraph);
 $('loadAtt').addEventListener('click', async()=>{
   const date=$('attDate').value, cls=$('attClass').value;
   const all = await api('/api/students?class='+encodeURIComponent(cls));
@@ -1141,7 +1168,7 @@ $('loadAtt').addEventListener('click', async()=>{
 });
 $('saveAtt').addEventListener('click', async()=>{
   await api('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('attDate').value, class:$('attClass').value, records:attState})});
-  $('attMsg').textContent='Attendance saved for '+$('attDate').value+'.'; loadTodayGraph();
+  $('attMsg').textContent='Attendance saved for '+$('attDate').value+'.'; loadTodayGraph(); loadAbsentGraph();
 });
 $('loadReport').addEventListener('click', async()=>{
   const r = await api('/api/attendance-report?period='+$('repPeriod').value+'&class='+encodeURIComponent($('repClass').value));
@@ -1155,6 +1182,7 @@ $('loadReport').addEventListener('click', async()=>{
   });
 });
 $('loadAbs').addEventListener('click', async()=>{
+  loadAbsentGraph();
   const date=$('absDate').value, cls=$('absClass').value;
   const list = await api('/api/absent?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
   const box=$('absList'); box.innerHTML = list.length ? '' : '<p>No absent students for this date.</p>';
