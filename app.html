@@ -89,6 +89,8 @@
   #toggleAddStudent::before{content:"➕🎓 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
   .staffActions{display:flex;flex-direction:column;align-items:center;gap:14px;margin:18px auto 6px}
   .staffActions .btn{width:min(440px,100%);margin-top:0;padding:16px 20px;font-size:18px;border-radius:18px}
+  .staffActions .btn.active{outline:4px solid #14532d55;filter:brightness(1.08);transform:translateY(2px);box-shadow:0 3px 0 #92400e,0 7px 14px #0003}
+  #showStaffList::before{content:"📋👩‍🏫 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
   #toggleAddStaff::before{content:"➕👩‍🏫 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
   #students>h2::before{content:"🎓 ";filter:drop-shadow(0 3px 2px #0005)}
   #attendance>h2::before{content:"📅 ";filter:drop-shadow(0 3px 2px #0005)}
@@ -361,8 +363,10 @@
   </div>
 </section>
 <section id="staff">
-  <h2>Staff List</h2>
-  <div class="staffActions"><button class="btn gold" id="toggleAddStaff" type="button">Add Staff</button></div>
+  <div class="staffActions">
+    <button class="btn gold active" id="showStaffList" type="button">Staff List</button>
+    <button class="btn gold" id="toggleAddStaff" type="button">Add Staff</button>
+  </div>
   <div id="staffFormWrap" style="display:none">
   <h2 id="staffFormTitle" style="margin-top:22px">Add Staff</h2>
   <input type="hidden" id="staffId">
@@ -878,8 +882,10 @@ $('buildNotice').addEventListener('click', async()=>{
 });
 
 let staffMembers = [];
-function showStaffForm(show){ $('staffFormWrap').style.display=show?'block':'none'; $('toggleAddStaff').textContent=show?'Hide Add Staff Form':'Add Staff'; }
-$('toggleAddStaff').addEventListener('click',()=>{ const show=$('staffFormWrap').style.display==='none'; if(show && !$('staffId').value){ $('staffFormTitle').textContent='Add Staff'; } showStaffForm(show); });
+function showStaffView(view){ const form=view==='form'; $('staffFormWrap').style.display=form?'block':'none'; $('staffList').style.display=form?'none':'block'; $('showStaffList').classList.toggle('active',!form); $('toggleAddStaff').classList.toggle('active',form); }
+function showStaffForm(show){ showStaffView(show?'form':'list'); }
+$('showStaffList').addEventListener('click',()=>{ showStaffView('list'); loadStaff(); });
+$('toggleAddStaff').addEventListener('click',()=>{ if(!$('staffId').value){ $('staffFormTitle').textContent='Add Staff'; } showStaffView('form'); });
 async function loadStaff(){
   staffMembers = await api('/api/staff');
   const box = $('staffList'); box.innerHTML = staffMembers.length ? '' : '<p>No staff added yet.</p>';
@@ -912,7 +918,7 @@ $('saveStaff').addEventListener('click', async()=>{
     $('staffMsg').textContent='Saved — staff update ho gaya.'; $('cancelStaffEdit').click(); loadStaff();
   }catch(e){ $('staffMsg').textContent=e.message; }
 });
-document.querySelector('nav button[data-tab="staff"]').addEventListener('click', loadStaff);
+document.querySelector('nav button[data-tab="staff"]').addEventListener('click', ()=>{ showStaffView('list'); loadStaff(); });
 document.getElementById('forgotPin').addEventListener('click', e=>{
   e.preventDefault();
   const b=document.getElementById('forgotBox');
