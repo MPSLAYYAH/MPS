@@ -89,7 +89,7 @@ function toWaNumber(raw) {
   return n;
 }
 
-app.use(express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '35mb' }));
 // v5 unified: website + MPS App on ONE server / one domain.
 // Only these named files are served - server.js, data.json and package
 // files are never web-accessible.
@@ -238,6 +238,182 @@ app.post('/api/students', requirePrincipal, (req, res) => {
   data.students.push(student);
   saveData(data);
   res.status(201).json(publicStudent(student, 'principal'));
+});
+
+// ---- Upload SIS Booklet (Principal only) ----
+function sisClass(raw) {
+  const v = String(raw || '').trim().toUpperCase().replace(/^CLASS\s*/, '').replace(/(ST|ND|RD|TH)$/, '');
+  if (v === 'NURSERY') return 'Nursery';
+  if (v === 'PREP' || v === 'KG' || v === 'K.G') return 'Prep';
+  const words = { ONE:'1', TWO:'2', THREE:'3', FOUR:'4', FIVE:'5', SIX:'6', SEVEN:'7', EIGHT:'8', NINE:'9', TEN:'10' };
+  if (words[v]) return words[v];
+  return CLASSES.includes(v) ? v : '';
+}
+function sisDate(raw) {
+  const v = String(raw || '').trim();
+  const months = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
+  let m = v.match(/(\d{1,2})[-\/ ]([A-Za-z]{3,9})[-\/ ](\d{4})/);
+  if (m && months[m[2].slice(0,3).toLowerCase()]) return m[3] + '-' + months[m[2].slice(0,3).toLowerCase()] + '-' + m[1].padStart(2,'0');
+  m = v.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return v.slice(0,10);
+  m = v.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if (m) return m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+  return '';
+}
+function sisCnic(v) { const m = String(v || '').match(/\d{5}-\d{7}-\d/); return m ? m[0] : ''; }
+function sisField(block, labels) {
+  for (const label of labels) {
+    const re = new RegExp(label + '\\s*:\\s*([^\\n]+)', 'i');
+    const m = block.match(re);
+    if (m) return m[1].trim().replace(/\s+/g, ' ');
+  }
+  return '';
+}
+function parseSisText(text) {
+  const clean = String(text || '').replace(/\r/g, '');
+  const students = [];
+  // Split on each "Class:" so every booklet card becomes one block; the
+  // student name is the "N : Name" header just before it.
+  const parts = clean.split(/(?=Class\s*:)/i);
+  let pendingName = '';
+  for (const part of parts) {
+    const nameMatch = part.match(/(?:^|\n)\s*\d+\s*:\s*([A-Za-z][A-Za-z .'-]{1,60})\s*(?:\n|$)/);
+    if (!/^Class\s*:/i.test(part.trim())) { if (nameMatch) pendingName = nameMatch[1].trim(); continue; }
+    const block = part;
+    let name = pendingName;
+    if (!name) { const nm = block.match(/Name\s*:\s*([^\n]+)/i); if (nm) name = nm[1].trim(); }
+    pendingName = '';
+    const fatherMatch = block.match(/\b([SD])\/O\s*:\s*([^\n]+)/i);
+    const cls = sisClass(sisField(block, ['Class']));
+    const reg = sisField(block, ['Registration No', 'Registration Number', 'Reg No', 'Reg\\. No']);
+    if (!name || !cls) continue;
+    students.push({
+      name,
+      fatherName: fatherMatch ? fatherMatch[2].trim() : sisField(block, ['Father Name', 'Father']),
+      gender: fatherMatch ? (fatherMatch[1].toUpperCase() === 'D' ? 'Female' : 'Male') : 'Male',
+      class: cls,
+      registrationNo: reg.replace(/[^0-9A-Za-z-]/g, ''),
+      dateOfBirth: sisDate(sisField(block, ['Date Of Birth', 'Date of Birth', 'DOB'])),
+      admissionDate: sisDate(sisField(block, ['AdmnDate', 'Admission Date', 'Admn Date'])),
+      bFormNo: sisCnic(sisField(block, ['B Form', 'B-Form', 'BForm'])),
+      subjectGroup: sisField(block, ['Subject Group']),
+      fatherCnic: sisCnic(sisField(block, ['Father CNIC'])),
+      motherCnic: sisCnic(sisField(block, ['Mother CNIC'])),
+      nadraStatus: sisField(block, ['Nadra verification Status', 'NADRA Verification Status', 'Nadra Status']),
+      lastStatus: sisField(block, ['Last Status']),
+    });
+    // Name header of the NEXT card sits at the end of this block.
+    const tail = block.match(/(?:^|\n)\s*\d+\s*:\s*([A-Za-z][A-Za-z .'-]{1,60})\s*(?:\n|$)/g);
+    if (tail && tail.length) {
+      const last = tail[tail.length - 1].match(/\d+\s*:\s*([A-Za-z][A-Za-z .'-]{1,60})/);
+      // Only treat as next name if it appears after this card's fields.
+      if (last && block.lastIndexOf(last[0]) > block.search(/Last Status|Remarks/i)) pendingName = last[1].trim();
+    }
+  }
+  return students;
+}
+function ascii85Decode(buf) {
+  const str = buf.toString('latin1').replace(/<~/g, '').replace(/~>[\s\S]*$/, '').replace(/\s+/g, '');
+  const out = []; let group = [];
+  for (const ch of str) {
+    if (ch === 'z' && group.length === 0) { out.push(0,0,0,0); continue; }
+    const code = ch.charCodeAt(0) - 33;
+    if (code < 0 || code > 84) continue;
+    group.push(code);
+    if (group.length === 5) {
+      let val = 0; for (const g of group) val = val * 85 + g;
+      out.push((val >>> 24) & 255, (val >>> 16) & 255, (val >>> 8) & 255, val & 255);
+      group = [];
+    }
+  }
+  if (group.length > 1) {
+    while (group.length < 5) group.push(84);
+    let val = 0; for (const g of group) val = val * 85 + g;
+    const bytes = [(val >>> 24) & 255, (val >>> 16) & 255, (val >>> 8) & 255, val & 255];
+    out.push(...bytes.slice(0, group.length - 1));
+  }
+  return Buffer.from(out);
+}
+function extractPdfJpegs(buf) {
+  const imgs = [];
+  const latin = buf.toString('latin1');
+  const streamRe = /<<([\s\S]{0,600}?)>>\s*stream\r?\n/g;
+  let m;
+  while ((m = streamRe.exec(latin)) !== null) {
+    if (!/DCTDecode/.test(m[1]) || !/\/Subtype\s*\/Image/.test(m[1])) continue;
+    const start = streamRe.lastIndex;
+    const end = latin.indexOf('endstream', start);
+    if (end === -1) continue;
+    let data = buf.slice(start, end);
+    if (/ASCII85Decode/.test(m[1])) data = ascii85Decode(data);
+    const soi = data.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+    const eoi = data.lastIndexOf(Buffer.from([0xff, 0xd9]));
+    if (soi !== -1 && eoi > soi) {
+      const img = data.slice(soi, eoi + 2);
+      if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
+    }
+  }
+  if (!imgs.length) {
+    let i = 0;
+    while (i < buf.length - 3) {
+      const soi = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]), i);
+      if (soi === -1) break;
+      const eoi = buf.indexOf(Buffer.from([0xff, 0xd9]), soi + 3);
+      if (eoi === -1) break;
+      const img = buf.slice(soi, eoi + 2);
+      if (img.length > 3000 && img.length < 5 * 1024 * 1024) imgs.push(img);
+      i = eoi + 2;
+    }
+  }
+  return imgs;
+}
+app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
+  const m = /^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body || {}).pdf || ''));
+  if (!m) return res.status(400).json({ error: 'Please upload a PDF SIS Booklet.' });
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length > 25 * 1024 * 1024) return res.status(400).json({ error: 'PDF is too large (max 25 MB).' });
+  let text = '';
+  try { text = (await require('pdf-parse')(buf)).text || ''; }
+  catch (e) { return res.status(400).json({ error: 'PDF read nahi ho saki. Text wali SIS booklet PDF upload karein.' }); }
+  const parsed = parseSisText(text);
+  if (!parsed.length) return res.status(400).json({ error: 'Booklet se students nahi mile. PDF text selectable hona chahiye.' });
+  const jpegs = extractPdfJpegs(buf);
+  // Booklet cards carry Old + New picture: take the New (2nd) of each pair.
+  let pictures = [];
+  if (jpegs.length >= parsed.length * 2) pictures = parsed.map((_, i) => jpegs[i * 2 + 1]);
+  else if (jpegs.length >= parsed.length) pictures = jpegs.slice(0, parsed.length);
+  const data = loadData();
+  let added = 0, updated = 0, skipped = 0, pictureCount = 0;
+  const report = [];
+  parsed.forEach((st, i) => {
+    const existing = st.registrationNo
+      ? data.students.find((s) => String(s.registrationNo || '').trim() === st.registrationNo)
+      : null;
+    let photoName = '';
+    if (pictures[i]) {
+      photoName = 'student-' + crypto.randomUUID() + '.jpg';
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+      fs.writeFileSync(path.join(UPLOAD_DIR, photoName), pictures[i]);
+      pictureCount++;
+    }
+    if (existing) {
+      const keepWa = existing.whatsappNumber || '';
+      Object.assign(existing, st, { whatsappNumber: keepWa });
+      if (photoName) {
+        if (existing.photo) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(existing.photo))); } catch (e) {} }
+        existing.photo = photoName;
+      }
+      updated++; report.push('Updated (duplicate Reg No, duplicate nahi banaya): ' + st.name + ' — Class ' + st.class + ' — Reg ' + st.registrationNo);
+    } else if (!st.registrationNo && data.students.some((s) => s.name.toLowerCase() === st.name.toLowerCase() && s.class === st.class)) {
+      skipped++; report.push('Skipped (same name+class pehle se hai, Reg No nahi tha): ' + st.name + ' — Class ' + st.class);
+      if (photoName) { try { fs.unlinkSync(path.join(UPLOAD_DIR, photoName)); } catch (e) {} pictureCount--; }
+    } else {
+      data.students.push({ id: crypto.randomUUID(), whatsappNumber: '', photo: photoName, ...st });
+      added++; report.push('Added: ' + st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-'));
+    }
+  });
+  if (!pictures.length) report.push('Pictures booklet se extract nahi huin, students bina picture add hue.');
+  saveData(data);
+  res.json({ ok: true, total: parsed.length, added, updated, skipped, pictures: pictureCount, report });
 });
 
 app.put('/api/students/:id', requirePrincipal, (req, res) => {

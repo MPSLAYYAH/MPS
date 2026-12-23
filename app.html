@@ -72,7 +72,14 @@
 </div>
 <main>
 <section id="students" class="active">
-  <h2 id="formTitle">Add Student</h2>
+  <h2>Students</h2>
+  <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
+  <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
+  <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
+  <div class="msg" id="sisMsg"></div>
+  <div id="sisReport" style="font-size:14px"></div>
+  <div id="studentFormWrap" style="display:none">
+  <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
   <input type="hidden" id="studentId">
   <label>Name</label><input id="fName" placeholder="Student name">
   <label>Father Name</label><input id="fFather" placeholder="Father name">
@@ -94,8 +101,9 @@
   <label>Last Status</label><input id="fLastStatus" placeholder="e.g. Not Available/Not Available">
   <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
-  <button class="btn gold" id="cancelEdit" style="display:none">Cancel Edit</button>
+  <button class="btn gold" id="cancelEdit">Cancel</button>
   <div class="msg" id="studentMsg"></div>
+  </div>
   <h2 style="margin-top:22px">Students List</h2>
   <div id="classCounts" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Name, father name or registration no likhein">
@@ -257,6 +265,25 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
+function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
+$('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value) $('formTitle').textContent='Add Student'; showStudentForm(show); });
+$('uploadSisBtn').addEventListener('click',()=>$('sisFile').click());
+$('sisFile').addEventListener('change',()=>{
+  const file=$('sisFile').files[0]; if(!file) return;
+  $('sisMsg').textContent='SIS Booklet upload ho rahi hai, students add ho rahe hain...'; $('sisReport').innerHTML='';
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    try{
+      const r=await api('/api/students/upload-sis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pdf:reader.result})});
+      $('sisMsg').textContent='SIS Booklet complete: '+r.added+' added, '+r.updated+' updated, '+r.skipped+' skipped, pictures '+r.pictures+'.';
+      $('sisReport').innerHTML='<ul>'+r.report.map(x=>'<li></li>').join('')+'</ul>';
+      [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
+      loadStudents();
+    }catch(e){ $('sisMsg').textContent=e.message; }
+    $('sisFile').value='';
+  };
+  reader.readAsDataURL(file);
+});
 let students = [];
 let selectedClass = '';
 let allStudents = [];
@@ -308,14 +335,14 @@ function renderStudents(){
     }
     const acts=document.createElement('div');
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? Student list se hat jayega.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
 $('studentSearch').addEventListener('input', renderStudents);
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; showStudentForm(false); });
 let pendingPicture='';
 $('fPicture').addEventListener('change', ()=>{
   const file=$('fPicture').files[0]; pendingPicture='';

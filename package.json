@@ -1,6 +1,7 @@
 {
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "pdf-parse": "^1.1.1"
   },
   "description": "Madina Public School - attendance and WhatsApp messaging app",
   "engines": {
