@@ -82,12 +82,17 @@
   </div>
   <label>Gender</label>
   <select id="fGender"><option>Male</option><option>Female</option></select>
-  <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <label>Student B-Form No</label><input id="fBForm" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
   <label>Father CNIC Number</label><input id="fFatherCnic" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
   <label>Student Date of Birth</label><input type="date" id="fDob">
   <label>Student Picture</label><input type="file" id="fPicture" accept="image/*">
   <img id="fPicturePreview" alt="Student picture" style="display:none;width:90px;height:90px;object-fit:cover;border-radius:10px;margin-top:8px">
+  <label>Admission Date</label><input type="date" id="fAdmissionDate">
+  <label>Mother CNIC Number</label><input id="fMotherCnic" placeholder="e.g. 33202-1234567-2" inputmode="numeric">
+  <label>Subject Group</label><input id="fSubjectGroup" placeholder="e.g. N/A, Science, Arts">
+  <label>Nadra Verification Status</label><input id="fNadraStatus" placeholder="e.g. Verified">
+  <label>Last Status</label><input id="fLastStatus" placeholder="e.g. Not Available/Not Available">
+  <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit" style="display:none">Cancel Edit</button>
   <div class="msg" id="studentMsg"></div>
@@ -294,7 +299,7 @@ function renderStudents(){
     d.innerHTML = '<div class="info"><b></b><small></small><small class="extra"></small></div>';
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
-    d.querySelector('.extra').textContent = 'B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-');
+    d.querySelector('.extra').textContent = 'B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | Subject Group: '+(s.subjectGroup||'-')+' | Nadra: '+(s.nadraStatus||'-')+' | Last Status: '+(s.lastStatus||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     if(s.hasPhoto){
       const img=document.createElement('img'); img.alt=s.name;
       img.style.cssText='width:56px;height:56px;object-fit:cover;border-radius:50%';
@@ -303,14 +308,14 @@ function renderStudents(){
     }
     const acts=document.createElement('div');
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('fPicture').value=''; pendingPicture=''; if(s.hasPhoto){ fetch('/api/students/'+s.id+'/photo',{headers:{'x-app-token':appToken}}).then(r=>r.ok?r.blob():null).then(b=>{ if(b){ $('fPicturePreview').src=URL.createObjectURL(b); $('fPicturePreview').style.display='block'; } }).catch(()=>{}); } else { $('fPicturePreview').style.display='none'; } $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? Student list se hat jayega.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
 $('studentSearch').addEventListener('input', renderStudents);
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; $('cancelEdit').style.display='none'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; });
 let pendingPicture='';
 $('fPicture').addEventListener('change', ()=>{
   const file=$('fPicture').files[0]; pendingPicture='';
@@ -327,7 +332,7 @@ $('fPicture').addEventListener('change', ()=>{
   img.src=URL.createObjectURL(file);
 });
 $('saveStudent').addEventListener('click', async()=>{
-  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value };
+  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, subjectGroup:$('fSubjectGroup').value, nadraStatus:$('fNadraStatus').value, lastStatus:$('fLastStatus').value };
   if(pendingPicture) body.picture=pendingPicture;
   try{
     const id=$('studentId').value;
