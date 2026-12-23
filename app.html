@@ -23,7 +23,8 @@
   .btn.gold{background:#ca8a04}.btn.red{background:#b91c1c}.btn.small{padding:6px 10px;font-size:13px;margin-top:0}
   .card{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
   .card .info{font-size:14px}.card .info small{color:#666;display:block}
-  .wa{background:#22c55e;color:#fff;text-decoration:none;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
+  .wa{background:#22c55e;color:#fff;text-decoration:none;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;display:inline-block}
+  .noWa{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;display:inline-block}
   .pa{display:flex;gap:6px}
   .pa button{border:1px solid #bbb;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
   .pa button.selP{background:#16a34a;color:#fff;border-color:#16a34a}
@@ -418,6 +419,23 @@ function toWa(raw){
   if(n.startsWith('0')) n='92'+n.slice(1);
   return n;
 }
+function absentMessage(s,date){
+  return 'Assalam-o-Alaikum, aap ka bacha '+s.name+' (Class '+s.class+') aaj '+(date||today())+' ko school se absent hai. Baraye meharbani wajah bata dein. Shukriya. — Madina Public School';
+}
+function absentWaAction(s,date,card){
+  const num=toWa(s.whatsappNumber);
+  if(num.length>=10){
+    const wa=document.createElement('a'); wa.className='wa'; wa.target='_blank'; wa.rel='noopener';
+    wa.href='https://wa.me/'+num+'?text='+encodeURIComponent(absentMessage(s,date));
+    wa.textContent='📲 Send Message';
+    wa.setAttribute('aria-label','Send WhatsApp message to '+s.name+' parent');
+    wa.onclick=()=>{ if(card) card.classList.add('sent'); wa.textContent='Sent ✓'; };
+    return wa;
+  }
+  const no=document.createElement('span'); no.className='noWa';
+  no.textContent='⚠️ WhatsApp number nahi hai';
+  return no;
+}
 let appToken = localStorage.getItem('mps_token') || '';
 let appRole = localStorage.getItem('mps_role') || '';
 let loginRole = 'principal';
@@ -736,7 +754,8 @@ function renderStudents(){
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+(s.category==='PEF'?' | Subject Group: '+(s.subjectGroup||'-')+' | Nadra: '+(s.nadraStatus||'-')+' | Last Status: '+(s.lastStatus||'-'):'')+' | WhatsApp: '+(s.whatsappNumber||'-');
-    const acts=document.createElement('div');
+    const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+    acts.appendChild(absentWaAction(s,today(),d));
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
     eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; updatePefFields(); $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fSubjectGroup').value=s.subjectGroup||''; $('fNadraStatus').value=s.nadraStatus||''; $('fLastStatus').value=s.lastStatus||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
@@ -812,18 +831,12 @@ $('loadAbs').addEventListener('click', async()=>{
   const list = await api('/api/absent?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
   const box=$('absList'); box.innerHTML = list.length ? '' : '<p>No absent students for this date.</p>';
   list.forEach(s=>{
-    const msg='Assalam-o-Alaikum, aap ka bacha '+s.name+' (Class '+s.class+') aaj '+date+' ko school se absent hai. Baraye meharbani wajah bata dein. Shukriya. — Madina Public School';
     const d=document.createElement('div'); d.className='card';
     const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
     info.querySelector('b').textContent=s.name+' — Class '+s.class;
-    info.querySelector('small').textContent='WhatsApp: '+(s.whatsappNumber||'No number');
+    info.querySelector('small').textContent='WhatsApp: '+(s.whatsappNumber||'WhatsApp number nahi hai');
     d.appendChild(info);
-    if(s.whatsappNumber){
-      const wa=document.createElement('a'); wa.className='wa'; wa.target='_blank'; wa.rel='noopener';
-      wa.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(msg); wa.textContent='📲 WhatsApp';
-      wa.onclick=()=>{ d.classList.add('sent'); wa.textContent='Sent ✓'; };
-      d.appendChild(wa);
-    }
+    d.appendChild(absentWaAction(s,date,d));
     box.appendChild(d);
   });
 });
