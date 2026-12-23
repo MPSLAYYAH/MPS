@@ -631,6 +631,72 @@ app.delete('/api/gallery/:id', requirePrincipal, (req, res) => {
 });
 
 
+
+// ---- PEF monthly payment records (Principal only) ----
+// Saved month wise in DATA_DIR/payments.json so records survive redeploys
+// on the persistent Railway volume. Saving the same month again updates
+// that month's record instead of creating a duplicate.
+const PAYMENTS_FILE = path.join(DATA_DIR, 'payments.json');
+const PAY_RATES = { Nursery: 880, Prep: 880, '1': 880, '2': 880, '3': 990, '4': 990, '5': 990, '6': 1210, '7': 1210, '8': 1210, '9': 1980, '10': 1980 };
+function loadPayments() {
+  try { const p = JSON.parse(fs.readFileSync(PAYMENTS_FILE, 'utf8')); return Array.isArray(p) ? p : []; }
+  catch (e) { return []; }
+}
+function savePayments(list) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = PAYMENTS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(list, null, 2));
+  fs.renameSync(tmp, PAYMENTS_FILE);
+}
+function cleanCount(v) { const n = Math.floor(Number(v) || 0); return Math.min(100000, Math.max(0, n)); }
+
+app.get('/api/payments', requirePrincipal, (req, res) => {
+  const list = loadPayments().sort((a, b) => String(b.month).localeCompare(String(a.month)));
+  res.json(list);
+});
+
+app.post('/api/payments', requirePrincipal, (req, res) => {
+  const month = String((req.body && req.body.month) || '').trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: 'Please select a valid month first.' });
+  const sentRows = Array.isArray(req.body && req.body.rows) ? req.body.rows : [];
+  const counts = {};
+  sentRows.forEach(r => { if (r && CLASSES.includes(String(r.class))) counts[String(r.class)] = cleanCount(r.students); });
+  // Recalculate on the server so the saved record always matches the
+  // school rates and the Nursery/Prep paid-students rule.
+  const oneToTen = CLASSES.slice(2).reduce((sum, c) => sum + (counts[c] || 0), 0);
+  const formulaPaid = Math.floor(oneToTen / 10);
+  const rows = CLASSES.map(c => {
+    const students = counts[c] || 0;
+    const paid = (c === 'Nursery' || c === 'Prep') ? Math.min(students, formulaPaid) : students;
+    const rate = PAY_RATES[c];
+    return { class: c, students, paid, rate, amount: paid * rate };
+  });
+  const now = new Date().toISOString();
+  const list = loadPayments();
+  const idx = list.findIndex(p => p.month === month);
+  const record = {
+    month,
+    rows,
+    totalStudents: rows.reduce((sum, r) => sum + r.students, 0),
+    totalPaid: rows.reduce((sum, r) => sum + r.paid, 0),
+    total: rows.reduce((sum, r) => sum + r.amount, 0),
+    savedAt: idx >= 0 && list[idx].savedAt ? list[idx].savedAt : now,
+    updatedAt: now
+  };
+  if (idx >= 0) list[idx] = record; else list.push(record);
+  savePayments(list);
+  res.json({ ok: true, updated: idx >= 0, record });
+});
+
+app.delete('/api/payments/:month', requirePrincipal, (req, res) => {
+  const month = String(req.params.month || '').trim();
+  const list = loadPayments();
+  const next = list.filter(p => p.month !== month);
+  if (next.length === list.length) return res.status(404).json({ error: 'Payment record not found.' });
+  savePayments(next);
+  res.json({ ok: true });
+});
+
 app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   const list = req.body && req.body.profiles;
   if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });

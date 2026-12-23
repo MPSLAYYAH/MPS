@@ -125,6 +125,16 @@
   .payTotal .payTotalSub{font-size:14px;color:#555;font-weight:700}
   .payActions{display:flex;flex-direction:column;align-items:center;gap:14px;margin:16px auto 6px}
   .payActions .btn{width:min(440px,100%);margin-top:0;padding:15px 20px;font-size:17px;border-radius:18px}
+  #payment h3{text-align:center;color:#166534;text-shadow:0 2px 0 #bbf7d0,0 4px 8px #0002;margin:28px 0 6px;font-size:22px}
+  .payRecordList{max-width:760px;margin:12px auto;display:flex;flex-direction:column;gap:12px}
+  .payRecord{background:linear-gradient(180deg,#fff,#f0fdf4);border:2px solid #bbf7d0;border-radius:18px;box-shadow:0 5px 0 #86efac,0 10px 20px #0001;overflow:hidden}
+  .payRecordHead{width:100%;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;background:none;border:0;padding:15px 16px;cursor:pointer;text-align:left;font-family:inherit}
+  .payRecordMonth{font-size:18px;font-weight:900;color:#14532d}
+  .payRecordTotal{font-size:18px;font-weight:900;color:#b45309}
+  .payRecordSub{width:100%;font-size:13px;color:#555;font-weight:700}
+  .payRecordDetail{border-top:1px solid #d1fae5;padding:6px 12px 14px}
+  .payRecordActions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+  .payRecordActions .btn{margin-top:0;padding:12px 20px;border-radius:14px}
   /* AI Notice Writer (Notice section only) */
   .aiNote{text-align:center;font-size:13px;color:#555;margin:8px auto;max-width:640px}
   .btn.purple{background:linear-gradient(180deg,#a78bfa,#7c3aed);box-shadow:0 5px 0 #4c1d95,0 9px 16px #0003}
@@ -381,10 +391,14 @@
     <div class="payTotalSub" id="payTotalSub"></div>
   </div>
   <div class="payActions">
+    <button class="btn" id="savePayment" type="button" style="display:none;font-size:19px">💾 Save Payment Record</button>
     <button class="btn gold" id="printPayment" type="button">🖨 Print Payment Sheet</button>
     <button class="btn" id="resetPayment" type="button">🔄 Use App Student Data Again</button>
   </div>
   <div class="msg" id="payMsg" style="text-align:center"></div>
+  <h3>📚 Saved Payment Records</h3>
+  <p class="payNote">Month wise saved records. Kisi month par click karein to poori detail, print aur delete option show hoga.</p>
+  <div class="payRecordList" id="payRecordList"></div>
 </section>
 </main>
 <script>
@@ -914,8 +928,8 @@ function payCalculate(counts){
     total: rows.reduce((s,r)=>s+r.amount,0)};
 }
 function fmtRs(n){ return 'Rs. '+Number(n||0).toLocaleString('en-PK'); }
-function payMonthLabel(){
-  const v=$('payMonth').value;
+function payMonthLabel(value){
+  const v=value || $('payMonth').value;
   if(!v) return '';
   const d=new Date(v+'-01T00:00:00');
   return isNaN(d) ? v : d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
@@ -943,7 +957,7 @@ function renderPayment(){
       if(!payCounts) payCounts=payAppCounts();
       payCounts[r.cls]=Math.max(0,Math.floor(Number(inp.value)||0));
       payGenerated=false;
-      $('payTotalBox').style.display='none';
+      $('payTotalBox').style.display='none'; if($('savePayment')) $('savePayment').style.display='none';
       document.querySelectorAll('#payRows .payPaid, #payRows .payAmount').forEach(td=>{ td.textContent='—'; });
       $('payMsg').textContent='Counts changed manually. Press Calculate Payment to generate the payment.';
     });
@@ -955,14 +969,15 @@ function renderPayment(){
     tbody.appendChild(tr);
   });
   $('payTotalBox').style.display = payGenerated ? '' : 'none';
+  if($('savePayment')) $('savePayment').style.display = payGenerated ? '' : 'none';
   $('payTotalValue').textContent = payGenerated ? fmtRs(calc.total) : '';
   $('payTotalSub').textContent = payGenerated ? ((payMonthLabel()?payMonthLabel()+' — ':'')+'Total Students: '+calc.totalStudents+' | Paid Students: '+calc.totalPaid) : '';
 }
 function printPaymentSheet(){
   if(!payGenerated){ $('payMsg').textContent='Press Calculate Payment first, then print the payment sheet.'; return; }
-  const counts = payCounts || payAppCounts();
-  const calc = payCalculate(counts);
-  const month = payMonthLabel();
+  printPaymentData(payCalculate(payCounts || payAppCounts()), payMonthLabel());
+}
+function printPaymentData(calc, month){
   const date=new Date().toLocaleDateString('en-GB');
   const rows=calc.rows.map(r=>'<tr><td>Class '+escHtml(r.cls)+'</td><td>'+r.actual+'</td><td>'+r.paid+'</td><td>'+r.rate.toLocaleString('en-PK')+'</td><td>'+r.amount.toLocaleString('en-PK')+'</td></tr>').join('');
   const w=window.open('','_blank');
@@ -980,11 +995,93 @@ function printPaymentSheet(){
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
 }
+// ---- Saved payment records (month wise, server par save) ----
+let payRecords = [];
+let paySelectedMonth = '';
+async function loadPaymentRecords(){
+  if(appRole==='staff' || !$('payRecordList')) return;
+  try{ payRecords = await api('/api/payments'); }
+  catch(e){ payRecords = []; $('payMsg').textContent='Saved payment records load nahi ho sakay: '+e.message; }
+  renderPaymentRecords();
+}
+function renderPaymentRecords(){
+  const box=$('payRecordList'); if(!box) return;
+  box.innerHTML='';
+  if(!payRecords.length){
+    const p=document.createElement('p'); p.className='payNote';
+    p.textContent='Abhi koi payment record save nahi hai. Calculate ke baad Save Payment Record dabayen.';
+    box.appendChild(p); return;
+  }
+  payRecords.forEach(rec=>{
+    const card=document.createElement('div'); card.className='payRecord';
+    const head=document.createElement('button'); head.type='button'; head.className='payRecordHead';
+    const monthLabel=payMonthLabel(rec.month);
+    const savedLabel=rec.updatedAt ? new Date(rec.updatedAt).toLocaleDateString('en-GB') : '';
+    head.innerHTML='<span class="payRecordMonth">📅 '+escHtml(monthLabel)+'</span>'
+      +'<span class="payRecordTotal">'+escHtml(fmtRs(rec.total))+'</span>'
+      +'<span class="payRecordSub">Total Students: '+Number(rec.totalStudents||0)+' | Paid Students: '+Number(rec.totalPaid||0)+(savedLabel?' | Saved: '+escHtml(savedLabel):'')+' | Detail ke liye click karein</span>';
+    head.addEventListener('click',()=>{
+      paySelectedMonth = paySelectedMonth===rec.month ? '' : rec.month;
+      renderPaymentRecords();
+    });
+    card.appendChild(head);
+    if(paySelectedMonth===rec.month){
+      const detail=document.createElement('div'); detail.className='payRecordDetail';
+      const wrap=document.createElement('div'); wrap.className='payTableWrap'; wrap.style.margin='8px auto';
+      const rows=(rec.rows||[]).map(r=>'<tr><td class="payClass">Class '+escHtml(r.class)+'</td><td>'+Number(r.students||0)+'</td><td>'+Number(r.paid||0)+'</td><td>'+Number(r.rate||0).toLocaleString('en-PK')+'</td><td class="payAmount">'+Number(r.amount||0).toLocaleString('en-PK')+'</td></tr>').join('');
+      wrap.innerHTML='<table class="payTable"><thead><tr><th>Class</th><th>Students</th><th>Paid Students</th><th>Rate (Rs.)</th><th>Amount (Rs.)</th></tr></thead><tbody>'+rows
+        +'<tr class="payBand"><td>Total</td><td>'+Number(rec.totalStudents||0)+'</td><td>'+Number(rec.totalPaid||0)+'</td><td>-</td><td>'+Number(rec.total||0).toLocaleString('en-PK')+'</td></tr></tbody></table>';
+      detail.appendChild(wrap);
+      const acts=document.createElement('div'); acts.className='payRecordActions';
+      const printBtn=document.createElement('button'); printBtn.type='button'; printBtn.className='btn gold'; printBtn.textContent='🖨 Print';
+      printBtn.addEventListener('click',()=>{
+        printPaymentData({
+          rows:(rec.rows||[]).map(r=>({cls:r.class,actual:Number(r.students||0),paid:Number(r.paid||0),rate:Number(r.rate||0),amount:Number(r.amount||0)})),
+          totalStudents:Number(rec.totalStudents||0), totalPaid:Number(rec.totalPaid||0), total:Number(rec.total||0)
+        }, monthLabel);
+      });
+      const delBtn=document.createElement('button'); delBtn.type='button'; delBtn.className='btn red'; delBtn.textContent='🗑 Delete Record';
+      delBtn.addEventListener('click',async()=>{
+        if(!confirm(monthLabel+' ka payment record delete kar dein?')) return;
+        try{
+          await api('/api/payments/'+encodeURIComponent(rec.month),{method:'DELETE'});
+          paySelectedMonth='';
+          $('payMsg').textContent=monthLabel+' ka payment record delete ho gaya.';
+          await loadPaymentRecords();
+        }catch(e){ $('payMsg').textContent=e.message; }
+      });
+      acts.append(printBtn,delBtn);
+      detail.appendChild(acts);
+      card.appendChild(detail);
+    }
+    box.appendChild(card);
+  });
+}
+async function savePaymentRecord(){
+  if(!payGenerated){ $('payMsg').textContent='Pehle Calculate Payment dabayen, phir record save karein.'; return; }
+  const month=$('payMonth').value;
+  if(!month){ $('payMsg').textContent='Pehle month select karein.'; return; }
+  const calc=payCalculate(payCounts || payAppCounts());
+  const btn=$('savePayment'); btn.disabled=true; btn.textContent='Saving…';
+  try{
+    const d=await api('/api/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      month,
+      rows:calc.rows.map(r=>({class:r.cls,students:r.actual,paid:r.paid,rate:r.rate,amount:r.amount})),
+      totalStudents:calc.totalStudents,totalPaid:calc.totalPaid,total:calc.total
+    })});
+    paySelectedMonth=month;
+    $('payMsg').textContent=(d.updated?'Payment record update ho gaya: ':'Payment record save ho gaya: ')+payMonthLabel(month)+' — '+fmtRs(d.record.total)+'.';
+    await loadPaymentRecords();
+    const list=$('payRecordList'); if(list) list.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){ $('payMsg').textContent='Record save nahi ho saka: '+e.message; }
+  finally{ btn.disabled=false; btn.textContent='💾 Save Payment Record'; }
+}
 $('payMonth').addEventListener('change', ()=>{ payGenerated=false; renderPayment(); $('payMsg').textContent='Press Calculate Payment to generate the payment.'; });
 $('calculatePayment').addEventListener('click', ()=>{ payGenerated=true; renderPayment(); $('payMsg').textContent='Payment generated.'; });
 $('printPayment').addEventListener('click', printPaymentSheet);
+$('savePayment').addEventListener('click', savePaymentRecord);
 $('resetPayment').addEventListener('click', ()=>{ payCounts=null; payGenerated=false; renderPayment(); $('payMsg').textContent='Counts are again from app PEF Students. Press Calculate Payment.'; });
-document.querySelector('nav button[data-tab="payment"]').addEventListener('click', ()=>{ payGenerated=false; renderPayment(); });
+document.querySelector('nav button[data-tab="payment"]').addEventListener('click', ()=>{ payGenerated=false; renderPayment(); loadPaymentRecords(); });
 
 // ---- AI Notice Writer (AI istemal sirf Notice mein) ----
 function urduDate(dateStr){
