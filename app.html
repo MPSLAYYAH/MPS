@@ -95,8 +95,8 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 4px #bbf7d0}
   label{color:#14532d}
   .card{border-radius:16px;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;border:1px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb)}
-  #categoryGraph button,#classGraph button,#nadraGraph button,#lastStatusGraph button{box-shadow:0 3px 0 #d1d5db,0 6px 12px #0001;transition:transform .12s}
-  #categoryGraph button:active,#classGraph button:active,#nadraGraph button:active,#lastStatusGraph button:active{transform:translateY(2px)}
+  #categoryGraph button,#classGraph button,#lastStatusGraph button{box-shadow:0 3px 0 #d1d5db,0 6px 12px #0001;transition:transform .12s}
+  #categoryGraph button:active,#classGraph button:active,#lastStatusGraph button:active{transform:translateY(2px)}
   #lock{border-radius:22px;box-shadow:0 14px 36px #14532d33;border:2px solid #bbf7d0}
   .modalCard{border:2px solid #bbf7d0}
   .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
@@ -122,23 +122,8 @@
   .payTotal .payTotalSub{font-size:14px;color:#555;font-weight:700}
   .payActions{display:flex;flex-direction:column;align-items:center;gap:14px;margin:16px auto 6px}
   .payActions .btn{width:min(440px,100%);margin-top:0;padding:15px 20px;font-size:17px;border-radius:18px}
-  /* AI touch: Assistant, Smart Absent Message, Notice Writer */
-  #ai h2{color:#6d28d9;text-shadow:0 2px 0 #ddd6fe,0 4px 8px #0002}
-  #ai>h2::before{content:"🤖 ";filter:drop-shadow(0 3px 2px #0005)}
+  /* AI Notice Writer (Notice section only) */
   .aiNote{text-align:center;font-size:13px;color:#555;margin:8px auto;max-width:640px}
-  .aiQuick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto}
-  .aiQuick button{border:2px solid #ddd6fe;background:linear-gradient(180deg,#fff,#ede9fe);color:#5b21b6;font-weight:800;border-radius:999px;padding:9px 14px;cursor:pointer;box-shadow:0 4px 0 #c4b5fd,0 7px 14px #0001;transition:transform .12s;font-size:13px}
-  .aiQuick button:active{transform:translateY(2px);box-shadow:0 2px 0 #c4b5fd}
-  .aiAskRow{display:flex;gap:10px;align-items:stretch;max-width:680px;margin:12px auto}
-  .aiAskRow input{flex:1;font-size:16px}
-  .aiAskRow .btn{margin-top:0;white-space:nowrap;background:linear-gradient(180deg,#a78bfa,#7c3aed);box-shadow:0 5px 0 #4c1d95,0 9px 16px #0003}
-  .aiChat{max-width:680px;margin:16px auto;display:flex;flex-direction:column;gap:10px}
-  .aiBubble{border-radius:18px;padding:13px 16px;font-size:15px;line-height:1.65;white-space:pre-line;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;max-width:92%}
-  .aiBubble.q{align-self:flex-end;background:linear-gradient(180deg,#dcfce7,#bbf7d0);border:1px solid #86efac;color:#14532d;font-weight:700;border-bottom-right-radius:6px}
-  .aiBubble.a{align-self:flex-start;background:linear-gradient(180deg,#fff,#f5f3ff);border:1px solid #ddd6fe;color:#1c2b1c;border-bottom-left-radius:6px}
-  .aiBubble.a b{color:#6d28d9}
-  .absPreview{flex-basis:100%;direction:rtl;text-align:right;background:linear-gradient(180deg,#fff7ed,#ffedd5);border:1px solid #fed7aa;border-radius:14px;padding:11px 14px;font-size:15px;line-height:1.9;color:#431407;box-shadow:inset 0 2px 5px #0001}
-  .absActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .btn.purple{background:linear-gradient(180deg,#a78bfa,#7c3aed);box-shadow:0 5px 0 #4c1d95,0 9px 16px #0003}
   .btn.purple:active{box-shadow:0 2px 0 #4c1d95}
   .aiNoticePanel{background:linear-gradient(180deg,#faf5ff,#ede9fe);border:2px solid #ddd6fe;border-radius:20px;padding:18px;margin:14px auto 20px;box-shadow:0 7px 0 #c4b5fd,0 14px 26px #0001}
@@ -148,7 +133,7 @@
   .aiNoticeActions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
   .aiNoticeActions .btn,.aiNoticeActions .wa{margin-top:0;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 5px 0 #14532d,0 9px 16px #0002}
   .aiNoticeActions .wa{display:inline-block}
-  @media(max-width:560px){section{padding:16px 12px;border-radius:16px}header h1{font-size:21px}h2{font-size:21px}h3{font-size:17px}.studentActions .btn{font-size:16px;padding:15px 12px}nav button{padding:8px 11px;font-size:13px}.aiAskRow{flex-direction:column}.aiBubble{max-width:100%}}
+  @media(max-width:560px){section{padding:16px 12px;border-radius:16px}header h1{font-size:21px}h2{font-size:21px}h3{font-size:17px}.studentActions .btn{font-size:16px;padding:15px 12px}nav button{padding:8px 11px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -164,7 +149,6 @@
   <button data-tab="notice">📢 Notice</button>
   <button data-tab="staff">👩‍🏫 Staff</button>
   <button data-tab="payment">💰 Payment</button>
-  <button data-tab="ai">🤖 AI Assistant</button>
   <button id="logoutBtn" style="display:none">🚪 Logout</button>
 </nav>
 <div id="lock">
@@ -264,9 +248,6 @@
   <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class Wise Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a class to show its students below. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
   <div id="classGraph"></div>
-  <h3 class="graphTitle" style="margin:18px 0 8px;color:#7c3aed">🪪 Nadra Verification Status Graph</h3>
-  <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
-  <div id="nadraGraph"></div>
   <h3 class="graphTitle" style="margin:18px 0 8px;color:#dc2626">📌 Last Status Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Click a category to show only its students below.</p>
   <div id="lastStatusGraph"></div>
@@ -398,27 +379,6 @@
     <button class="btn" id="resetPayment" type="button">🔄 Use App Student Data Again</button>
   </div>
   <div class="msg" id="payMsg" style="text-align:center"></div>
-</section>
-<section id="ai">
-  <h2>AI Assistant</h2>
-  <p class="aiNote">PRINCIPAL SAB, sawal Roman Urdu ya English mein poochhein — jawab app ke asal data se milega. Student ka naam likh kar bhi search kar sakte hain.</p>
-  <div class="aiQuick" id="aiQuick">
-    <button type="button" data-q="Aaj kitne absent hain?">📲 Aaj kitne absent?</button>
-    <button type="button" data-q="Aaj kitne present hain?">✅ Aaj kitne present?</button>
-    <button type="button" data-q="Total students kitne hain?">🎓 Total students</button>
-    <button type="button" data-q="Class wise students batao">📚 Class wise</button>
-    <button type="button" data-q="PEF aur Non PEF students kitne hain?">🟢🟠 PEF / Non PEF</button>
-    <button type="button" data-q="Boys aur girls kitne hain?">👦👧 Boys / Girls</button>
-    <button type="button" data-q="Is month payment kitni hai?">💰 Payment kitni?</button>
-    <button type="button" data-q="Staff kitne hain?">👩‍🏫 Staff kitne?</button>
-  </div>
-  <div class="aiAskRow">
-    <input id="aiQuestion" placeholder="Sawal likhein… e.g. Class 5 mein kitne bachay hain?">
-    <button class="btn purple" id="aiAsk" type="button">🤖 Poochhein</button>
-  </div>
-  <div class="aiChat" id="aiChat">
-    <div class="aiBubble a">Assalam-o-Alaikum PRINCIPAL SAB! 🤖 Main aap ka AI Assistant hoon. Upar wale button dabayen ya apna sawal likhein — maslan: "Class 5 mein kitne bachay hain?" ya kisi student ka naam likh dein.</div>
-  </div>
 </section>
 </main>
 <script>
@@ -634,7 +594,7 @@ $('sisOkBtn').addEventListener('click',()=>{
 });
 let students = [];
 let selectedClass = '';
-let selectedStatus = null; // {type:'nadraStatus'|'lastStatus', value, label}
+let selectedStatus = null; // {type:'lastStatus', value, label}
 let allStudents = [];
 async function loadStudents(){
   allStudents = await api('/api/students');
@@ -644,7 +604,6 @@ async function loadStudents(){
 function renderClassCounts(){
   renderStatusGraph('categoryGraph','category',['PEF','Non PEF']);
   renderClassGraph();
-  renderStatusGraph('nadraGraph','nadraStatus',['Verified','To Be Verified']);
   renderStatusGraph('lastStatusGraph','lastStatus',['Present/Verify','Not Available/Not Available']);
 }
 function updateStudentTitle(){
@@ -677,7 +636,7 @@ function renderStatusGraph(boxId,type,known){
   values.forEach(v=>{
     const total=counts[v]||0;
     const active=selectedStatus && selectedStatus.type===type && selectedStatus.value===v;
-    const label=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):(type==='nadraStatus'?'Nadra: ':'Last Status: ')+v;
+    const label=type==='category'?(v==='PEF'?'PEF Students':'Non PEF Students'):'Last Status: '+v;
     const row=document.createElement('button'); row.type='button';
     row.setAttribute('aria-label','Show '+label+' students');
     row.style.cssText='display:grid;grid-template-columns:minmax(120px,220px) 1fr 90px;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid '
@@ -854,35 +813,19 @@ $('loadAbs').addEventListener('click', async()=>{
   const date=$('absDate').value, cls=$('absClass').value;
   const list = await api('/api/absent?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
   const box=$('absList'); box.innerHTML = list.length ? '' : '<p>No absent students for this date.</p>';
-  list.forEach((s,idx)=>{
-    let variant = Math.floor(Math.random()*6);
-    let msg = smartAbsentMessage(s, date, variant);
+  list.forEach(s=>{
+    const msg='Assalam-o-Alaikum, aap ka bacha '+s.name+' (Class '+s.class+') aaj '+date+' ko school se absent hai. Baraye meharbani wajah bata dein. Shukriya. — Madina Public School';
     const d=document.createElement('div'); d.className='card';
     const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
-    info.querySelector('b').textContent='🤖 '+s.name+' — Class '+s.class;
+    info.querySelector('b').textContent=s.name+' — Class '+s.class;
     info.querySelector('small').textContent='WhatsApp: '+(s.whatsappNumber||'No number');
     d.appendChild(info);
-    const preview=document.createElement('div'); preview.className='absPreview'; preview.dir='rtl';
-    preview.textContent=msg;
-    const acts=document.createElement('div'); acts.className='absActions';
-    const nb=document.createElement('button'); nb.type='button'; nb.className='btn small purple'; nb.textContent='🔄 New Message';
-    const cb=document.createElement('button'); cb.type='button'; cb.className='btn small gold'; cb.textContent='📋 Copy';
-    let wa=null;
     if(s.whatsappNumber){
-      wa=document.createElement('a'); wa.className='wa'; wa.target='_blank'; wa.rel='noopener';
+      const wa=document.createElement('a'); wa.className='wa'; wa.target='_blank'; wa.rel='noopener';
       wa.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(msg); wa.textContent='📲 WhatsApp';
       wa.onclick=()=>{ d.classList.add('sent'); wa.textContent='Sent ✓'; };
+      d.appendChild(wa);
     }
-    nb.onclick=()=>{
-      let next; do{ next=Math.floor(Math.random()*6); }while(next===variant);
-      variant=next; msg=smartAbsentMessage(s, date, variant);
-      preview.textContent=msg;
-      if(wa){ wa.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(msg); }
-    };
-    cb.onclick=async()=>{ const ok=await copyText(msg); cb.textContent=ok?'Copied ✓':'📋 Copy'; setTimeout(()=>{ cb.textContent='📋 Copy'; },1800); };
-    acts.append(nb,cb);
-    if(wa) acts.appendChild(wa);
-    d.append(preview,acts);
     box.appendChild(d);
   });
 });
@@ -1054,124 +997,7 @@ $('printPayment').addEventListener('click', printPaymentSheet);
 $('resetPayment').addEventListener('click', ()=>{ payCounts=null; renderPayment(); $('payMsg').textContent='Counts are again from app PEF Students.'; });
 document.querySelector('nav button[data-tab="payment"]').addEventListener('click', renderPayment);
 
-// ---- AI touch (no paid API: smart answers from the app's own data) ----
-// AI-LOGIC-START
-function aiNorm(q){ return String(q||'').toLowerCase().replace(/[?.,!۔،]/g,' ').replace(/\s+/g,' ').trim(); }
-function aiClassLabel(c){ return (c==='Nursery'||c==='Prep') ? c : 'Class '+c; }
-function aiDetectClass(q){
-  if(/\bnursery\b/.test(q)) return 'Nursery';
-  if(/\bprep\b/.test(q)) return 'Prep';
-  const words={one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',
-    aik:'1',ek:'1',do:'2',teen:'3',char:'4',chaar:'4',panch:'5',paanch:'5',chay:'6',chhe:'6',saat:'7',aath:'8',no:'9',nau:'9',das:'10',
-    pehli:'1',dosri:'2',doosri:'2',teesri:'3',chothi:'4',panchvi:'5',chhati:'6',satvi:'7',aathvi:'8',navi:'9',dasvi:'10'};
-  const m=q.match(/\b(?:class|jamaat|jamat)\s*[- ]?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|aik|ek|do|teen|char|chaar|panch|paanch|chay|chhe|saat|aath|no|nau|das)\b/);
-  if(m){ const v=words[m[1]]||m[1]; if(['1','2','3','4','5','6','7','8','9','10'].includes(v)) return v; }
-  const m2=q.match(/\b(pehli|dosri|doosri|teesri|chothi|panchvi|chhati|satvi|aathvi|navi|dasvi)\b/);
-  if(m2) return words[m2[1]];
-  return '';
-}
-function aiStudentLine(s){
-  return '🎓 '+s.name+' — '+aiClassLabel(s.class)+' | Father: '+(s.fatherName||'-')
-    +' | '+(s.gender==='Female'?'Girl':'Boy')+' | '+((s.category||'Non PEF')+' Student')
-    +(s.registrationNo?' | Reg No: '+s.registrationNo:'');
-}
-function aiAnswer(question, ctx){
-  const q=aiNorm(question);
-  const students=ctx.students||[];
-  const has=(...ws)=>ws.some(w=>q.includes(w));
-  if(!q) return 'Sawal likhein, maslan: "Aaj kitne absent hain?" ya "Class 5 mein kitne bachay hain?"';
-  if(has('assalam','salam','hello','hi ')||q==='hi')
-    return 'Wa Alaikum Assalam PRINCIPAL SAB! 🤖 Poochhein: aaj absent/present, total students, class wise, PEF/Non PEF, boys/girls, payment, staff — ya kisi student ka naam likh dein.';
-  if(has('madad','help','kya kar sakte','kya pooch','options'))
-    return 'Main ye bata sakta hoon:\n• Aaj kitne absent / present hain\n• Total students, class wise count\n• PEF / Non PEF, boys / girls\n• Is month ki PEF payment\n• Staff kitne hain\n• Kisi student ka naam likhein, us ki detail milegi';
-  // Payment
-  if(has('payment','paisa','paise','amount','tankhwah','salary','kitni payment','kitne paise')){
-    const p=ctx.payment;
-    if(!p) return 'Payment ka hisab abhi nahi mil saka. Payment tab khol kar dekhein.';
-    return '💰 Is month ki PEF payment: Rs. '+Number(p.total).toLocaleString('en-PK')
-      +'\nTotal PEF Students: '+p.totalStudents+' | Paid Students: '+p.totalPaid
-      +'\nFormula: Class One to Ten total '+p.oneToTen+' ÷ 10 = '+p.formulaPaid+' paid students each Nursery aur Prep ke liye.';
-  }
-  // Attendance today
-  if(has('absent','ghair hazir','gair hazir','present','hazir','hazri','attendance')){
-    const recs=(ctx.attendance&&ctx.attendance.records)||[];
-    const present=recs.filter(r=>r.status==='Present').length;
-    const absentRecs=recs.filter(r=>r.status==='Absent');
-    const marked=present+absentRecs.length;
-    if(!marked) return '📅 Aaj ki attendance abhi mark nahi hui. Attendance tab mein class load karke Present/Absent lagayen, phir main bata dunga.';
-    const pct=Math.round(present/marked*100);
-    let ans='📅 Aaj ki attendance:\n✅ Present: '+present+'\n📲 Absent: '+absentRecs.length+'\n🎓 Total marked: '+marked+' ('+pct+'% present)';
-    if(absentRecs.length){
-      const byId={}; students.forEach(s=>{ byId[s.id]=s; });
-      const names=absentRecs.map(r=>byId[r.studentId]).filter(Boolean)
-        .map(s=>s.name+' ('+aiClassLabel(s.class)+')');
-      if(names.length) ans+='\nAbsent bachay: '+names.slice(0,15).join(', ')+(names.length>15?' … aur '+(names.length-15)+' mazeed':'');
-    }
-    return ans;
-  }
-  // Staff
-  if(has('staff','teacher','ustad','ustani','mulazim')){
-    const staff=ctx.staff||[];
-    if(!staff.length) return '👩‍🏫 Staff data abhi load nahi hua. Staff tab kholein ya dobara poochhein.';
-    const teachers=staff.filter(s=>/teacher/i.test(s.role||'')).length;
-    return '👩‍🏫 Total Staff: '+staff.length+(teachers?' (Teachers: '+teachers+')':'')
-      +'\n'+staff.map(s=>'• '+s.name+(s.role?' — '+s.role:'')).join('\n');
-  }
-  // PEF / Non PEF
-  if(has('pef','non pef','non-pef')){
-    const pef=students.filter(s=>s.category==='PEF').length;
-    return '🟢 PEF Students: '+pef+'\n🟠 Non PEF Students: '+(students.length-pef)+'\n🎓 Total: '+students.length;
-  }
-  // Boys / girls
-  if(has('boys','girls','ladke','ladki','larkay','larkiyan','bachiyan','male','female')){
-    const girls=students.filter(s=>s.gender==='Female').length;
-    return '👦 Boys: '+(students.length-girls)+'\n👧 Girls: '+girls+'\n🎓 Total: '+students.length;
-  }
-  // Nadra
-  if(has('nadra','verified','verification')){
-    const pef=students.filter(s=>s.category==='PEF');
-    const ver=pef.filter(s=>String(s.nadraStatus||'').trim().toLowerCase()==='verified').length;
-    const toBe=pef.filter(s=>String(s.nadraStatus||'').trim().toLowerCase()==='to be verified').length;
-    return '🪪 Nadra (PEF Students):\n✅ Verified: '+ver+'\n⏳ To Be Verified: '+toBe+'\n🎓 Total PEF: '+pef.length;
-  }
-  // Class wise / specific class
-  const cls=aiDetectClass(q);
-  if(cls){
-    const inClass=students.filter(s=>s.class===cls);
-    const girls=inClass.filter(s=>s.gender==='Female').length;
-    const pef=inClass.filter(s=>s.category==='PEF').length;
-    return '📚 '+aiClassLabel(cls)+' mein total '+inClass.length+' bachay hain.\n👦 Boys: '+(inClass.length-girls)+' | 👧 Girls: '+girls
-      +'\n🟢 PEF: '+pef+' | 🟠 Non PEF: '+(inClass.length-pef);
-  }
-  if(has('class wise','har class','sari class','sari classes','classes','classon')){
-    const lines=(ctx.classes||[]).map(c=>{
-      const n=students.filter(s=>s.class===c).length;
-      return '• '+aiClassLabel(c)+': '+n;
-    });
-    return '📚 Class wise students:\n'+lines.join('\n')+'\n🎓 Total: '+students.length;
-  }
-  // Total students
-  if(has('total','kitne student','kitne bachay','kitne bache','tadad','strength','kul')){
-    const girls=students.filter(s=>s.gender==='Female').length;
-    const pef=students.filter(s=>s.category==='PEF').length;
-    return '🎓 Total Students: '+students.length
-      +'\n👦 Boys: '+(students.length-girls)+' | 👧 Girls: '+girls
-      +'\n🟢 PEF: '+pef+' | 🟠 Non PEF: '+(students.length-pef);
-  }
-  // Student name search (fallback + explicit)
-  const stop=new Set(['student','ka','ki','ke','naam','name','search','dhondo','dhoondo','batao','detail','details','kon','kaun','hai','hain','wala','wali','reg','registration','number','no','mujhe','please','zara','check','karo','karein','student','bacha','bachi']);
-  const tokens=q.split(' ').filter(t=>t.length>1&&!stop.has(t));
-  if(tokens.length){
-    const matches=students.filter(s=>{
-      const hay=(s.name+' '+(s.fatherName||'')+' '+(s.registrationNo||'')).toLowerCase();
-      return tokens.every(t=>hay.includes(t)) || tokens.some(t=>t.length>2&&s.name.toLowerCase().includes(t));
-    });
-    if(matches.length)
-      return '🔍 '+matches.length+' student mile:\n'+matches.slice(0,10).map(aiStudentLine).join('\n')
-        +(matches.length>10?'\n… aur '+(matches.length-10)+' mazeed. Naam pura likhein.':'');
-  }
-  return '🤖 Samajh nahi aya. Ye poochh kar dekhein:\n• "Aaj kitne absent hain?"\n• "Class 5 mein kitne bachay hain?"\n• "Payment kitni hai?"\n• Ya kisi student ka naam likh dein.';
-}
+// ---- AI Notice Writer (AI istemal sirf Notice mein) ----
 function urduDate(dateStr){
   if(!dateStr) return '';
   const d=new Date(dateStr+'T00:00:00');
@@ -1179,22 +1005,6 @@ function urduDate(dateStr){
   const days=['اتوار','پیر','منگل','بدھ','جمعرات','جمعہ','ہفتہ'];
   const months=['جنوری','فروری','مارچ','اپریل','مئی','جون','جولائی','اگست','ستمبر','اکتوبر','نومبر','دسمبر'];
   return days[d.getDay()]+'، '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
-}
-function smartAbsentMessage(s, dateStr, variant){
-  const name=s.name||'';
-  const cls=(s.class==='Nursery'||s.class==='Prep')?s.class:('جماعت '+s.class);
-  const child=s.gender==='Female'?'آپ کی بیٹی':'آپ کا بیٹا';
-  const date=urduDate(dateStr);
-  const templates=[
-    'السلام علیکم! محترم والدین، آج ('+date+') '+child+' '+name+' ('+cls+') سکول سے غیر حاضر ہے۔ براہ کرم غیر حاضری کی وجہ بتا دیں تاکہ ہمیں اطمینان ہو جائے۔ شکریہ۔ — مدینہ پبلک سکول، پرنسپل غلام مصطفیٰ',
-    'السلام علیکم ورحمۃ اللہ! اطلاع دی جاتی ہے کہ '+name+' ('+cls+') آج '+date+' کو سکول نہیں آیا۔ اگر طبیعت ٹھیک نہیں تو اللہ پاک صحت عطا فرمائے، بس ہمیں وجہ سے آگاہ کر دیں۔ — مدینہ پبلک سکول',
-    'محترم والدین، السلام علیکم! '+child+' '+name+'، '+cls+'، آج غیر حاضر رہا ہے۔ بچے کی تعلیم کا حرج نہ ہو، اس لیے براہ کرم کل سکول ضرور بھیجیں اور آج کی وجہ بھی بتا دیں۔ جزاک اللہ۔ — پرنسپل، مدینہ پبلک سکول',
-    'السلام علیکم! آج '+date+' کو '+name+' ('+cls+') کی حاضری نہیں لگی۔ ہمیں بچے کی فکر ہوئی، اس لیے پیغام بھیج رہے ہیں۔ خیریت اور غیر حاضری کی وجہ سے مطلع فرمائیں۔ — مدینہ پبلک سکول، بستی کھوکھر آباد',
-    'پیارے والدین، السلام علیکم! '+child+' '+name+' ('+cls+') آج سکول سے غیر حاضر ہے۔ اگر کوئی مجبوری ہے تو بتا دیں، اور کوشش کریں کہ بچہ روزانہ وقت پر سکول آئے تاکہ پڑھائی متاثر نہ ہو۔ شکریہ۔ — غلام مصطفیٰ، پرنسپل',
-    'السلام علیکم! اطلاع ہے کہ '+name+'، '+cls+'، آج ('+date+') غیر حاضر ہے۔ براہ کرم وجہ بتائیں اور کل بچے کو سکول بھیجنا یقینی بنائیں۔ آپ کے تعاون کا شکریہ۔ — مدینہ پبلک سکول'
-  ];
-  const i=((variant%templates.length)+templates.length)%templates.length;
-  return templates[i];
 }
 function aiTimeLabel(t){
   if(!t) return '';
@@ -1227,7 +1037,6 @@ function buildAiNotice(topic, custom, dateStr, timeStr, extra){
   }
   return head+body+foot;
 }
-// AI-LOGIC-END
 async function copyText(text){
   try{ await navigator.clipboard.writeText(text); return true; }
   catch(e){
@@ -1237,34 +1046,6 @@ async function copyText(text){
     ta.remove(); return ok;
   }
 }
-// AI Assistant chat
-function aiAddBubble(text, who){
-  const d=document.createElement('div'); d.className='aiBubble '+who; d.textContent=text;
-  $('aiChat').appendChild(d);
-  d.scrollIntoView({behavior:'smooth',block:'nearest'});
-  return d;
-}
-async function aiAsk(question){
-  const q=String(question||'').trim();
-  if(!q) return;
-  aiAddBubble(q,'q');
-  const wait=aiAddBubble('🤖 Soch raha hoon…','a');
-  try{
-    if(!allStudents.length) await loadStudents();
-    let attendance={records:[]}, staff=staffMembers||[];
-    try{ attendance=await api('/api/attendance?date='+today()); }catch(e){}
-    if(!staff.length){ try{ staff=await api('/api/staff'); staffMembers=staff; }catch(e){} }
-    let payment=null;
-    try{ payment=payCalculate(payCounts||payAppCounts()); }catch(e){}
-    wait.textContent=aiAnswer(q,{students:allStudents,attendance,staff,payment,classes:CLASSES});
-  }catch(e){
-    wait.textContent='🤖 Data load nahi ho saka. Internet check karke dobara poochhein.';
-  }
-}
-$('aiAsk').addEventListener('click',()=>{ const v=$('aiQuestion').value; $('aiQuestion').value=''; aiAsk(v); });
-$('aiQuestion').addEventListener('keydown',e=>{ if(e.key==='Enter') $('aiAsk').click(); });
-document.querySelectorAll('#aiQuick button').forEach(b=>b.addEventListener('click',()=>aiAsk(b.dataset.q)));
-document.querySelector('nav button[data-tab="ai"]').addEventListener('click',()=>{ if(appRole!=='staff'&&!allStudents.length) loadStudents().catch(()=>{}); setTimeout(()=>$('aiQuestion').focus(),300); });
 // AI Notice Writer
 function aiNoticeRefreshWa(){
   const text=$('aiNoticeOutput').value.trim();
