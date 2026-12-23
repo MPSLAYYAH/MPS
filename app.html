@@ -116,8 +116,9 @@
   <p style="margin:0 0 8px;font-size:13px;color:#555">Category par click karein, sirf us category ke students neeche show ho jayenge.</p>
   <div id="lastStatusGraph"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Name, father name or registration no likhein">
-  <h3 id="selectedClassTitle" style="margin:10px 0 4px">All Students</h3>
+  <h3 id="selectedClassTitle" style="margin:10px 0 4px">Total Students</h3>
   <button class="btn gold" id="printStudentList" type="button">🖨 Print List</button>
+  <button class="btn" id="printTotalStudents" type="button">🖨 Print Total Students</button>
   <div id="studentList"></div>
 </section>
 <section id="attendance">
@@ -330,10 +331,12 @@ function updateStudentTitle(){
   const parts=[];
   if(selectedClass) parts.push('Class '+selectedClass);
   if(selectedStatus) parts.push(selectedStatus.label);
-  $('selectedClassTitle').textContent=parts.length?parts.join(' — ')+' Students':'All Students';
+  const base=parts.length?parts.join(' — ')+' Students':'Total Students';
+  $('selectedClassTitle').textContent=base+' ('+students.length+')';
 }
 function selectClass(cls){
-  selectedClass=cls; renderClassCounts(); renderStudents(); updateStudentTitle();
+  selectedClass=cls; selectedStatus=null; $('studentSearch').value='';
+  renderClassCounts(); renderStudents(); updateStudentTitle();
   if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
 }
 function selectStatus(type,value,label){
@@ -373,15 +376,16 @@ function renderStatusGraph(boxId,type,known){
   });
 }
 function escHtml(x){ return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function printStudentList(){
-  const title=$('selectedClassTitle').textContent;
+function printStudentList(list,title){
+  list=list||students;
+  title=title||$('selectedClassTitle').textContent;
   const date=new Date().toLocaleDateString('en-GB');
-  const rows=students.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
+  const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window block ho gayi, pop-up allow karein.'); return; }
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #444;padding:5px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
-    +'<div class="meta"><span>'+escHtml(title)+' ('+students.length+')</span><span>Date: '+date+'</span></div>'
+    +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date: '+date+'</span></div>'
     +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Reg No</th><th>B-Form</th><th>Father CNIC</th><th>DOB</th><th>WhatsApp</th></tr></thead><tbody>'
     +(rows||'<tr><td colspan="9">No students found.</td></tr>')
     +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
@@ -444,9 +448,11 @@ function renderStudents(){
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? Student list se hat jayega.')){ await api('/api/students/'+s.id,{method:'DELETE'}); loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
+  updateStudentTitle();
 }
 $('studentSearch').addEventListener('input', renderStudents);
-$('printStudentList').addEventListener('click', printStudentList);
+$('printStudentList').addEventListener('click', ()=>printStudentList());
+$('printTotalStudents').addEventListener('click', ()=>printStudentList(allStudents,'Total Students ('+allStudents.length+')'));
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; showStudentForm(false); });
 let pendingPicture='';
 $('fPicture').addEventListener('change', ()=>{
