@@ -95,17 +95,30 @@ function saveData(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
 }
 
-// SIS Booklet is uploaded only once (Principal's instruction 2026-12-23):
-// after students are successfully added from the booklet, the Upload SIS
-// Booklet option is hidden for good. The flag lives in data.json on the
-// persistent DATA_DIR volume, so it survives refresh, re-login and
-// redeploys. A failed/cancelled upload never sets it, so the option stays.
-// Afterwards students are added manually as PEF or Non PEF via Add Student.
-function sisBookletUploaded(data) {
-  return Boolean(data && data.sisBookletUploaded && data.sisBookletUploaded.done);
+// SIS Booklet page is INFORMATION ONLY (Principal's instruction 2026-12-23):
+// booklet upload ka baqi app/pages se koi link nahi. Upload se main
+// students data na add hota hai, na update, na change -- Home totals,
+// graphs, Students search, Payment aur Attendance par koi asar nahi.
+// Booklet sirf PEF last-visit status check/tarteeb ke liye hai (kitne
+// absent / verify hue), is liye us ka data alag file booklet.json mein
+// store hota hai, data.json (main students) ko haath nahi lagta.
+const BOOKLET_FILE = path.join(DATA_DIR, 'booklet.json');
+function loadBooklet() {
+  try {
+    const b = JSON.parse(fs.readFileSync(BOOKLET_FILE, 'utf8'));
+    if (b && Array.isArray(b.students)) return b;
+  } catch (e) {}
+  return null;
 }
-function sisAlreadyUploaded(res) {
-  return res.status(409).json({ error: 'SIS Booklet has already been uploaded successfully. Please add new students with Add Student as PEF or Non PEF.', sisBookletUploaded: true });
+function saveBooklet(booklet) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = BOOKLET_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(booklet, null, 2));
+  fs.renameSync(tmp, BOOKLET_FILE);
+}
+function bookletUploaded() {
+  const b = loadBooklet();
+  return Boolean(b && b.done);
 }
 
 // Convert a Pakistani mobile number to wa.me international format.
@@ -365,44 +378,37 @@ async function processSisBuffer(buf) {
   catch (e) { console.error('SIS upload parse error:', e); return res.status(400).json({ error: 'Could not read this PDF. Please upload the original SIS Booklet PDF with selectable text.' }); }
   const parsed = parseSisText(text);
   if (!parsed.length) return res.status(400).json({ error: 'No students were found in this booklet. Please upload the original SIS Booklet PDF with selectable text.' });
-  // Pictures are not extracted: booklet upload adds student data only.
-  const data = loadData();
-  let added = 0, updated = 0, skipped = 0;
-  const report = [];
-  parsed.forEach((st, i) => {
-    const existing = st.registrationNo
-      ? data.students.find((s) => String(s.registrationNo || '').trim() === st.registrationNo)
-      : null;
-    if (existing) {
-      const keepWa = existing.whatsappNumber || '';
-      Object.assign(existing, st, { whatsappNumber: keepWa });
-      updated++; report.push('Updated (duplicate Reg No, no duplicate created): ' + st.name + ' — Class ' + st.class + ' — Reg ' + st.registrationNo);
-    } else if (!st.registrationNo && data.students.some((s) => s.name.toLowerCase() === st.name.toLowerCase() && s.class === st.class)) {
-      skipped++; report.push('Skipped (same name and class already exist, no Reg No): ' + st.name + ' — Class ' + st.class);
-    } else {
-      data.students.push({ id: crypto.randomUUID(), whatsappNumber: '', ...st });
-      added++; report.push('Added: ' + st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-'));
-    }
-  });
-  // Reaching here means the booklet was read and processed successfully
-  // (added / updated / skipped report ready), so this was the one-time
-  // upload. Failures return earlier and never set the flag.
-  data.sisBookletUploaded = { done: true, at: new Date().toISOString(), total: parsed.length, added, updated, skipped };
-  saveData(data);
-  res.json({ ok: true, total: parsed.length, added, updated, skipped, report, sisBookletUploaded: sisBookletUploaded(data) });
+  // Information only: parsed booklet alag booklet.json mein save hoti hai.
+  // Main students (data.json) bilkul nahi chhede jate -- na add, na update.
+  // Sirf status check ke liye zaroori fields rakhe jate hain.
+  const bookletStudents = parsed.map((st) => ({
+    name: st.name,
+    fatherName: st.fatherName || '',
+    gender: st.gender || '',
+    class: st.class,
+    registrationNo: st.registrationNo || '',
+    nadraStatus: st.nadraStatus || '',
+    lastStatus: st.lastStatus || '',
+  }));
+  const norm = (v) => String(v || '').trim().toLowerCase();
+  const verified = bookletStudents.filter((st) => norm(st.nadraStatus).includes('verified') && !norm(st.nadraStatus).includes('to be')).length;
+  const toVerify = bookletStudents.filter((st) => norm(st.nadraStatus).includes('to be')).length;
+  const absent = bookletStudents.filter((st) => norm(st.lastStatus).includes('absent') || norm(st.lastStatus).includes('not available')).length;
+  const report = bookletStudents.map((st) => st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-') + ' — Last Status: ' + (st.lastStatus || 'Not Set') + ' — Nadra: ' + (st.nadraStatus || 'Not Set'));
+  saveBooklet({ done: true, at: new Date().toISOString(), total: bookletStudents.length, verified, toVerify, absent, students: bookletStudents });
+  res.json({ ok: true, total: bookletStudents.length, verified, toVerify, absent, report, students: bookletStudents, sisBookletUploaded: true });
   return res;
 }
 app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
-  const data = loadData();
-  res.json({ uploaded: sisBookletUploaded(data), info: data.sisBookletUploaded || null });
+  const b = loadBooklet();
+  if (!b || !b.done) return res.json({ uploaded: false, info: null, students: [] });
+  const { students, ...info } = b;
+  res.json({ uploaded: true, info, students: students || [] });
 });
-// Booklet page Reset: sirf booklet flag hat-ta hai taake updated booklet
-// dobara upload ho sake. Students data delete nahi hota; new upload par
-// duplicate Reg No update hota hai, sirf new student add hota hai.
+// Booklet page Reset: sirf alag booklet.json data hat-ta hai taake new
+// booklet upload ho sake. Main students data ko haath nahi lagta.
 app.post('/api/sis-booklet-reset', requirePrincipal, (req, res) => {
-  const data = loadData();
-  delete data.sisBookletUploaded;
-  saveData(data);
+  try { fs.unlinkSync(BOOKLET_FILE); } catch (e) {}
   res.json({ ok: true, uploaded: false });
 });
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
@@ -474,7 +480,7 @@ app.post('/api/students/upload-sis/complete', requirePrincipal, async (req, res)
 });
 app.get('/api/students/upload-sis/status/:jobId', requirePrincipal, (req, res) => {
   const job = sisJobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: 'Upload status was not found. Please check the students list, then upload again if needed.' });
+  if (!job) return res.status(404).json({ error: 'Upload status was not found. Please check the Booklet page, then upload again if needed.' });
   res.json(job);
 });
 

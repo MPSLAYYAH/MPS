@@ -263,7 +263,7 @@
       <div class="modalIcon">📄</div>
       <h3 id="sisModalTitle">Upload SIS Booklet?</h3>
       <p id="sisFileInfo"></p>
-      <p>Press OK and all students will be added / updated automatically. No duplicates will be created.</p>
+      <p>Press OK to upload. This booklet is for status information only — app students data will not be added, updated or changed.</p>
       <div class="modalBtns">
         <button class="btn grey" id="sisCancelBtn" type="button">Cancel</button>
         <button class="btn" id="sisOkBtn" type="button">✓ OK, Upload</button>
@@ -312,7 +312,7 @@
 </section>
 <section id="booklet">
   <h2>SIS Booklet</h2>
-  <p class="payNote">Booklet upload karein, students data sab classes mein add ho jayega aur details (Last Status / Class Wise) neeche show hongi. New booklet ke liye pehle Reset karein, phir updated booklet upload karein — duplicate student add nahi hoga, purana data update ho jayega.</p>
+  <p class="payNote">Ye booklet sirf information ke liye hai: PEF ne last visit mein kitne students absent ya verify kiye, ye check karne ke liye. Is upload se app ke students data mein koi change nahi hoga — na student add hoga, na update. Details (Last Status / Class Wise) neeche isi page par show hongi. New booklet ke liye pehle Reset karein, phir new booklet upload karein.</p>
   <div class="studentActions" id="sisUploadWrap" style="display:none">
     <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
     <button class="btn" id="sisDoneBadge" type="button" disabled style="display:none;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;cursor:default">✅ Done</button>
@@ -614,16 +614,16 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; if($('studentSearchWrap')) $('studentSearchWrap').style.display=show?'none':'block'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
 $('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; } showStudentForm(show); });
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
-// SIS Booklet uploads only once: after a successful upload the server flag
-// hides this option for good (refresh / re-login par bhi nahi aata).
-// Add Student (PEF / Non PEF) hamesha rehta hai.
+// SIS Booklet page baqi app se alag hai: upload sirf status information
+// ke liye hai, main students data add/update/change nahi hota. Booklet
+// data alag store hota hai aur sirf isi page par show hota hai.
 let sisBookletDone=false;
+let bookletData=[];
 function sisApplyBookletVisibility(){
   // Booklet page: upload se pehle Upload SIS Booklet; upload ho jaye to
   // wahan Done show hota hai aur neeche Reset ka option aata hai.
-  // Reset se sirf is page ka data/flag hat-ta hai (students delete nahi
-  // hote), phir new upload option aa jata hai updated booklet ke liye.
-  // Duplicate student add nahi hota (Reg No wala update, new add).
+  // Reset se sirf is page ka booklet data hat-ta hai (main students data
+  // ko haath nahi lagta), phir new upload option aa jata hai.
   const staff=appRole==='staff';
   if($('sisUploadWrap')) $('sisUploadWrap').style.display=staff?'none':'flex';
   if($('uploadSisBtn')) $('uploadSisBtn').style.display=sisBookletDone?'none':'';
@@ -632,18 +632,18 @@ function sisApplyBookletVisibility(){
   renderBookletDetails();
 }
 async function resetBookletPage(){
-  if(!confirm('Reset karne se Booklet page ka data hat jayega aur new upload option aa jayega. Students data delete nahi hoga. Reset karein?')) return;
+  if(!confirm('Reset karne se Booklet page ka data hat jayega aur new upload option aa jayega. App ke students data par koi asar nahi parega. Reset karein?')) return;
   try{
     await api('/api/sis-booklet-reset',{method:'POST'});
-    sisBookletDone=false;
-    if($('sisMsg')) $('sisMsg').textContent='Booklet page reset ho gaya. Ab updated booklet upload kar sakte hain.';
+    sisBookletDone=false; bookletData=[];
+    if($('sisMsg')) $('sisMsg').textContent='Booklet page reset ho gaya. Ab new booklet upload kar sakte hain.';
     sisApplyBookletVisibility();
   }catch(e){ alert(e.message||'Reset nahi ho saka. Dobara try karein.'); }
 }
 async function sisCheckBookletStatus(){
-  if(appRole==='staff'){ sisBookletDone=true; sisApplyBookletVisibility(); return; }
+  if(appRole==='staff'){ sisBookletDone=true; bookletData=[]; sisApplyBookletVisibility(); return; }
   for(let i=0;i<3;i++){
-    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); break; }
+    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); bookletData=Array.isArray(st.students)?st.students:[]; break; }
     catch(e){ if(i<2) await new Promise(res=>setTimeout(res,1500)); }
   }
   sisApplyBookletVisibility();
@@ -684,15 +684,15 @@ $('sisOkBtn').addEventListener('click',()=>{
         const CHUNK=512*1024; let sent=0; const totalParts=Math.max(1,Math.ceil(file.size/CHUNK));
         const sleep=ms=>new Promise(res=>setTimeout(res,ms));
         for(let part=0; part<totalParts; part++){
-          if(sisCancelled) throw new Error('Upload cancelled. No students were added from this file.');
+          if(sisCancelled) throw new Error('Upload cancelled. Booklet information was not saved.');
           const blob=file.slice(part*CHUNK,(part+1)*CHUNK);
           let lastErr=null, donePart=false;
           for(let attempt=0; attempt<=3 && !donePart; attempt++){
-            if(sisCancelled) throw new Error('Upload cancelled. No students were added from this file.');
+            if(sisCancelled) throw new Error('Upload cancelled. Booklet information was not saved.');
             if(attempt>0){
               $('sisLoadingMsg').textContent='Connection slow. Retrying part '+(part+1)+' of '+totalParts+' (retry '+attempt+' of 3). Please wait.';
               await sleep([2000,5000,10000][attempt-1]);
-              if(sisCancelled) throw new Error('Upload cancelled. No students were added from this file.');
+              if(sisCancelled) throw new Error('Upload cancelled. Booklet information was not saved.');
             }
             try{
               await new Promise((resolve,reject)=>{
@@ -708,7 +708,7 @@ $('sisOkBtn').addEventListener('click',()=>{
                   else { const err=new Error(d.error||('Upload failed (server error '+xhr.status+').')); if(xhr.status<500&&xhr.status!==429) err.noRetry=true; reject(err); } };
                 xhr.onerror=()=>reject(new Error('Network error'));
                 xhr.ontimeout=()=>reject(new Error('Network timeout'));
-                xhr.onabort=()=>{ const err=new Error('Upload cancelled. No students were added from this file.'); err.noRetry=true; reject(err); };
+                xhr.onabort=()=>{ const err=new Error('Upload cancelled. Booklet information was not saved.'); err.noRetry=true; reject(err); };
                 xhr.send(blob);
               });
               donePart=true;
@@ -719,7 +719,7 @@ $('sisOkBtn').addEventListener('click',()=>{
         }
         sisFileUploaded=true; sisSetProgress(100);
         $('sisLoadingTitle').textContent='Processing SIS Booklet…';
-        $('sisLoadingMsg').textContent='File uploaded. Students are being added. Please wait.';
+        $('sisLoadingMsg').textContent='File uploaded. Booklet status information is being prepared. Please wait.';
         let started=null;
         for(let attempt=0; attempt<=3 && !started; attempt++){
           try{ started=await api('/api/students/upload-sis/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId,totalParts,fileSize:file.size})}); }
@@ -730,19 +730,19 @@ $('sisOkBtn').addEventListener('click',()=>{
           await new Promise(res=>setTimeout(res,2000));
           let st;
           try{ st=await api('/api/students/upload-sis/status/'+started.jobId); statusFails=0; }
-          catch(e){ if(/PIN required/.test(e.message)) throw new Error('PIN required. Please enter the school PIN and upload again.'); if(++statusFails>15) throw new Error('Network error while checking the booklet result. Please check the students list after a few minutes before uploading again.'); continue; }
+          catch(e){ if(/PIN required/.test(e.message)) throw new Error('PIN required. Please enter the school PIN and upload again.'); if(++statusFails>15) throw new Error('Network error while checking the booklet result. Please check the Booklet page after a few minutes before uploading again.'); continue; }
           if(st.status==='done') return st.result;
           if(st.status==='error') throw new Error((st.result&&st.result.error)||'Server could not process this booklet. Please upload the original SIS Booklet PDF again.');
         }
-        throw new Error('Processing is taking too long. Please check the students list after a few minutes before uploading again.');
+        throw new Error('Processing is taking too long. Please check the Booklet page after a few minutes before uploading again.');
       })();
       sisSetProgress(100);
       await new Promise(res=>setTimeout(res,450));
       $('sisDoneIcon').textContent='✓'; $('sisDoneIcon').className='modalIcon success';
       $('sisDoneTitle').textContent='Uploaded Successful';
-      $('sisDoneMsg').textContent='SIS Booklet uploaded successfully.';
+      $('sisDoneMsg').textContent='SIS Booklet uploaded successfully. This is information only — app students data was not changed.';
       $('sisStats').innerHTML='';
-      [['Added',r.added],['Updated',r.updated],['Skipped',r.skipped]].forEach(([label,val])=>{
+      [['Booklet Students',r.total],['Verified',r.verified],['Absent / Not Available',r.absent],['To Be Verified',r.toVerify]].forEach(([label,val])=>{
         const d=document.createElement('div'); d.className='sisStat';
         const b=document.createElement('b'); b.textContent=val; const sp=document.createElement('span'); sp.textContent=label;
         d.append(b,sp); $('sisStats').appendChild(d);
@@ -750,10 +750,11 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisReport').innerHTML='<ul>'+(r.report||[]).map(()=>'<li></li>').join('')+'</ul>';
       [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
       $('sisReport').style.display=(r.report&&r.report.length)?'block':'none';
-      $('sisMsg').textContent='Uploaded Successful: '+r.added+' added, '+r.updated+' updated, '+r.skipped+' skipped.';
+      $('sisMsg').textContent='Uploaded Successful: '+r.total+' booklet students, '+r.verified+' verified, '+r.absent+' absent / not available. App students data change nahi hua.';
+      // Sirf Booklet page update hota hai; main students/Home/graphs/
+      // Payment/Attendance reload ya change nahi hote.
+      bookletData=Array.isArray(r.students)?r.students:[];
       if(r.sisBookletUploaded){ sisBookletDone=true; sisApplyBookletVisibility(); }
-      // Students data foran reload: sab classes, search aur dono graphs refresh.
-      try{ await loadStudents(); }catch(e){}
       sisShowView('done');
     }catch(e){
       $('sisDoneIcon').textContent='✕'; $('sisDoneIcon').className='modalIcon error';
@@ -773,7 +774,6 @@ async function loadStudents(){
   sisCheckBookletStatus();
   allStudents = await api('/api/students');
   renderClassCounts();
-  renderBookletDetails();
   renderStudents();
   // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
@@ -792,14 +792,14 @@ function renderHomeTotals(){
     +'<span class="homeTotal nonpef">🟠 Non PEF: '+nonPef+'</span>';
 }
 function bookletStudents(){
-  return allStudents.filter(s=>s.source==='SIS Booklet' || s.nadraStatus || s.lastStatus);
+  // Sirf alag booklet data; main students list se koi link nahi.
+  return bookletData;
 }
 let bookletPrintGroups={};
 function renderBookletDetails(){
   const box=$('bookletDetails'); if(!box) return;
   bookletPrintGroups={};
-  // Reset ke baad (ya upload se pehle) is page ka data show nahi hota,
-  // chahe students data andar mehfooz ho.
+  // Reset ke baad (ya upload se pehle) is page ka data show nahi hota.
   if(!sisBookletDone){
     box.innerHTML='<p class="payNote">Abhi booklet upload nahi hui. Upar se SIS Booklet upload karein, phir tamam students Last Status wise aur Class wise yahan show honge.</p>';
     return;
