@@ -147,7 +147,10 @@
   #categoryGraph .donutSeg,#classGraph .donutSeg{cursor:default}
   .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
   .searchFilters label{margin-top:0}
-  #printSearchList{width:min(440px,100%);display:none;margin:10px auto;padding:12px}
+  #printSearchList{width:min(440px,100%);display:none;margin:14px auto;padding:14px;font-size:17px}
+  .quickSearch{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
+  .quickSearch button{border:0;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 4px 0 #14532d,0 7px 12px #0003,inset 0 2px 3px #fff8}
+  .quickSearch button:active{transform:translateY(3px);box-shadow:0 1px 0 #14532d}
   .genderTotals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
   .genderTotal{display:flex;align-items:center;gap:8px;border-radius:999px;padding:10px 20px;font-size:16px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0006}
   .genderTotal.boys{background:linear-gradient(180deg,#60a5fa,#1d4ed8);box-shadow:0 5px 0 #1e3a8a,0 9px 14px #0003,inset 0 2px 3px #fff8}
@@ -315,11 +318,18 @@
   <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
   <div class="searchFilters">
     <div><label>Class</label><select id="searchClass"></select></div>
-    <div><label>Male / Female</label><select id="searchGender"><option value="">All</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
-    <div><label>PEF / Non PEF</label><select id="searchCategory"><option value="">All</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
+    <div><label>Male / Female</label><select id="searchGender"><option value="">All Male / Female</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+    <div><label>PEF / Non PEF</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
   </div>
-  <button class="btn gold" id="printSearchList" type="button">🖨 Print List</button>
+  <div class="quickSearch">
+    <button type="button" data-quick="all">👥 All Students</button>
+    <button type="button" data-quick="PEF">🟢 PEF</button>
+    <button type="button" data-quick="Non PEF">🟠 Non PEF</button>
+    <button type="button" data-quick="Male">👦 Male</button>
+    <button type="button" data-quick="Female">👧 Female</button>
+  </div>
   <div id="studentSearchResults"></div>
+  <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
   <input type="hidden" id="studentId">
@@ -857,13 +867,24 @@ function studentCard(s){
     acts.append(eb,db); d.appendChild(acts);
     return d;
 }
+let searchAll=false;
+function searchTitle(){
+  const q=String($('studentSearch').value||'').trim();
+  const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
+  const parts=[];
+  if(cls) parts.push('Class '+cls);
+  if(category) parts.push(category);
+  if(gender) parts.push(gender);
+  if(q) parts.push('Search: '+q);
+  return (parts.length?parts.join(' — '):'All')+' Students ('+searchResults.length+')';
+}
 function renderStudentSearch(){
   const box=$('studentSearchResults'); if(!box) return;
   const q=String($('studentSearch').value||'').trim().toLowerCase();
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   box.innerHTML=''; searchResults=[];
   $('printSearchList').style.display='none';
-  if(!q && !cls && !gender && !category) return;
+  if(!searchAll && !q && !cls && !gender && !category) return;
   searchResults=allStudents.filter(s=>
     (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
     (!cls || s.class===cls) &&
@@ -871,7 +892,7 @@ function renderStudentSearch(){
     (!category || (s.category||'Non PEF')===category));
   students=searchResults;
   const head=document.createElement('p'); head.className='msg';
-  head.textContent=searchResults.length ? ('Search Results: '+searchResults.length+' student(s)') : 'Koi student nahi mila.';
+  head.textContent=searchResults.length ? searchTitle() : 'Koi student nahi mila.';
   box.appendChild(head);
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
   if(searchResults.length) $('printSearchList').style.display='block';
@@ -879,7 +900,14 @@ function renderStudentSearch(){
 function renderStudents(){ renderStudentSearch(); }
 $('studentSearch').addEventListener('input', renderStudentSearch);
 ['searchClass','searchGender','searchCategory'].forEach(id=>$(id).addEventListener('change', renderStudentSearch));
-$('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,'Students List ('+searchResults.length+')'));
+document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click', ()=>{
+  const v=b.dataset.quick;
+  if(v==='all'){ searchAll=true; $('studentSearch').value=''; $('searchClass').value=''; $('searchGender').value=''; $('searchCategory').value=''; }
+  else if(v==='PEF'||v==='Non PEF'){ searchAll=false; $('searchCategory').value=v; }
+  else { searchAll=false; $('searchGender').value=v; }
+  renderStudentSearch();
+}));
+$('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,searchTitle()));
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
   const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value };
