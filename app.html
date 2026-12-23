@@ -312,9 +312,13 @@
 </section>
 <section id="booklet">
   <h2>SIS Booklet</h2>
-  <p class="payNote">Booklet upload karein, students data sab classes mein add ho jayega aur details (Last Status / Verified) neeche show hongi. New booklet aye to Update Booklet se upload karein — duplicate student add nahi hoga, purana data update ho jayega.</p>
+  <p class="payNote">Booklet upload karein, students data sab classes mein add ho jayega aur details (Last Status / Class Wise) neeche show hongi. New booklet ke liye pehle Reset karein, phir updated booklet upload karein — duplicate student add nahi hoga, purana data update ho jayega.</p>
   <div class="studentActions" id="sisUploadWrap" style="display:none">
     <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
+    <button class="btn" id="sisDoneBadge" type="button" disabled style="display:none;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;cursor:default">✅ Done</button>
+  </div>
+  <div class="studentActions" id="sisResetWrap" style="display:none">
+    <button class="btn red" id="resetBookletBtn" type="button">↺ Reset Booklet</button>
   </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
   <div class="msg" id="sisMsg" style="text-align:center"></div>
@@ -615,12 +619,26 @@ let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=fa
 // Add Student (PEF / Non PEF) hamesha rehta hai.
 let sisBookletDone=false;
 function sisApplyBookletVisibility(){
-  // Booklet page: pehli dafa Upload SIS Booklet, us ke baad Update Booklet
-  // option rehta hai taake new booklet se information update ho sake.
+  // Booklet page: upload se pehle Upload SIS Booklet; upload ho jaye to
+  // wahan Done show hota hai aur neeche Reset ka option aata hai.
+  // Reset se sirf is page ka data/flag hat-ta hai (students delete nahi
+  // hote), phir new upload option aa jata hai updated booklet ke liye.
   // Duplicate student add nahi hota (Reg No wala update, new add).
-  if($('sisUploadWrap')) $('sisUploadWrap').style.display=(appRole==='staff')?'none':'flex';
-  if($('uploadSisBtn')) $('uploadSisBtn').textContent=sisBookletDone?'🔄 Update Booklet':'Upload SIS Booklet';
+  const staff=appRole==='staff';
+  if($('sisUploadWrap')) $('sisUploadWrap').style.display=staff?'none':'flex';
+  if($('uploadSisBtn')) $('uploadSisBtn').style.display=sisBookletDone?'none':'';
+  if($('sisDoneBadge')) $('sisDoneBadge').style.display=sisBookletDone?'':'none';
+  if($('sisResetWrap')) $('sisResetWrap').style.display=(!staff&&sisBookletDone)?'flex':'none';
   renderBookletDetails();
+}
+async function resetBookletPage(){
+  if(!confirm('Reset karne se Booklet page ka data hat jayega aur new upload option aa jayega. Students data delete nahi hoga. Reset karein?')) return;
+  try{
+    await api('/api/sis-booklet-reset',{method:'POST'});
+    sisBookletDone=false;
+    if($('sisMsg')) $('sisMsg').textContent='Booklet page reset ho gaya. Ab updated booklet upload kar sakte hain.';
+    sisApplyBookletVisibility();
+  }catch(e){ alert(e.message||'Reset nahi ho saka. Dobara try karein.'); }
 }
 async function sisCheckBookletStatus(){
   if(appRole==='staff'){ sisBookletDone=true; sisApplyBookletVisibility(); return; }
@@ -639,6 +657,7 @@ function sisShowView(view){
 function sisCloseModal(){ if(sisUploading) return; $('sisModal').classList.remove('show'); sisPendingFile=null; $('sisFile').value=''; }
 function sisSetProgress(p){ $('sisProgressBar').style.width=p+'%'; $('sisProgressText').textContent=p+'%'; }
 $('uploadSisBtn').addEventListener('click',()=>$('sisFile').click());
+$('resetBookletBtn').addEventListener('click',resetBookletPage);
 $('sisFile').addEventListener('change',()=>{
   const file=$('sisFile').files[0]; if(!file) return;
   sisPendingFile=file;
@@ -775,11 +794,19 @@ function renderHomeTotals(){
 function bookletStudents(){
   return allStudents.filter(s=>s.source==='SIS Booklet' || s.nadraStatus || s.lastStatus);
 }
+let bookletPrintGroups={};
 function renderBookletDetails(){
   const box=$('bookletDetails'); if(!box) return;
+  bookletPrintGroups={};
+  // Reset ke baad (ya upload se pehle) is page ka data show nahi hota,
+  // chahe students data andar mehfooz ho.
+  if(!sisBookletDone){
+    box.innerHTML='<p class="payNote">Abhi booklet upload nahi hui. Upar se SIS Booklet upload karein, phir tamam students Last Status wise aur Class wise yahan show honge.</p>';
+    return;
+  }
   const list=bookletStudents();
   if(!list.length){
-    box.innerHTML='<p class="payNote">'+(sisBookletDone?'Booklet uploaded hai, lekin booklet students ka data nahi mila.':'Abhi booklet upload nahi hui. Upar se SIS Booklet upload karein, phir details yahan show hongi.')+'</p>';
+    box.innerHTML='<p class="payNote">Booklet uploaded hai, lekin booklet students ka data nahi mila.</p>';
     return;
   }
   const norm=v=>String(v||'').trim();
@@ -793,24 +820,33 @@ function renderBookletDetails(){
     +'<div class="bookletCard"><b>'+toVerify.length+'</b><span>⏳ To Be Verified</span></div>'
     +'<div class="bookletCard"><b>'+absent.length+'</b><span>🚫 Absent / Not Available (Last Status)</span></div>'
     +'</div>';
+  let gIdx=0;
   const group=(title,arr)=>{
+    const key='g'+(gIdx++);
+    bookletPrintGroups[key]={title:title+' ('+arr.length+')',list:arr};
     if(!arr.length) return '<div class="bookletGroup"><b>'+escHtml(title)+' (0)</b><p class="payNote">No Record Found</p></div>';
     const items=arr.map(s=>'<li>'+escHtml(s.name)+' — Class '+escHtml(s.class)+' (Reg: '+escHtml(s.registrationNo||'-')+')</li>').join('');
-    return '<details class="bookletGroup"><summary>'+escHtml(title)+' ('+arr.length+')</summary><ul>'+items+'</ul></details>';
+    // Click par list khulti hai; list ke upar Print tadad ke sath.
+    return '<details class="bookletGroup"><summary>'+escHtml(title)+' ('+arr.length+')</summary>'
+      +'<div class="studentActions" style="justify-content:flex-start;margin:10px 0 4px"><button class="btn gold bookletPrintBtn" type="button" data-group="'+key+'">🖨 Print ('+arr.length+')</button></div>'
+      +'<ul>'+items+'</ul></details>';
   };
-  html+='<h3 style="text-align:center;color:#15803d">✅ Verified Students</h3>'+group('Verified (Nadra)',verified);
-  html+='<h3 style="text-align:center;color:#b45309">⏳ To Be Verified Students</h3>'+group('To Be Verified',toVerify);
-  html+='<h3 style="text-align:center;color:#b91c1c">🚫 Absent / Not Available Students (Last Status)</h3>'+group('Absent / Not Available',absent);
-  // Last Status ke tamam groups alag alag
+  // Tamam students Last Status wise
   const byStatus={};
   list.forEach(s=>{ const v=norm(s.lastStatus)||'Not Set'; (byStatus[v]=byStatus[v]||[]).push(s); });
   html+='<h3 style="text-align:center;color:#1d4ed8">📌 Last Status Wise Students</h3>';
   Object.keys(byStatus).sort().forEach(v=>{ html+=group('Last Status: '+v,byStatus[v]); });
+  // Neeche Class Wise Students, print ho sakte hain
   const byClass={};
   list.forEach(s=>{ (byClass[s.class]=byClass[s.class]||[]).push(s); });
-  html+='<h3 style="text-align:center;color:#0f766e">📚 Class Wise Booklet Students</h3>';
+  html+='<h3 style="text-align:center;color:#0f766e">📚 Class Wise Students</h3>';
   CLASSES.forEach(c=>{ if(byClass[c]) html+=group('Class '+c,byClass[c]); });
+  Object.keys(byClass).filter(c=>!CLASSES.includes(c)).sort().forEach(c=>{ html+=group('Class '+c,byClass[c]); });
   box.innerHTML=html;
+  box.querySelectorAll('.bookletPrintBtn').forEach(btn=>btn.addEventListener('click',()=>{
+    const g=bookletPrintGroups[btn.dataset.group];
+    if(g) printStudentList(g.list,g.title);
+  }));
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
 

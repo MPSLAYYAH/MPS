@@ -396,6 +396,15 @@ app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
   const data = loadData();
   res.json({ uploaded: sisBookletUploaded(data), info: data.sisBookletUploaded || null });
 });
+// Booklet page Reset: sirf booklet flag hat-ta hai taake updated booklet
+// dobara upload ho sake. Students data delete nahi hota; new upload par
+// duplicate Reg No update hota hai, sirf new student add hota hai.
+app.post('/api/sis-booklet-reset', requirePrincipal, (req, res) => {
+  const data = loadData();
+  delete data.sisBookletUploaded;
+  saveData(data);
+  res.json({ ok: true, uploaded: false });
+});
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
   let buf = null;
   if (Buffer.isBuffer(req.body) && req.body.length) buf = req.body;
