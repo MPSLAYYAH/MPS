@@ -86,6 +86,9 @@
   .studentActions .btn{width:min(440px,100%);margin-top:0;padding:16px 20px;font-size:18px;border-radius:18px}
   #uploadSisBtn::before{content:"📤 ";font-size:22px;filter:drop-shadow(0 3px 2px #0006)}
   #toggleAddStudent::before{content:"➕🎓 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
+  .staffActions{display:flex;flex-direction:column;align-items:center;gap:14px;margin:18px auto 6px}
+  .staffActions .btn{width:min(440px,100%);margin-top:0;padding:16px 20px;font-size:18px;border-radius:18px}
+  #toggleAddStaff::before{content:"➕👩‍🏫 ";font-size:20px;filter:drop-shadow(0 3px 2px #0006)}
   #students>h2::before{content:"🎓 ";filter:drop-shadow(0 3px 2px #0005)}
   #attendance>h2::before{content:"📅 ";filter:drop-shadow(0 3px 2px #0005)}
   #absent>h2::before{content:"📲 ";filter:drop-shadow(0 3px 2px #0005)}
@@ -342,7 +345,8 @@
 </section>
 <section id="staff">
   <h2>Staff List</h2>
-  <div id="staffList"></div>
+  <div class="staffActions"><button class="btn gold" id="toggleAddStaff" type="button">Add Staff</button></div>
+  <div id="staffFormWrap" style="display:none">
   <h2 id="staffFormTitle" style="margin-top:22px">Add Staff</h2>
   <input type="hidden" id="staffId">
   <label>Name</label><input id="sName" placeholder="Staff name">
@@ -352,6 +356,8 @@
   <button class="btn" id="saveStaff">Save Staff</button>
   <button class="btn gold" id="cancelStaffEdit" style="display:none">Cancel Edit</button>
   <div class="msg" id="staffMsg"></div>
+  </div>
+  <div id="staffList" style="margin-top:16px"></div>
 </section>
 <section id="payment">
   <h2>PEF Monthly Payment</h2>
@@ -837,6 +843,8 @@ $('buildNotice').addEventListener('click', async()=>{
 });
 
 let staffMembers = [];
+function showStaffForm(show){ $('staffFormWrap').style.display=show?'block':'none'; $('toggleAddStaff').textContent=show?'Hide Add Staff Form':'Add Staff'; }
+$('toggleAddStaff').addEventListener('click',()=>{ const show=$('staffFormWrap').style.display==='none'; if(show && !$('staffId').value){ $('staffFormTitle').textContent='Add Staff'; } showStaffForm(show); });
 async function loadStaff(){
   staffMembers = await api('/api/staff');
   const box = $('staffList'); box.innerHTML = staffMembers.length ? '' : '<p>No staff added yet.</p>';
@@ -853,13 +861,13 @@ async function loadStaff(){
       acts.appendChild(a);
     }
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data oopar form mein aa gaya hai — change karke Save Staff dabayen.'; $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
+    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data form mein aa gaya hai — change karke Save Staff dabayen.'; showStaffForm(true); $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Resign';
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
     acts.append(eb,db); d.appendChild(acts); box.appendChild(d);
   });
 }
-$('cancelStaffEdit').addEventListener('click', ()=>{ $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; });
+$('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
   const body={ name:$('sName').value, role:$('sRole').value, whatsappNumber:$('sWa').value, classIncharge:$('sClassIncharge').value };
   try{
