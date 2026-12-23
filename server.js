@@ -390,13 +390,17 @@ async function processSisBuffer(buf) {
     nadraStatus: st.nadraStatus || '',
     lastStatus: st.lastStatus || '',
   }));
-  const norm = (v) => String(v || '').trim().toLowerCase();
-  const verified = bookletStudents.filter((st) => norm(st.nadraStatus).includes('verified') && !norm(st.nadraStatus).includes('to be')).length;
-  const toVerify = bookletStudents.filter((st) => norm(st.nadraStatus).includes('to be')).length;
-  const absent = bookletStudents.filter((st) => norm(st.lastStatus).includes('absent') || norm(st.lastStatus).includes('not available')).length;
+  // Upar ke boxes ke liye teen Last Status counts + total. Status match
+  // case/spacing ke baghair hota hai ("Absent / Not Verified" bhi gin
+  // liya jata hai). Verified / To Be Verified counts hata diye gaye.
+  const statusKey = (v) => String(v || '').trim().toLowerCase().replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+  const countStatus = (key) => bookletStudents.filter((st) => statusKey(st.lastStatus) === key).length;
+  const absentNotVerified = countStatus('absent/not verified');
+  const notAvailable = countStatus('not available/not available');
+  const presentVerify = countStatus('present/verify');
   const report = bookletStudents.map((st) => st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-') + ' — Last Status: ' + (st.lastStatus || 'Not Set') + ' — Nadra: ' + (st.nadraStatus || 'Not Set'));
-  saveBooklet({ done: true, at: new Date().toISOString(), total: bookletStudents.length, verified, toVerify, absent, students: bookletStudents });
-  res.json({ ok: true, total: bookletStudents.length, verified, toVerify, absent, report, students: bookletStudents, sisBookletUploaded: true });
+  saveBooklet({ done: true, at: new Date().toISOString(), total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, students: bookletStudents });
+  res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true });
   return res;
 }
 app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {

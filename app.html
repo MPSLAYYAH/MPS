@@ -218,6 +218,52 @@
   .aiNoticeActions .btn,.aiNoticeActions .wa{margin-top:0;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 5px 0 #14532d,0 9px 16px #0002}
   .aiNoticeActions .wa{display:inline-block}
   @media(max-width:560px){section{padding:16px 12px;border-radius:16px}header h1{font-size:21px}h2{font-size:21px}h3{font-size:17px}.studentActions .btn{font-size:16px;padding:15px 12px}nav button{padding:8px 11px;font-size:13px}}
+  /* Professional look: page title thora bara, baqi normal font, print button chota */
+  body{font-size:15px;line-height:1.45}
+  section{font-size:15px}
+  header h1{font-size:23px}
+  h2{font-size:22px;margin:0 0 14px}
+  h3,#payment h3,.aiNoticePanel h3{font-size:17px}
+  .homeInfo h3{font-size:20px}
+  .modalCard h3{font-size:18px}
+  input,select,textarea{font-size:14px;padding:9px 10px}
+  .btn{font-size:14px;padding:9px 16px;border-radius:10px;box-shadow:0 3px 0 #052e16,0 6px 12px #0002}
+  .btn.gold{box-shadow:0 3px 0 #92400e,0 6px 12px #0002}
+  .btn.red{box-shadow:0 3px 0 #7f1d1d,0 6px 12px #0002}
+  .btn.grey{box-shadow:0 3px 0 #9ca3af,0 6px 12px #0002}
+  .btn.purple{box-shadow:0 3px 0 #4c1d95,0 6px 12px #0002}
+  .studentActions,.staffActions,.payActions{gap:10px}
+  .studentActions .btn,.staffActions .btn,.payActions .btn{width:min(360px,100%);padding:11px 16px;font-size:15px;border-radius:12px}
+  #uploadSisBtn::before{font-size:16px}
+  #toggleAddStudent::before,#toggleAddStaff::before{font-size:15px}
+  .searchActions{gap:8px;margin:10px auto;max-width:480px}
+  .searchActions .btn{flex:0 1 auto;margin-top:0}
+  /* Sab print buttons chotay professional */
+  .btn.printBtn,#printSearchList,#printPayment,.bookletPrintBtn{width:auto!important;flex:0 1 auto!important;padding:7px 14px!important;font-size:13px!important;font-weight:700;border-radius:9px;box-shadow:0 3px 0 #92400e,0 5px 10px #0002}
+  .btn.printBtn:active,#printSearchList:active,#printPayment:active,.bookletPrintBtn:active{box-shadow:0 1px 0 #92400e}
+  #resetSearch{width:auto;flex:0 1 auto;padding:7px 14px;font-size:13px;font-weight:700;border-radius:9px}
+  .bookletGroup .studentActions{align-items:flex-start;gap:0;margin:8px 0 2px}
+  .payRecordActions{gap:8px}
+  .payRecordActions .btn{padding:7px 14px;font-size:13px;border-radius:9px}
+  .homeTotal{font-size:15px;padding:9px 16px}
+  .genderTotal{font-size:14px;padding:8px 16px}
+  .bookletCards{gap:10px}
+  .bookletCard{padding:12px 8px;border-radius:14px}
+  .bookletCard b{font-size:24px}
+  .bookletCard span{font-size:12px}
+  .bookletGroup summary{font-size:15px}
+  .noRecord{font-size:16px;padding:14px}
+  .sisStat b{font-size:18px}
+  .payControls input{font-size:15px}
+  table.payTable{font-size:14px}
+  table.payTable input{font-size:14px}
+  .payTotal{padding:14px 12px}
+  .payTotal .payTotalLabel{font-size:15px}
+  .payTotal .payTotalValue{font-size:32px}
+  .payRecordMonth,.payRecordTotal{font-size:16px}
+  .aiLangHead{font-size:15px}
+  #aiNoticeOutputUrdu,#aiNoticeOutputEnglish{font-size:15px}
+  @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
 </style>
 </head>
 <body>
@@ -343,7 +389,7 @@
   <div id="searchTotal"></div>
   <div class="searchActions" id="searchActions">
     <button class="btn red" id="resetSearch" type="button">↺ Reset Search</button>
-    <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
+    <button class="btn gold printBtn" id="printSearchList" type="button">🖨 Print Students</button>
   </div>
   <div id="studentSearchResults"></div>
   </div>
@@ -484,7 +530,7 @@
   </table>
   </div>
   <div class="payActions">
-    <button class="btn gold" id="calculatePayment" type="button" style="font-size:19px;padding:14px 34px">🧮 Calculate Payment</button>
+    <button class="btn gold" id="calculatePayment" type="button" >🧮 Calculate Payment</button>
   </div>
   <div class="payTotal" id="payTotalBox" style="display:none">
     <div class="payTotalLabel">💰 TOTAL PEF PAYMENT</div>
@@ -492,8 +538,8 @@
     <div class="payTotalSub" id="payTotalSub"></div>
   </div>
   <div class="payActions">
-    <button class="btn" id="savePayment" type="button" style="display:none;font-size:19px">💾 Save Payment Record</button>
-    <button class="btn gold" id="printPayment" type="button">🖨 Print Payment Sheet</button>
+    <button class="btn" id="savePayment" type="button" style="display:none">💾 Save Payment Record</button>
+    <button class="btn gold printBtn" id="printPayment" type="button">🖨 Print Payment Sheet</button>
     <button class="btn" id="resetPayment" type="button">🔄 Use App Student Data Again</button>
   </div>
   <div class="msg" id="payMsg" style="text-align:center"></div>
@@ -742,7 +788,7 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisDoneTitle').textContent='Uploaded Successful';
       $('sisDoneMsg').textContent='SIS Booklet uploaded successfully. This is information only — app students data was not changed.';
       $('sisStats').innerHTML='';
-      [['Booklet Students',r.total],['Verified',r.verified],['Absent / Not Available',r.absent],['To Be Verified',r.toVerify]].forEach(([label,val])=>{
+      [['Total Students',r.total],['Last Status: Absent/Not Verified',r.absentNotVerified||0],['Last Status: Not Available/Not Available',r.notAvailable||0],['Last Status: Present/Verify',r.presentVerify||0]].forEach(([label,val])=>{
         const d=document.createElement('div'); d.className='sisStat';
         const b=document.createElement('b'); b.textContent=val; const sp=document.createElement('span'); sp.textContent=label;
         d.append(b,sp); $('sisStats').appendChild(d);
@@ -750,7 +796,7 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisReport').innerHTML='<ul>'+(r.report||[]).map(()=>'<li></li>').join('')+'</ul>';
       [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
       $('sisReport').style.display=(r.report&&r.report.length)?'block':'none';
-      $('sisMsg').textContent='Uploaded Successful: '+r.total+' booklet students, '+r.verified+' verified, '+r.absent+' absent / not available. App students data change nahi hua.';
+      $('sisMsg').textContent='Uploaded Successful: Total '+r.total+' students — Absent/Not Verified '+(r.absentNotVerified||0)+', Not Available/Not Available '+(r.notAvailable||0)+', Present/Verify '+(r.presentVerify||0)+'. App students data change nahi hua.';
       // Sirf Booklet page update hota hai; main students/Home/graphs/
       // Payment/Attendance reload ya change nahi hote.
       bookletData=Array.isArray(r.students)?r.students:[];
@@ -810,15 +856,19 @@ function renderBookletDetails(){
     return;
   }
   const norm=v=>String(v||'').trim();
-  const isVerified=s=>{ const v=norm(s.nadraStatus).toLowerCase(); return v.includes('verified') && !v.includes('to be'); };
-  const isToVerify=s=>norm(s.nadraStatus).toLowerCase().includes('to be');
-  const isAbsentStatus=s=>{ const v=norm(s.lastStatus).toLowerCase(); return v.includes('absent') || v.includes('not available'); };
-  const verified=list.filter(isVerified), toVerify=list.filter(isToVerify), absent=list.filter(isAbsentStatus);
+  // Upar sirf total tadad + teen Last Status counts (Verified / To Be
+  // Verified boxes hata diye gaye hain). Status match case/spacing ke
+  // baghair hota hai, maslan "Absent / Not Verified" bhi gin liya jata hai.
+  const statusKey=v=>norm(v).toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ');
+  const countStatus=key=>list.filter(s=>statusKey(s.lastStatus)===key).length;
+  const absentNotVerified=countStatus('absent/not verified');
+  const notAvailable=countStatus('not available/not available');
+  const presentVerify=countStatus('present/verify');
   let html='<div class="bookletCards">'
-    +'<div class="bookletCard"><b>'+list.length+'</b><span>📖 Booklet Students</span></div>'
-    +'<div class="bookletCard"><b>'+verified.length+'</b><span>✅ Verified (Nadra)</span></div>'
-    +'<div class="bookletCard"><b>'+toVerify.length+'</b><span>⏳ To Be Verified</span></div>'
-    +'<div class="bookletCard"><b>'+absent.length+'</b><span>🚫 Absent / Not Available (Last Status)</span></div>'
+    +'<div class="bookletCard"><b>'+list.length+'</b><span>👥 Total Students</span></div>'
+    +'<div class="bookletCard"><b>'+absentNotVerified+'</b><span>🚫 Last Status: Absent/Not Verified</span></div>'
+    +'<div class="bookletCard"><b>'+notAvailable+'</b><span>❓ Last Status: Not Available/Not Available</span></div>'
+    +'<div class="bookletCard"><b>'+presentVerify+'</b><span>✅ Last Status: Present/Verify</span></div>'
     +'</div>';
   let gIdx=0;
   const group=(title,arr)=>{
@@ -828,7 +878,7 @@ function renderBookletDetails(){
     const items=arr.map(s=>'<li>'+escHtml(s.name)+' — Class '+escHtml(s.class)+' (Reg: '+escHtml(s.registrationNo||'-')+')</li>').join('');
     // Click par list khulti hai; list ke upar Print tadad ke sath.
     return '<details class="bookletGroup"><summary>'+escHtml(title)+' ('+arr.length+')</summary>'
-      +'<div class="studentActions" style="justify-content:flex-start;margin:10px 0 4px"><button class="btn gold bookletPrintBtn" type="button" data-group="'+key+'">🖨 Print ('+arr.length+')</button></div>'
+      +'<div class="studentActions" style="justify-content:flex-start;margin:10px 0 4px"><button class="btn gold printBtn bookletPrintBtn" type="button" data-group="'+key+'">🖨 Print ('+arr.length+')</button></div>'
       +'<ul>'+items+'</ul></details>';
   };
   // Tamam students Last Status wise
@@ -985,7 +1035,7 @@ function renderStudentSearch(){
   students=searchResults;
   if($('searchTotal')) $('searchTotal').innerHTML='';
   if(searchResults.length){
-    const head=document.createElement('p'); head.className='msg'; head.style.fontSize='20px';
+    const head=document.createElement('p'); head.className='msg'; head.style.fontSize='16px'; head.style.fontWeight='700'; head.style.textAlign='center';
     head.textContent='👥 Total Students: '+searchResults.length+' — '+searchTitle();
     $('searchTotal').appendChild(head);
   } else {
@@ -1299,7 +1349,7 @@ function renderPaymentRecords(){
         +'<tr class="payBand"><td>Total</td><td>'+Number(rec.totalStudents||0)+'</td><td>'+Number(rec.totalPaid||0)+'</td><td>-</td><td>'+Number(rec.total||0).toLocaleString('en-PK')+'</td></tr></tbody></table>';
       detail.appendChild(wrap);
       const acts=document.createElement('div'); acts.className='payRecordActions';
-      const printBtn=document.createElement('button'); printBtn.type='button'; printBtn.className='btn gold'; printBtn.textContent='🖨 Print';
+      const printBtn=document.createElement('button'); printBtn.type='button'; printBtn.className='btn gold printBtn'; printBtn.textContent='🖨 Print';
       printBtn.addEventListener('click',()=>{
         printPaymentData({
           rows:(rec.rows||[]).map(r=>({cls:r.class,actual:Number(r.students||0),paid:Number(r.paid||0),rate:Number(r.rate||0),amount:Number(r.amount||0)})),
