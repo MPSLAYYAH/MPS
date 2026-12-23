@@ -109,8 +109,15 @@
   <h3 style="margin:14px 0 4px">Class Wise Students Graph</h3>
   <p style="margin:0 0 8px;font-size:13px;color:#555">Class par click karein, us class ke students neeche show ho jayenge. <span style="color:#2563eb;font-weight:700">■ Boys</span> <span style="color:#db2777;font-weight:700">■ Girls</span></p>
   <div id="classGraph"></div>
+  <h3 style="margin:14px 0 4px">Nadra Verification Status Graph</h3>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Category par click karein, sirf us category ke students neeche show ho jayenge.</p>
+  <div id="nadraGraph"></div>
+  <h3 style="margin:14px 0 4px">Last Status Graph</h3>
+  <p style="margin:0 0 8px;font-size:13px;color:#555">Category par click karein, sirf us category ke students neeche show ho jayenge.</p>
+  <div id="lastStatusGraph"></div>
   <label>Search Student</label><input id="studentSearch" placeholder="Name, father name or registration no likhein">
   <h3 id="selectedClassTitle" style="margin:10px 0 4px">All Students</h3>
+  <button class="btn gold" id="printStudentList" type="button">🖨 Print List</button>
   <div id="studentList"></div>
 </section>
 <section id="attendance">
@@ -289,6 +296,7 @@ $('sisFile').addEventListener('change',()=>{
 });
 let students = [];
 let selectedClass = '';
+let selectedStatus = null; // {type:'nadraStatus'|'lastStatus', value, label}
 let allStudents = [];
 async function loadStudents(){
   allStudents = await api('/api/students');
@@ -315,11 +323,70 @@ function renderClassCounts(){
     chip('Class '+c, inClass.length+' (Boys '+boys+' / Girls '+girls+')', c);
   });
   renderClassGraph();
+  renderStatusGraph('nadraGraph','nadraStatus',['Verified','To Be Verified']);
+  renderStatusGraph('lastStatusGraph','lastStatus',['Present/Verify','Not Available/Not Available']);
+}
+function updateStudentTitle(){
+  const parts=[];
+  if(selectedClass) parts.push('Class '+selectedClass);
+  if(selectedStatus) parts.push(selectedStatus.label);
+  $('selectedClassTitle').textContent=parts.length?parts.join(' — ')+' Students':'All Students';
 }
 function selectClass(cls){
-  selectedClass=cls; renderClassCounts(); renderStudents();
-  $('selectedClassTitle').textContent=cls?('Class '+cls+' Students'):'All Students';
+  selectedClass=cls; renderClassCounts(); renderStudents(); updateStudentTitle();
   if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
+}
+function selectStatus(type,value,label){
+  if(selectedStatus && selectedStatus.type===type && selectedStatus.value===value) selectedStatus=null;
+  else selectedStatus={type,value,label};
+  renderClassCounts(); renderStudents(); updateStudentTitle();
+  if($('selectedClassTitle').scrollIntoView) $('selectedClassTitle').scrollIntoView({behavior:'smooth'});
+}
+function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
+function renderStatusGraph(boxId,type,known){
+  const box=$(boxId); if(!box) return; box.innerHTML='';
+  const counts={};
+  allStudents.forEach(s=>{ const v=statusValue(s,type); counts[v]=(counts[v]||0)+1; });
+  const values=[...known];
+  Object.keys(counts).sort().forEach(v=>{ if(!values.includes(v)) values.push(v); });
+  const max=Math.max(1,...values.map(v=>counts[v]||0));
+  const colors={'Verified':'#16a34a','To Be Verified':'#d97706','Present/Verify':'#2563eb','Not Available/Not Available':'#dc2626','Not Set':'#6b7280'};
+  values.forEach(v=>{
+    const total=counts[v]||0;
+    const active=selectedStatus && selectedStatus.type===type && selectedStatus.value===v;
+    const label=(type==='nadraStatus'?'Nadra: ':'Last Status: ')+v;
+    const row=document.createElement('button'); row.type='button';
+    row.setAttribute('aria-label',label+' students show karein');
+    row.style.cssText='display:grid;grid-template-columns:minmax(120px,220px) 1fr 90px;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid '
+      +(active?'#166534':'#d1d5db')+';background:'+(active?'#dcfce7':'#fff')
+      +';border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:13px';
+    const name=document.createElement('b'); name.textContent=v;
+    const track=document.createElement('span');
+    track.style.cssText='display:block;height:20px;background:#e5e7eb;border-radius:999px;overflow:hidden;min-width:60px';
+    const bar=document.createElement('span');
+    bar.style.cssText='display:block;height:100%;border-radius:999px;background:'+(colors[v]||'#7c3aed')+';width:'+(total/max*100)+'%';
+    track.appendChild(bar);
+    const count=document.createElement('span'); count.textContent='Total '+total;
+    row.append(name,track,count);
+    row.onclick=()=>selectStatus(type,v,label);
+    box.appendChild(row);
+  });
+}
+function escHtml(x){ return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function printStudentList(){
+  const title=$('selectedClassTitle').textContent;
+  const date=new Date().toLocaleDateString('en-GB');
+  const rows=students.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.name)+'</td><td>'+escHtml(s.fatherName||'-')+'</td><td>'+escHtml(s.class)+'</td><td>'+escHtml(s.registrationNo||'-')+'</td><td>'+escHtml(s.bFormNo||'-')+'</td><td>'+escHtml(s.fatherCnic||'-')+'</td><td>'+escHtml(s.dateOfBirth||'-')+'</td><td>'+escHtml(s.whatsappNumber||'-')+'</td></tr>').join('');
+  const w=window.open('','_blank');
+  if(!w){ alert('Print window block ho gayi, pop-up allow karein.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #444;padding:5px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
+    +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<div class="meta"><span>'+escHtml(title)+' ('+students.length+')</span><span>Date: '+date+'</span></div>'
+    +'<table><thead><tr><th>Roll</th><th>Name</th><th>Father</th><th>Class</th><th>Reg No</th><th>B-Form</th><th>Father CNIC</th><th>DOB</th><th>WhatsApp</th></tr></thead><tbody>'
+    +(rows||'<tr><td colspan="9">No students found.</td></tr>')
+    +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
+    +'<script>window.onload=function(){window.print();}<\/script></body></html>');
+  w.document.close();
 }
 function renderClassGraph(){
   const box=$('classGraph'); if(!box) return; box.innerHTML='';
@@ -352,7 +419,7 @@ function renderClassGraph(){
 function renderStudents(){
   const cls=selectedClass;
   const q=$('studentSearch').value.trim().toLowerCase();
-  students=allStudents.filter(s=>(!cls||s.class===cls) && (!q ||
+  students=allStudents.filter(s=>(!cls||s.class===cls) && (!selectedStatus||statusValue(s,selectedStatus.type)===selectedStatus.value) && (!q ||
     s.name.toLowerCase().includes(q) ||
     (s.fatherName||'').toLowerCase().includes(q) ||
     String(s.registrationNo||'').toLowerCase().includes(q)));
@@ -379,6 +446,7 @@ function renderStudents(){
   });
 }
 $('studentSearch').addEventListener('input', renderStudents);
+$('printStudentList').addEventListener('click', printStudentList);
 $('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fPicture','fAdmissionDate','fMotherCnic','fSubjectGroup','fNadraStatus','fLastStatus'].forEach(i=>$(i).value=''); pendingPicture=''; $('fPicturePreview').style.display='none'; showStudentForm(false); });
 let pendingPicture='';
 $('fPicture').addEventListener('change', ()=>{
