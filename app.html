@@ -314,14 +314,7 @@
   <div class="studentActions">
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
-  <h3 style="margin:20px 0 8px;color:#0f766e">🔍 Search Students</h3>
-  <label>Student Name / Father Name / Reg No</label>
-  <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
-  <div class="searchFilters">
-    <div><label>Class</label><select id="searchClass"></select></div>
-    <div><label>Male / Female</label><select id="searchGender"><option value="">All Male / Female</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
-    <div><label>PEF / Non PEF</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
-  </div>
+  <h3 style="margin:20px 0 8px;color:#0f766e">1️⃣ Pehle Students Category Select Karein</h3>
   <div class="quickSearch">
     <button type="button" data-quick="all">👥 All Students</button>
     <button type="button" data-quick="PEF">🟢 PEF</button>
@@ -329,7 +322,16 @@
     <button type="button" data-quick="Male">👦 Male</button>
     <button type="button" data-quick="Female">👧 Female</button>
   </div>
+  <div class="searchFilters">
+    <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
+    <div><label>Class</label><select id="searchClass"></select></div>
+    <div><label>Male / Female</label><select id="searchGender"><option value="">All Male / Female</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+  </div>
+  <h3 style="margin:20px 0 8px;color:#0f766e">2️⃣ Phir Search Karein</h3>
+  <label>Student Name / Father Name / Reg No</label>
+  <input id="studentSearch" placeholder="Student name, father name ya registration number likhein" autocomplete="off">
   <div id="studentSearchResults"></div>
+  <h3 id="searchStep3" style="margin:20px 0 8px;color:#0f766e;display:none">3️⃣ Reset ya Print Karein</h3>
   <div class="searchActions" id="searchActions">
     <button class="btn red" id="resetSearch" type="button">↺ Reset Search</button>
     <button class="btn gold" id="printSearchList" type="button">🖨 Print Students</button>
@@ -888,6 +890,7 @@ function renderStudentSearch(){
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   box.innerHTML=''; searchResults=[];
   $('searchActions').style.display='none';
+  $('searchStep3').style.display='none';
   $('printSearchList').style.display='none';
   if(!searchAll && !q && !cls && !gender && !category) return;
   searchResults=allStudents.filter(s=>
@@ -901,6 +904,7 @@ function renderStudentSearch(){
   box.appendChild(head);
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
   $('searchActions').style.display='flex';
+  $('searchStep3').style.display='block';
   if(searchResults.length) $('printSearchList').style.display='block';
 }
 function renderStudents(){ renderStudentSearch(); }
