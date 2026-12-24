@@ -55,6 +55,8 @@
   .pa button.selA{background:#dc2626;color:#fff;border-color:#dc2626}
   .sent{opacity:.55}
   .msg{font-size:13px;color:#166534;margin-top:8px;min-height:16px}
+  .formError{display:none;background:#fef2f2;color:#b91c1c;border:2px solid #dc2626;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;font-weight:800;line-height:1.5;text-align:left}
+  .formError.show{display:block}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #lock{max-width:420px;margin:40px auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 6px #0002;text-align:center}
   #lock input{text-align:center;font-size:22px;letter-spacing:8px}
@@ -584,6 +586,7 @@
   <label>WhatsApp Number <span class="opt">(Optional)</span></label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit">Cancel</button>
+  <div class="formError" id="studentFormError" role="alert"></div>
   </div>
   <div class="msg" id="studentMsg" style="text-align:center;font-weight:800"></div>
 </section>
@@ -910,9 +913,49 @@ function showStudentForm(show){ syncNonPefDocs(); $('studentFormWrap').style.dis
 // Active status sath save hote hain, Cancel/Hide par student Dropped
 // hi rehta hai aur koi data change nahi hota.
 let reactiveStudentId='';
+// Duplicate entry rok (server par bhi lazmi hai, ye foran form ke
+// neeche laal error dikhane ke liye hai): Reg No spaces/dashes/
+// leading zeros ignore karke milta hai (MPS-001 = MPS 001 = mps001,
+// lekin 001 aur MPS001 alag hain); B-Form sirf mukammal 13 digit
+// par duplicate mana jata hai, khali B-Form par rok nahi lagti.
+// Error par form band nahi hota, likha data waisa hi rehta hai.
+function normalizeRegNo(v){ return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/\d+/g,m=>m.replace(/^0+(?=\d)/,'')); }
+function normalizeBFormNo(v){ return String(v||'').replace(/\D/g,''); }
+function showStudentFormError(text){
+  const box=$('studentFormError');
+  if(box){ box.textContent=text||''; box.classList.toggle('show',Boolean(text)); if(text) box.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+  $('studentMsg').textContent='';
+}
+function duplicateFormError(body,existing,failText){
+  const regChanged=!existing || normalizeRegNo(body.registrationNo)!==normalizeRegNo(existing.registrationNo);
+  const bDigits=normalizeBFormNo(body.bFormNo);
+  const bChanged=!existing || bDigits!==normalizeBFormNo(existing.bFormNo);
+  if(bChanged && String(body.bFormNo||'').trim() && bDigits.length!==13)
+    return '⚠️ B-Form adhoora hai. B-Form mukammal 13 digit likhein ya khali chhor dein. '+failText;
+  if(regChanged && !normalizeRegNo(body.registrationNo))
+    return '⚠️ Admission/Reg No sahi likhein (sirf dashes/spaces nahi). '+failText;
+  const others=(allStudents||[]).filter(s=>!existing || s.id!==existing.id);
+  const describe=(label,s)=>{
+    const status=s.status==='Dropped'?'Dropped':(s.status==='Pass Out'?'Pass Out':'Active');
+    let msg='⚠️ Duplicate Entry! Ye '+label+' pehle se '+s.name+' — Father: '+(s.fatherName||'-')+', Class '+(s.class||'-')+', '+status+' ka hai. '+failText;
+    if(status==='Dropped') msg+=' Ye bacha Dropped list mein hai, wahan search karke Reactive karein.';
+    else if(status==='Pass Out') msg+=' Ye bacha Pass Out list mein hai, wahan search karke check karein.';
+    return msg;
+  };
+  if(regChanged){
+    const hit=others.find(s=>normalizeRegNo(s.registrationNo)===normalizeRegNo(body.registrationNo));
+    if(hit) return describe('Admission/Reg No',hit);
+  }
+  if(bChanged && bDigits.length===13){
+    const hit=others.find(s=>normalizeBFormNo(s.bFormNo)===bDigits);
+    if(hit) return describe('B-Form No',hit);
+  }
+  return '';
+}
 const STUDENT_FORM_NOTE='<span class="req">*</span> wale sirf 4 fields lazmi hain: Student Name, Father Name, Class aur Reg No. Baqi sab fields optional hain — kam data de kar bhi student save ho jayega.';
 function resetStudentForm(){
   reactiveStudentId='';
+  showStudentFormError('');
   $('studentId').value=''; $('formTitle').textContent='Add Student';
   if($('formNote')) $('formNote').innerHTML=STUDENT_FORM_NOTE;
   $('saveStudent').textContent='Save Student';
@@ -936,7 +979,7 @@ function openStudentForm(s,reactive){
     : STUDENT_FORM_NOTE;
   $('saveStudent').textContent=reactive?'Save & Reactive Karein':'Save Student';
   $('cancelEdit').style.display='inline-block';
-  $('studentMsg').textContent='';
+  showStudentFormError('');
   goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'});
 }
 $('toggleAddStudent').addEventListener('click',()=>{
@@ -1731,19 +1774,29 @@ $('resetSearch').addEventListener('click', ()=>{
   $('studentSearch').focus();
 });
 $('cancelEdit').addEventListener('click', ()=>{ const wasReactive=Boolean(reactiveStudentId); resetStudentForm(); showStudentForm(false); if(wasReactive) $('studentMsg').textContent='Reactive cancel ho gaya — student Dropped hi hai, koi data change nahi hua.'; });
+// Number theek karna shuru karein to purana Duplicate error hat jaye.
+['fReg','fBForm'].forEach(id=>$(id).addEventListener('input',()=>showStudentFormError('')));
 $('saveStudent').addEventListener('click', async()=>{
   // Sirf 4 fields lazmi hain: Student Name, Father Name, Class, Reg No. Baqi sab optional.
   const requiredFields=[['fName','Student Name'],['fFather','Father Name'],['fClass','Class'],['fReg','Reg No']];
   const missing=requiredFields.filter(([id])=>!String($(id).value||'').trim());
   if(missing.length){
-    $('studentMsg').textContent='Lazmi fields bharein: '+missing.map(([,label])=>label).join(', ')+'. Baqi sab fields optional hain.';
+    showStudentFormError('Lazmi fields bharein: '+missing.map(([,label])=>label).join(', ')+'. Baqi sab fields optional hain.');
     $(missing[0][0]).focus();
     return;
   }
   const body={ name:$('fName').value.trim(), fatherName:$('fFather').value.trim(), class:$('fClass').value, registrationNo:$('fReg').value.trim(), whatsappNumber:$('fWa').value.trim(), gender:$('fGender').value, bFormNo:$('fBForm').value.trim(), fatherCnic:$('fFatherCnic').value.trim(), dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value.trim(), category:$('fCategory').value||'Non PEF', docPhoto:$('fDocPhoto').checked, docBFormCopy:$('fDocBFormCopy').checked, docFatherCnicCopy:$('fDocFatherCnicCopy').checked };
+  const id=$('studentId').value;
+  const wasReactive=Boolean(id && reactiveStudentId===id);
+  // Double entry check form par hi: Duplicate ho to neeche laal error,
+  // form khula rahe ga aur likha data waisa hi rahe ga. Server par bhi
+  // yahi rok hai, is liye koi tareeqa bypass nahi kar sakta.
+  const existing=id?(allStudents||[]).find(s=>s.id===id)||null:null;
+  const failText=!id?'Bacha add nahi hua.':(wasReactive?'Save nahi hua, student Dropped hi hai.':'Save nahi hua, purana data waisa hi hai.');
+  const dupError=duplicateFormError(body,existing,failText);
+  if(dupError){ showStudentFormError(dupError); return; }
+  showStudentFormError('');
   try{
-    const id=$('studentId').value;
-    const wasReactive=Boolean(id && reactiveStudentId===id);
     // Reactive: naya data aur Active status aik hi amal mein save hon.
     // Error aye to form khula rehta hai aur student Dropped hi rehta hai.
     if(wasReactive) await api('/api/students/'+id+'/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1754,7 +1807,7 @@ $('saveStudent').addEventListener('click', async()=>{
     showStudentForm(false);
     await loadStudents();
     $('studentMsg').textContent=wasReactive?'Student Reactive ho gaya — naya data save hai aur student Active hai ✓':(wasEdit?'Student update ho gaya. Data har jagah update hai ✓':'Student add ho gaya. Class, gender, graphs aur counts har jagah update hain ✓');
-  }catch(e){ $('studentMsg').textContent=e.message; }
+  }catch(e){ showStudentFormError(e.message); }
 });
 let attState = {};
 async function loadTodayGraph(){

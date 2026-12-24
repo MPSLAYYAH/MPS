@@ -479,6 +479,71 @@ function missingRequiredStudentFields(v) {
 function requiredStudentError(res, missing) {
   return res.status(400).json({ error: 'Lazmi fields bharein: ' + missing.join(', ') + '. Baqi sab fields optional hain.' });
 }
+// ---- Duplicate student entry rokna (PRINCIPAL SAB ka rule) ----
+// Kisi bachay ki system mein double entry nahi hogi. Admission/Serial
+// number yani Reg No, ya B-Form No, agar pehle se kisi student ka hai
+// (Active, Dropped ya Pass Out -- tamam records) to naya bacha add
+// nahi hoga aur Duplicate error aye ga. B-Form khali ho to rok nahi
+// lagti (bohat bachon ka B-Form baad mein aata hai). Update/Reactive
+// mein apna purana Reg/B-Form waisa hi rahe to save chal jata hai;
+// dusre bachay ka number likh dein to save ruk jata hai. Purane
+// pehle se mojood duplicate records delete/merge nahi hote -- AI
+// Check unhein batata rehta hai, Principal khud theek kare ga.
+// Reg No matching: spaces/dashes/leading zeros ka farq ignore hota
+// hai (MPS-001, MPS 001, mps001, MPS-1 sab aik), lekin sirf number
+// wala (001) aur letter wala (MPS001) alag rehte hain, ghalat match
+// nahi hota. B-Form sirf digits mila kar dekha jata hai aur sirf
+// mukammal 13 digit par duplicate mana jata hai.
+function normalizeRegNo(v) {
+  return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/\d+/g, (m) => m.replace(/^0+(?=\d)/, ''));
+}
+function normalizeBFormNo(v) { return String(v || '').replace(/\D/g, ''); }
+function duplicateStudentInfo(s) {
+  return { name: s.name || '', fatherName: s.fatherName || '', class: s.class || '', status: studentStatus(s) };
+}
+function duplicateStudentMessage(fieldLabel, existing, failText) {
+  const info = duplicateStudentInfo(existing);
+  let msg = '⚠️ Duplicate Entry! Ye ' + fieldLabel + ' pehle se ' + info.name +
+    ' — Father: ' + (info.fatherName || '-') + ', Class ' + (info.class || '-') + ', ' + info.status +
+    ' ka hai. ' + failText;
+  if (info.status === 'Dropped') msg += ' Ye bacha Dropped list mein hai, wahan search karke Reactive karein.';
+  else if (info.status === 'Pass Out') msg += ' Ye bacha Pass Out list mein hai, wahan search karke check karein.';
+  return msg;
+}
+// candidate: { registrationNo, bFormNo } naye/save honay walay values.
+// existingRecord: Update/Reactive mein wohi student ka purana record
+// (Add mein null). Sirf badla hua number check hota hai, taake apna
+// purana number waisa hi rehne par save chal jaye aur purani adhoori
+// B-Form entry baqi update ko na rokay. Return: null (theek hai) ya
+// { status, error, duplicate? } -- B-Form/CNIC number error mein
+// kabhi show nahi hota, sirf maujooda bachay ka naam/class/status.
+function validateStudentIdentity(students, candidate, existingRecord, failText) {
+  const regChanged = !existingRecord || normalizeRegNo(candidate.registrationNo) !== normalizeRegNo(existingRecord.registrationNo);
+  const bFormDigits = normalizeBFormNo(candidate.bFormNo);
+  const bFormChanged = !existingRecord || bFormDigits !== normalizeBFormNo(existingRecord.bFormNo);
+  if (bFormChanged && String(candidate.bFormNo || '').trim() && bFormDigits.length !== 13) {
+    return { status: 400, error: '⚠️ B-Form adhoora hai. B-Form mukammal 13 digit likhein ya khali chhor dein. ' + failText };
+  }
+  if (regChanged && !normalizeRegNo(candidate.registrationNo)) {
+    return { status: 400, error: '⚠️ Admission/Reg No sahi likhein (sirf dashes/spaces nahi). ' + failText };
+  }
+  const others = (students || []).filter((s) => !existingRecord || s.id !== existingRecord.id);
+  if (regChanged) {
+    const regKey = normalizeRegNo(candidate.registrationNo);
+    const hit = others.find((s) => normalizeRegNo(s.registrationNo) === regKey);
+    if (hit) return { status: 409, error: duplicateStudentMessage('Admission/Reg No', hit, failText), duplicate: { field: 'registrationNo', student: duplicateStudentInfo(hit) } };
+  }
+  if (bFormChanged && bFormDigits.length === 13) {
+    const hit = others.find((s) => normalizeBFormNo(s.bFormNo) === bFormDigits);
+    if (hit) return { status: 409, error: duplicateStudentMessage('B-Form No', hit, failText), duplicate: { field: 'bFormNo', student: duplicateStudentInfo(hit) } };
+  }
+  return null;
+}
+function sendIdentityError(res, problem) {
+  const body = { error: problem.error };
+  if (problem.duplicate) body.duplicate = problem.duplicate;
+  return res.status(problem.status).json(body);
+}
 // Student update ka naya record pehle copy par banta hai; validation
 // fail ho to asal record bilkul nahi badalta. Yehi tareeqa aam Update
 // aur Dropped student ke Reactive+Update dono mein chalta hai, taake
@@ -537,6 +602,9 @@ app.post('/api/students', requirePrincipal, (req, res) => {
   if (missing.length) return requiredStudentError(res, missing);
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   const data = loadData();
+  // Double entry rok: Reg No ya B-Form pehle se kisi ka ho to add nahi.
+  const identityProblem = validateStudentIdentity(data.students, { registrationNo, bFormNo }, null, 'Bacha add nahi hua.');
+  if (identityProblem) return sendIdentityError(res, identityProblem);
   const student = {
     id: crypto.randomUUID(),
     name: String(name).trim(),
@@ -903,6 +971,10 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const built = buildStudentUpdate(data.students[idx], req.body || {});
   if (built.missing.length) return requiredStudentError(res, built.missing);
   if (built.invalidClass) return res.status(400).json({ error: 'Invalid class.' });
+  // Dusre bachay ka Reg No/B-Form likh dein to save nahi hoga; apna
+  // purana number waisa hi rahe to save chal jayega.
+  const identityProblem = validateStudentIdentity(data.students, built.student, data.students[idx], 'Save nahi hua, purana data waisa hi hai.');
+  if (identityProblem) return sendIdentityError(res, identityProblem);
   data.students[idx] = built.student;
   saveData(data);
   res.json(publicStudent(data.students[idx], 'principal'));
@@ -945,6 +1017,10 @@ app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
   if (built.invalidClass || !CLASSES.includes(built.student.class)) {
     return res.status(400).json({ error: 'Invalid class. Nursery se Class 10 tak ki class choose karein.' });
   }
+  // Reactive Save par bhi duplicate rok: dusre ka Reg/B-Form ho to
+  // save nahi hoga aur student Dropped hi rahega.
+  const identityProblem = validateStudentIdentity(data.students, built.student, s, 'Save nahi hua, student Dropped hi hai.');
+  if (identityProblem) return sendIdentityError(res, identityProblem);
   const updated = built.student;
   const now = new Date().toISOString();
   if (!Array.isArray(updated.dropHistory)) updated.dropHistory = [];
