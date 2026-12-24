@@ -1895,32 +1895,55 @@ app.put('/api/result-settings', requirePrincipal, (req, res) => {
 
 
 // ---- School Time Table (Principal only, Services page) ----
-// Poore school ka ek hi time table: Assembly, 5 Period aur Break
-// 30 minute. Break Position (1-4) se Break Period 1/2/3/4 ke baad
-// aage peeche adjust ho sakta hai, default Period 3 ke baad.
-// Nursery se Class 10 har class ki row, har khane mein subject +
-// teacher. Assembly, har Period aur Break ka time Principal khud
-// badal sakta hai. Poora timetable (break position samait)
-// DATA_DIR/timetable.json mein atomic save + .bak backup ke sath
-// mehfooz hota hai, redeploy/restart par nahi urta.
+// Poore school ka ek hi time table: Assembly, Period aur Break
+// 30 minute. Period ki tadad 2 se 10 tak kam zyada ho sakti hai
+// (default 5, ➕ Add Period / ➖ Remove Period). Break Position se
+// Break kisi bhi period ke baad aage peeche adjust ho sakta hai,
+// default Period 3 ke baad. Nursery se Class 10 har class ki row,
+// har khane mein subject + teacher. Assembly, har Period aur Break
+// ka time Principal khud badal sakta hai. Poora timetable (period
+// tadad aur break position samait) DATA_DIR/timetable.json mein
+// atomic save + .bak backup ke sath mehfooz hota hai,
+// redeploy/restart par nahi urta.
 const TIMETABLE_FILE = path.join(DATA_DIR, 'timetable.json');
+const TT_MIN_PERIODS = 2, TT_MAX_PERIODS = 10, TT_DEFAULT_PERIODS = 5;
 const TT_DEFAULT_TIMES = {
   assembly: '7:00–7:20 AM', p1: '7:20–8:00', p2: '8:00–8:40',
-  p3: '8:40–9:20', break: '9:20–9:50', p4: '9:50–10:30', p5: '10:30–11:10'
+  p3: '8:40–9:20', break: '9:20–9:50', p4: '9:50–10:30', p5: '10:30–11:10',
+  p6: '11:10–11:50', p7: '11:50–12:30', p8: '12:30–1:10',
+  p9: '1:10–1:50', p10: '1:50–2:30'
 };
 function normalizeTimetable(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
+  const srcRows = (src.rows && typeof src.rows === 'object') ? src.rows : {};
+  // Period tadad: sahi value (2-10) wohi. Purani saved file mein ye
+  // field hai hi nahi, ya ghalat value aye (0, 99, text), to rows ki
+  // lambai se andaza, warna default 5 — tadad hamesha 2-10 ke andar
+  // rehti hai aur purana data bilkul nahi urta.
+  let periodCount = Math.floor(Number(src.periodCount));
+  if (!Number.isFinite(periodCount) || periodCount < TT_MIN_PERIODS || periodCount > TT_MAX_PERIODS) {
+    let inferred = 0;
+    CLASSES.forEach(cls => {
+      if (Array.isArray(srcRows[cls])) inferred = Math.max(inferred, srcRows[cls].length);
+    });
+    periodCount = inferred >= TT_MIN_PERIODS
+      ? Math.min(inferred, TT_MAX_PERIODS)
+      : TT_DEFAULT_PERIODS;
+  }
   const srcTimes = (src.times && typeof src.times === 'object') ? src.times : {};
   const times = {};
-  Object.keys(TT_DEFAULT_TIMES).forEach(k => {
+  ['assembly', 'break'].concat(
+    Array.from({ length: periodCount }, (_, i) => 'p' + (i + 1))
+  ).forEach(k => {
     const v = typeof srcTimes[k] === 'string' ? srcTimes[k].trim().slice(0, 40) : '';
-    times[k] = v || TT_DEFAULT_TIMES[k];
+    times[k] = v || TT_DEFAULT_TIMES[k] || '';
   });
-  const srcRows = (src.rows && typeof src.rows === 'object') ? src.rows : {};
   const rows = {};
   CLASSES.forEach(cls => {
     const cells = Array.isArray(srcRows[cls]) ? srcRows[cls] : [];
-    rows[cls] = [0, 1, 2, 3, 4].map(p => {
+    // Har row ki lambai period tadad ke barabar: kam hon to khali
+    // khane jud jate hain, zyada hon to akhri kat jate hain.
+    rows[cls] = Array.from({ length: periodCount }, (_, p) => {
       const cell = (cells[p] && typeof cells[p] === 'object') ? cells[p] : {};
       return {
         subject: String(cell.subject || '').trim().slice(0, 40),
@@ -1928,12 +1951,14 @@ function normalizeTimetable(raw) {
       };
     });
   });
-  // Break kis period ke baad hai: sirf 1, 2, 3 ya 4. Purani saved
-  // file mein ye field hai hi nahi, ya ghalat value aye, to safe
-  // default After Period 3 — purana data bilkul nahi urta.
-  const bp = Number(src.breakPosition);
-  const breakPosition = (bp === 1 || bp === 2 || bp === 3 || bp === 4) ? bp : 3;
-  return { times, breakPosition, rows };
+  // Break kis period ke baad hai: 1 se (tadad-1) tak. Purani saved
+  // file mein ye field hai hi nahi, ya ghalat/bahar ki value aye, to
+  // safe default After Period 3 (tadad kam ho to akhri mumkin jagah).
+  const bp = Math.floor(Number(src.breakPosition));
+  const breakPosition = (Number.isFinite(bp) && bp >= 1)
+    ? Math.min(bp, periodCount - 1)
+    : Math.min(3, periodCount - 1);
+  return { periodCount, times, breakPosition, rows };
 }
 function loadTimetable() {
   return normalizeTimetable(loadJsonWithBackup(TIMETABLE_FILE));

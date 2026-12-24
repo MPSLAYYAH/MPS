@@ -444,6 +444,9 @@
   .svcTtTimes label{margin:0}
   .svcTtTimes input,.svcTtTimes select{padding:8px;font-size:14px;text-align:center;font-weight:700;color:#14532d}
   .svcTtTimes .ttBreakTime input,.svcTtTimes .ttBreakPos select{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+  #ttPeriodTimes{display:contents}
+  .ttPeriodCount{align-self:center;font-weight:900;color:#14532d;font-size:14px}
+  #ttAddPeriod:disabled,#ttRemovePeriod:disabled{opacity:.45;cursor:not-allowed}
   .svcTtWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid #99f6e4;border-radius:12px}
   .svcTtTable{border-collapse:collapse;min-width:980px;width:100%}
   .svcTtTable th{background:#065f2e;color:#fff;padding:8px 6px;font-size:14px;text-align:center}
@@ -913,21 +916,17 @@
 
   <div class="svcCard">
     <h3>🕐 School Time Table</h3>
-    <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir Period, <b>Break 30 minute</b> aur baqi Period.<br>Assembly, har Period aur Break ka time aap khud badal sakte hain, <b>Break Position</b> se Break aage peeche adjust bhi kar sakte hain. Subject likhein ya list se chunein, teacher Staff list se select karein, phir <b>Save Time Table</b> dabayen.</p>
+    <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir Period, <b>Break 30 minute</b> aur baqi Period.<br>Assembly, har Period aur Break ka time aap khud badal sakte hain, <b>Break Position</b> se Break aage peeche adjust bhi kar sakte hain, aur <b>➕ Add Period / ➖ Remove Period</b> se period ki tadad bhi kam zyada kar sakte hain (2 se 10 period). Subject likhein ya list se chunein, teacher Staff list se select karein, phir <b>Save Time Table</b> dabayen.</p>
     <div class="svcTtTimes">
       <div><label>Assembly Time</label><input id="ttTimeAssembly" value="7:00–7:20 AM"></div>
-      <div><label>Period 1 Time</label><input id="ttTimeP1" value="7:20–8:00"></div>
-      <div><label>Period 2 Time</label><input id="ttTimeP2" value="8:00–8:40"></div>
-      <div><label>Period 3 Time</label><input id="ttTimeP3" value="8:40–9:20"></div>
+      <div id="ttPeriodTimes"></div>
       <div class="ttBreakTime"><label>Break Time (30 Min)</label><input id="ttTimeBreak" value="9:20–9:50"></div>
-      <div class="ttBreakPos"><label>Break Position</label><select id="ttBreakPosition">
-        <option value="1">After Period 1</option>
-        <option value="2">After Period 2</option>
-        <option value="3" selected>After Period 3</option>
-        <option value="4">After Period 4</option>
-      </select></div>
-      <div><label>Period 4 Time</label><input id="ttTimeP4" value="9:50–10:30"></div>
-      <div><label>Period 5 Time</label><input id="ttTimeP5" value="10:30–11:10"></div>
+      <div class="ttBreakPos"><label>Break Position</label><select id="ttBreakPosition"></select></div>
+    </div>
+    <div class="svcBtnRow">
+      <button class="btn grey small" id="ttAddPeriod" type="button">➕ Add Period</button>
+      <button class="btn grey small" id="ttRemovePeriod" type="button">➖ Remove Period</button>
+      <span class="ttPeriodCount" id="ttPeriodCount"></span>
     </div>
     <datalist id="ttSubjects">
       <option value="English"></option><option value="Urdu"></option><option value="Math"></option>
@@ -4068,52 +4067,109 @@ async function svcSaveSetting(){
 }
 
 // ---- School Time Table (Services, Principal only) ----
-// Poore school ka ek hi time table: upar Assembly, phir 5 Period aur
-// Break 30 minute. Break Position select se Break Period 1/2/3/4 ke
-// baad aage peeche adjust ho sakta hai (default Period 3 ke baad).
-// Nursery se Class 10 har class ki row. Assembly, har Period aur
-// Break ka time Principal khud badal sakta hai; poora timetable
-// (break position samait) server par DATA_DIR/timetable.json mein
-// mehfooz hota hai. Staff ko nahi milta.
-const TT_TIME_IDS={assembly:'ttTimeAssembly',p1:'ttTimeP1',p2:'ttTimeP2',p3:'ttTimeP3',break:'ttTimeBreak',p4:'ttTimeP4',p5:'ttTimeP5'};
-const TT_DEFAULT_TIMES={assembly:'7:00–7:20 AM',p1:'7:20–8:00',p2:'8:00–8:40',p3:'8:40–9:20',break:'9:20–9:50',p4:'9:50–10:30',p5:'10:30–11:10'};
+// Poore school ka ek hi time table: upar Assembly, phir Period aur
+// Break 30 minute. Period ki tadad ➕ Add Period / ➖ Remove Period se
+// 2 se 10 tak kam zyada ho sakti hai (default 5). Break Position select
+// se Break kisi bhi period ke baad aage peeche adjust ho sakta hai
+// (default Period 3 ke baad). Nursery se Class 10 har class ki row.
+// Assembly, har Period aur Break ka time Principal khud badal sakta
+// hai; poora timetable (period tadad aur break position samait)
+// server par DATA_DIR/timetable.json mein mehfooz hota hai.
+// Staff ko nahi milta.
+const TT_MIN_PERIODS=2, TT_MAX_PERIODS=10, TT_DEFAULT_PERIODS=5;
+const TT_DEFAULT_TIMES={assembly:'7:00–7:20 AM',p1:'7:20–8:00',p2:'8:00–8:40',p3:'8:40–9:20',break:'9:20–9:50',p4:'9:50–10:30',p5:'10:30–11:10',p6:'11:10–11:50',p7:'11:50–12:30',p8:'12:30–1:10',p9:'1:10–1:50',p10:'1:50–2:30'};
 let ttLoaded=false;
 let ttStaffNames=[];
+let ttPeriodCount=TT_DEFAULT_PERIODS;
 function ttClassLabel(cls){ return (cls==='Nursery'||cls==='Prep')?cls:'Class '+cls; }
+// Period tadad hamesha 2-10 ke andar. Ghalat value (text, khali) par
+// rows ki lambai se andaza, warna default 5 — purana data na uray.
+function ttValidPeriodCount(v, rows){
+  const n=Math.floor(Number(v));
+  if(Number.isFinite(n) && n>=TT_MIN_PERIODS && n<=TT_MAX_PERIODS) return n;
+  let inferred=0;
+  if(rows && typeof rows==='object')
+    CLASSES.forEach(cls=>{ if(Array.isArray(rows[cls])) inferred=Math.max(inferred, rows[cls].length); });
+  if(inferred>=TT_MIN_PERIODS) return Math.min(inferred, TT_MAX_PERIODS);
+  return TT_DEFAULT_PERIODS;
+}
 function ttTimesFromInputs(){
   const times={};
-  Object.keys(TT_TIME_IDS).forEach(k=>{ const el=$(TT_TIME_IDS[k]); times[k]=el?el.value.trim():TT_DEFAULT_TIMES[k]; });
+  const asm=$('ttTimeAssembly'), brk=$('ttTimeBreak');
+  times.assembly=asm?asm.value.trim():TT_DEFAULT_TIMES.assembly;
+  for(let p=1;p<=ttPeriodCount;p++){
+    const el=$('ttTimeP'+p);
+    times['p'+p]=el?el.value.trim():(TT_DEFAULT_TIMES['p'+p]||'');
+  }
+  times.break=brk?brk.value.trim():TT_DEFAULT_TIMES.break;
   return times;
 }
+// Period time khane tadad ke hisab se bante hain. Naya period juday to
+// us ka time khana khud aa jata hai (default agla time, editable).
+function ttRenderPeriodTimeInputs(times){
+  const wrap=$('ttPeriodTimes'); if(!wrap) return;
+  wrap.innerHTML='';
+  for(let p=1;p<=ttPeriodCount;p++){
+    const div=document.createElement('div');
+    const label=document.createElement('label'); label.textContent='Period '+p+' Time';
+    const input=document.createElement('input');
+    input.id='ttTimeP'+p;
+    const v=times && typeof times['p'+p]==='string' ? times['p'+p].trim() : '';
+    input.value=v || TT_DEFAULT_TIMES['p'+p] || '';
+    input.addEventListener('input', ttRenderHead);
+    div.appendChild(label); div.appendChild(input);
+    wrap.appendChild(div);
+  }
+}
 function ttApplyTimes(times){
-  Object.keys(TT_TIME_IDS).forEach(k=>{
-    const el=$(TT_TIME_IDS[k]); if(!el) return;
-    el.value=(times && typeof times[k]==='string' && times[k].trim())?times[k]:TT_DEFAULT_TIMES[k];
-  });
+  const asm=$('ttTimeAssembly'), brk=$('ttTimeBreak');
+  if(asm) asm.value=(times && typeof times.assembly==='string' && times.assembly.trim())?times.assembly:TT_DEFAULT_TIMES.assembly;
+  if(brk) brk.value=(times && typeof times.break==='string' && times.break.trim())?times.break:TT_DEFAULT_TIMES.break;
+  ttRenderPeriodTimeInputs(times||{});
   ttRenderHead();
 }
-// Break kis period ke baad hai: 1, 2, 3 (default) ya 4.
-// Ghalat/purani value (ya purani saved file jis mein ye hai hi nahi)
-// par default After Period 3, taake purana data na uray.
-function ttValidBreakPosition(v){
-  const n=Number(v);
-  return (n===1||n===2||n===3||n===4)?n:3;
+// Break kis period ke baad hai: 1 se (tadad-1) tak, default Period 3
+// ke baad. Ghalat/purani value (ya purani saved file jis mein ye hai
+// hi nahi) par default, aur tadad kam honay par akhri mumkin jagah
+// par adjust — table kabhi nahi toot-ta.
+function ttValidBreakPosition(v, count){
+  const total=ttValidPeriodCount(count===undefined?ttPeriodCount:count);
+  const n=Math.floor(Number(v));
+  // Tadad kam honay se position bahar ho jaye to akhri mumkin jagah par.
+  if(Number.isFinite(n) && n>=1) return Math.min(n, total-1);
+  return Math.min(3, total-1);
 }
 function ttBreakPosition(){
   const el=$('ttBreakPosition');
   return ttValidBreakPosition(el?el.value:3);
 }
-function ttApplyBreakPosition(v){
-  const el=$('ttBreakPosition');
-  if(el) el.value=String(ttValidBreakPosition(v));
+// Break Position ke option period tadad ke hisab se bante hain.
+function ttRenderBreakOptions(selected){
+  const el=$('ttBreakPosition'); if(!el) return;
+  const pos=ttValidBreakPosition(selected);
+  el.innerHTML='';
+  for(let p=1;p<=ttPeriodCount-1;p++){
+    const o=document.createElement('option');
+    o.value=String(p); o.textContent='After Period '+p;
+    el.appendChild(o);
+  }
+  el.value=String(pos);
 }
-// Column tarteeb break position ke hisab se: Class, phir Period 1-5,
-// BREAK column select ki hui jagah par. Misal After Period 2:
+function ttApplyBreakPosition(v){ ttRenderBreakOptions(v); }
+function ttUpdatePeriodButtons(){
+  const add=$('ttAddPeriod'), rem=$('ttRemovePeriod'), label=$('ttPeriodCount');
+  if(add) add.disabled=ttPeriodCount>=TT_MAX_PERIODS;
+  if(rem) rem.disabled=ttPeriodCount<=TT_MIN_PERIODS;
+  if(label) label.textContent='Periods: '+ttPeriodCount+' ('+TT_MIN_PERIODS+'–'+TT_MAX_PERIODS+')';
+}
+// Column tarteeb break position ke hisab se: Class, phir saare Period,
+// BREAK column select ki hui jagah par. Misal 5 period, After Period 2:
 // Class, Period 1, Period 2, BREAK, Period 3, Period 4, Period 5.
-function ttColumns(t, breakPosition){
-  const pos=ttValidBreakPosition(breakPosition);
+function ttColumns(t, breakPosition, count){
+  const total=ttValidPeriodCount(count===undefined?ttPeriodCount:count);
+  const pos=ttValidBreakPosition(breakPosition, total);
   const cols=[['Class','']];
-  for(let p=1;p<=5;p++){
+  for(let p=1;p<=total;p++){
     cols.push(['Period '+p, t['p'+p]]);
     if(p===pos) cols.push(['BREAK', t.break]);
   }
@@ -4126,7 +4182,10 @@ function ttRenderHead(){
 }
 function ttEmptyRows(){
   const rows={};
-  CLASSES.forEach(cls=>{ rows[cls]=[0,1,2,3,4].map(()=>({subject:'',teacher:''})); });
+  CLASSES.forEach(cls=>{
+    rows[cls]=[];
+    for(let p=0;p<ttPeriodCount;p++) rows[cls].push({subject:'',teacher:''});
+  });
   return rows;
 }
 function ttRenderRows(rows){
@@ -4138,7 +4197,7 @@ function ttRenderRows(rows){
     const tdCls=document.createElement('td'); tdCls.className='ttClass'; tdCls.textContent=ttClassLabel(cls);
     tr.appendChild(tdCls);
     const breakPos=ttBreakPosition();
-    for(let p=0;p<5;p++){
+    for(let p=0;p<ttPeriodCount;p++){
       // Break Period (breakPos) ke baad hai, yani period index
       // breakPos se pehle wala column. Subjects/teachers apne
       // period index ke sath hi rehte hain, sirf BREAK column shift hota hai.
@@ -4175,11 +4234,49 @@ function ttCollect(){
     const cls=el.dataset.class, p=Number(el.dataset.period);
     if(rows[cls] && rows[cls][p]) rows[cls][p].teacher=el.value.trim();
   });
-  return {times:ttTimesFromInputs(), breakPosition:ttBreakPosition(), rows:rows};
+  return {periodCount:ttPeriodCount, times:ttTimesFromInputs(), breakPosition:ttBreakPosition(), rows:rows};
+}
+// ➕ Add Period: naya period akhir mein jud jata hai, us ka time khana
+// aur har class mein subject/teacher khana khud aa jata hai. Baqi
+// periods ke times/subjects/teachers pehle collect karke barqarar.
+function ttAddPeriod(){
+  if(appRole==='staff') return;
+  if(ttPeriodCount>=TT_MAX_PERIODS){
+    svcMsg('ttMsg','⚠️ Maximum '+TT_MAX_PERIODS+' periods ho sakte hain.','err');
+    return;
+  }
+  const current=ttCollect();
+  ttPeriodCount++;
+  ttRenderPeriodTimeInputs(current.times);
+  ttRenderBreakOptions(current.breakPosition);
+  ttRenderHead();
+  ttRenderRows(current.rows);
+  ttUpdatePeriodButtons();
+  svcMsg('ttMsg','➕ Period '+ttPeriodCount+' add ho gaya. Time, subject aur teacher set karke Save Time Table dabayen.','ok');
+}
+// ➖ Remove Period: akhri period hat-ta hai, magar pehle confirm ke us
+// period ke subjects/teachers mit jayen ge. Cancel par kuch nahi hota.
+function ttRemovePeriod(){
+  if(appRole==='staff') return;
+  if(ttPeriodCount<=TT_MIN_PERIODS){
+    svcMsg('ttMsg','⚠️ Kam se kam '+TT_MIN_PERIODS+' period lazmi hain.','err');
+    return;
+  }
+  const ok=confirm('Remove Period '+ttPeriodCount+'?\n\nAkhri period (Period '+ttPeriodCount+') ke subjects aur teachers mit jayen ge.\nOK dabayen to period hat jayega, Cancel dabayen to kuch nahi hoga.');
+  if(!ok) return;
+  const current=ttCollect();
+  ttPeriodCount--;
+  ttRenderPeriodTimeInputs(current.times);
+  // Break position nayi tadad se bahar ho to akhri mumkin jagah par.
+  ttRenderBreakOptions(current.breakPosition);
+  ttRenderHead();
+  ttRenderRows(current.rows);
+  ttUpdatePeriodButtons();
+  svcMsg('ttMsg','➖ Period hat gaya, ab '+ttPeriodCount+' period hain. Save Time Table dabane se mehfooz ho jayega.','ok');
 }
 function ttClashWarnings(rows){
   const warnings=[];
-  for(let p=0;p<5;p++){
+  for(let p=0;p<ttPeriodCount;p++){
     const seen={};
     CLASSES.forEach(cls=>{
       const teacher=((rows[cls]||[])[p]||{}).teacher||'';
@@ -4226,15 +4323,20 @@ async function ttLoad(){
   try{
     const data=await api('/api/timetable');
     const tt=(data && data.timetable)?data.timetable:{};
-    // Purani saved file mein breakPosition na ho to default After Period 3.
+    // Purani saved file mein periodCount na ho to rows se andaza,
+    // warna default 5. BreakPosition na ho to After Period 3.
+    ttPeriodCount=ttValidPeriodCount(tt.periodCount, tt.rows);
     ttApplyBreakPosition(tt.breakPosition);
     ttApplyTimes(tt.times||{});
     ttRenderRows(tt.rows||ttEmptyRows());
+    ttUpdatePeriodButtons();
     ttLoaded=true;
   }catch(e){
+    ttPeriodCount=TT_DEFAULT_PERIODS;
     ttApplyBreakPosition(3);
     ttApplyTimes({});
     ttRenderRows(ttEmptyRows());
+    ttUpdatePeriodButtons();
     svcMsg('ttMsg','Saved Time Table load nahi hua: '+e.message,'err');
   }
 }
@@ -4256,14 +4358,15 @@ async function ttSave(){
 }
 function ttPrintHtml(timetable){
   const t=timetable.times, rows=timetable.rows;
-  const breakPos=ttValidBreakPosition(timetable.breakPosition);
+  const total=ttValidPeriodCount(timetable.periodCount, rows);
+  const breakPos=ttValidBreakPosition(timetable.breakPosition, total);
   const logo=window.location.origin+'/logo.jpg';
-  const headCols=ttColumns(t, breakPos);
+  const headCols=ttColumns(t, breakPos, total);
   const thead='<tr>'+headCols.map(c=>'<th'+(c[0]==='BREAK'?' class="breakHead"':'')+'>'+escHtml(c[0])+(c[1]?'<small>'+escHtml(c[1])+'</small>':'')+'</th>').join('')+'</tr>';
   const tbody=CLASSES.map(cls=>{
     const cells=rows[cls]||[];
     let row='<tr><td class="cls">'+escHtml(ttClassLabel(cls))+'</td>';
-    for(let p=0;p<5;p++){
+    for(let p=0;p<total;p++){
       if(p===breakPos) row+='<td class="breakCell">30 Min</td>';
       const cell=cells[p]||{};
       row+='<td class="cell">'+(cell.subject?'<b>'+escHtml(cell.subject)+'</b>':'<b>—</b>')
@@ -4271,18 +4374,23 @@ function ttPrintHtml(timetable){
     }
     return row+'</tr>';
   }).join('');
+  // Zyada period hon to font/column chota, taake poora table ek hi
+  // A4 landscape page par aye.
+  const fs=total<=5 ? {table:12,th:13,thSmall:10.5,tdPad:'4px 5px',tdH:37,cellB:12.5,cellSmall:10.5}
+    : total<=7 ? {table:11,th:12,thSmall:9.5,tdPad:'3px 4px',tdH:34,cellB:11.5,cellSmall:9.5}
+    : {table:10,th:11,thSmall:9,tdPad:'3px 3px',tdH:32,cellB:10.5,cellSmall:9};
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>School Time Table — Madina Public School</title><style>'
     +svcPrintCss('landscape')
     +'.head{gap:12px}.logo{width:56px;height:56px}h1{font-size:26px}'
     +'.ttTitle{text-align:center;font-size:19px;font-weight:bold;color:#a87e0a;margin:2px 0 8px;letter-spacing:.5px}'
     +'.assembly{background:#fdf8e3;border:2px solid #c9a227;border-radius:8px;text-align:center;font-size:15px;font-weight:bold;color:#92400e;padding:7px 6px;margin-bottom:9px}'
-    +'table{font-size:12px}th{background:#065f2e;color:#fff;padding:6px 4px;font-size:13px}'
-    +'th small{display:block;font-weight:normal;font-size:10.5px}'
+    +'table{font-size:'+fs.table+'px}th{background:#065f2e;color:#fff;padding:6px 4px;font-size:'+fs.th+'px}'
+    +'th small{display:block;font-weight:normal;font-size:'+fs.thSmall+'px}'
     +'th.breakHead{background:#b45309}'
-    +'td{padding:4px 5px;height:37px;text-align:center}'
+    +'td{padding:'+fs.tdPad+';height:'+fs.tdH+'px;text-align:center}'
     +'tbody tr:nth-child(even) td{background:#f0fdfa}'
     +'td.cls{font-weight:bold;color:#065f2e;background:#e8f5ec;white-space:nowrap}'
-    +'td.cell b{font-size:12.5px}td.cell small{display:block;color:#555;font-size:10.5px;margin-top:1px}'
+    +'td.cell b{font-size:'+fs.cellB+'px}td.cell small{display:block;color:#555;font-size:'+fs.cellSmall+'px;margin-top:1px}'
     +'td.breakCell{background:#fdf8e3;color:#b45309;font-weight:bold;white-space:nowrap}'
     +'.ttFoot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px}'
     +'.ttFoot .holiday{font-size:13px;color:#444}'
@@ -4306,10 +4414,14 @@ function ttPrint(){
 }
 function ttInit(){
   if(!$('ttBody')) return;
+  ttPeriodCount=TT_DEFAULT_PERIODS;
   ttApplyBreakPosition(3);
   ttApplyTimes({});
   ttRenderRows(ttEmptyRows());
-  Object.values(TT_TIME_IDS).forEach(id=>{ const el=$(id); if(el) el.addEventListener('input', ttRenderHead); });
+  ttUpdatePeriodButtons();
+  ['ttTimeAssembly','ttTimeBreak'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('input', ttRenderHead); });
+  const addBtn=$('ttAddPeriod'); if(addBtn) addBtn.addEventListener('click', ttAddPeriod);
+  const remBtn=$('ttRemovePeriod'); if(remBtn) remBtn.addEventListener('click', ttRemovePeriod);
   // Break Position badalte hi BREAK column wahi shift ho jaye.
   // Pehle screen par likhe subjects/teachers collect kar lo, phir
   // wohi rows nayi tarteeb mein render karo taake kuch kharab na ho.
