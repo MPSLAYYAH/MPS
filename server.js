@@ -1784,6 +1784,506 @@ app.delete('/api/gallery/:id', requirePrincipal, (req, res) => {
 
 
 
+// ---- Income & Expense Register (Principal only, Services page) ----
+// School ka month wise hisab: Income (PEF Payment/Donation/Other) aur
+// Expense (Salary/Bijli/Repair waghera), DATA_DIR/income-expense.json
+// mein atomic save + .bak backup ke sath mehfooz -- restart/redeploy
+// par data nahi urta. Payment tab mein Save Payment Record honay par
+// us month ki PEF Payment income entry khud ban/update ho jati hai
+// (source: 'payment-record', ek month ki sirf ek entry, duplicate
+// nahi); payment record delete ho to linked entry bhi hat jati hai,
+// manual entries ko haath nahi lagta. Linked entry register se
+// Update/Delete nahi hoti -- woh Payment tab se badalti hai.
+const INCOME_EXPENSE_FILE = path.join(DATA_DIR, 'income-expense.json');
+const IE_CATEGORIES = {
+  income: ['PEF Payment', 'Donation', 'Other Income'],
+  expense: ['Salary', 'Bijli Bill', 'Repair/Maintenance', 'Stationery',
+    'Furniture/Stock Purchase', 'Science Lab', 'Transport', 'Function', 'Other Expense']
+};
+const IE_METHODS = ['Cash', 'Bank', 'Easypaisa', 'JazzCash', 'Cheque'];
+function ieCleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 160); }
+function ieCleanDate(v) {
+  const s = String(v || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const d = new Date(s + 'T00:00:00Z');
+  return (!isNaN(d) && d.toISOString().slice(0, 10) === s) ? s : '';
+}
+function ieCleanEntry(e) {
+  if (!e || typeof e !== 'object') return null;
+  const type = e.type === 'expense' ? 'expense' : (e.type === 'income' ? 'income' : '');
+  if (!type) return null;
+  const amount = Math.round(Number(e.amount) * 100) / 100;
+  const date = ieCleanDate(e.date);
+  if (!Number.isFinite(amount) || amount <= 0 || !date) return null;
+  const paymentMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(e.paymentMonth || ''))
+    ? String(e.paymentMonth) : '';
+  const linked = e.source === 'payment-record' && !!paymentMonth;
+  return {
+    id: ieCleanText(e.id, 80) || ('ie-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)),
+    type,
+    category: IE_CATEGORIES[type].includes(e.category)
+      ? e.category : (type === 'income' ? 'Other Income' : 'Other Expense'),
+    amount: Math.min(amount, 1000000000),
+    date,
+    party: ieCleanText(e.party, 160),
+    method: IE_METHODS.includes(e.method) ? e.method : 'Cash',
+    billNo: ieCleanText(e.billNo, 80),
+    remarks: ieCleanText(e.remarks, 400),
+    source: linked ? 'payment-record' : 'manual',
+    paymentMonth: linked ? paymentMonth : '',
+    createdAt: ieCleanText(e.createdAt, 40),
+    updatedAt: ieCleanText(e.updatedAt, 40)
+  };
+}
+function loadIncomeExpense() {
+  const data = loadJsonWithBackup(INCOME_EXPENSE_FILE);
+  const list = data && Array.isArray(data.entries) ? data.entries : [];
+  const entries = list.map(ieCleanEntry).filter(Boolean);
+  entries.sort((a, b) => String(a.date).localeCompare(String(b.date))
+    || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  return { entries };
+}
+function saveIncomeExpense(data) {
+  saveJsonAtomic(INCOME_EXPENSE_FILE, { entries: data.entries });
+}
+function ieValidateEntry(body) {
+  const type = String((body && body.type) || '').trim();
+  if (type !== 'income' && type !== 'expense')
+    return { error: 'Please select Income or Expense.' };
+  const category = String((body && body.category) || '').trim();
+  if (!IE_CATEGORIES[type].includes(category))
+    return { error: 'Please select a valid Category for ' + (type === 'income' ? 'Income' : 'Expense') + '.' };
+  const amountRaw = body && body.amount;
+  const amount = Number(amountRaw);
+  if (amountRaw === '' || amountRaw == null || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000)
+    return { error: 'Amount is not correct. Please write amount in Rs. more than 0.' };
+  const dateRaw = String((body && body.date) || '').trim();
+  if (!ieCleanDate(dateRaw))
+    return { error: 'Please select a valid Date.' };
+  const method = String((body && body.method) || 'Cash').trim();
+  if (!IE_METHODS.includes(method))
+    return { error: 'Please select a valid Payment Method: Cash, Bank, Easypaisa, JazzCash or Cheque.' };
+  return {
+    entry: {
+      type, category,
+      amount: Math.round(amount * 100) / 100,
+      date: ieCleanDate(dateRaw),
+      party: ieCleanText(body && body.party, 160),
+      method,
+      billNo: ieCleanText(body && body.billNo, 80),
+      remarks: ieCleanText(body && body.remarks, 400)
+    }
+  };
+}
+const IE_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'];
+function ieMonthLabel(month) {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(month || ''));
+  return m ? IE_MONTH_NAMES[Number(m[2]) - 1] + ' ' + m[1] : String(month || '');
+}
+// Payment record save/update par linked PEF income entry upsert karo:
+// ek month, ek hi entry. Total 0 ho to entry hat jaye (income 0 nahi
+// hoti). Manual PEF Payment entry ko kabhi haath nahi lagta.
+function syncPaymentIncomeEntry(record) {
+  const data = loadIncomeExpense();
+  const idx = data.entries.findIndex(e => e.source === 'payment-record' && e.paymentMonth === record.month);
+  const total = Math.round(Number(record.total) * 100) / 100;
+  if (!Number.isFinite(total) || total <= 0) {
+    if (idx >= 0) { data.entries.splice(idx, 1); saveIncomeExpense(data); }
+    return null;
+  }
+  const now = new Date().toISOString();
+  const fields = {
+    type: 'income',
+    category: 'PEF Payment',
+    amount: total,
+    date: String(record.updatedAt || now).slice(0, 10),
+    party: 'Punjab Education Foundation',
+    method: 'Bank',
+    billNo: '',
+    remarks: 'PEF Monthly Payment — ' + ieMonthLabel(record.month),
+    source: 'payment-record',
+    paymentMonth: record.month,
+    updatedAt: now
+  };
+  let entry;
+  if (idx >= 0) {
+    entry = Object.assign({}, data.entries[idx], fields);
+    data.entries[idx] = entry;
+  } else {
+    entry = Object.assign({
+      id: 'ie-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+      createdAt: now
+    }, fields);
+    data.entries.push(entry);
+  }
+  saveIncomeExpense(data);
+  return entry;
+}
+function removePaymentIncomeEntry(month) {
+  const data = loadIncomeExpense();
+  const next = data.entries.filter(e => !(e.source === 'payment-record' && e.paymentMonth === month));
+  if (next.length !== data.entries.length) {
+    data.entries = next;
+    saveIncomeExpense(data);
+  }
+}
+app.get('/api/income-expense', requirePrincipal, (req, res) => {
+  res.json({ entries: loadIncomeExpense().entries });
+});
+app.post('/api/income-expense/entries', requirePrincipal, (req, res) => {
+  const checked = ieValidateEntry(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const data = loadIncomeExpense();
+  const now = new Date().toISOString();
+  const entry = Object.assign({}, checked.entry, {
+    id: 'ie-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+    source: 'manual', paymentMonth: '',
+    createdAt: now, updatedAt: now
+  });
+  data.entries.push(entry);
+  try { saveIncomeExpense(data); }
+  catch (e) { return res.status(500).json({ error: 'Entry could not be saved. Please try again.' }); }
+  res.json({ ok: true, entry, entries: loadIncomeExpense().entries });
+});
+app.put('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
+  const data = loadIncomeExpense();
+  const idx = data.entries.findIndex(e => e.id === String(req.params.id || ''));
+  if (idx < 0) return res.status(404).json({ error: 'Entry not found. Please refresh the register.' });
+  if (data.entries[idx].source === 'payment-record')
+    return res.status(400).json({ error: 'This entry came from the PEF Payment Record. Please change it from the Payment tab (Save Payment Record again).' });
+  const checked = ieValidateEntry(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const entry = Object.assign({}, data.entries[idx], checked.entry, { updatedAt: new Date().toISOString() });
+  data.entries[idx] = entry;
+  try { saveIncomeExpense(data); }
+  catch (e) { return res.status(500).json({ error: 'Entry could not be saved. Please try again.' }); }
+  res.json({ ok: true, entry, entries: loadIncomeExpense().entries });
+});
+app.delete('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
+  const data = loadIncomeExpense();
+  const entry = data.entries.find(e => e.id === String(req.params.id || ''));
+  if (!entry) return res.status(404).json({ error: 'Entry not found. Please refresh the register.' });
+  if (entry.source === 'payment-record')
+    return res.status(400).json({ error: 'This entry came from the PEF Payment Record. Please delete the payment record from the Payment tab; this entry will be removed with it.' });
+  data.entries = data.entries.filter(e => e.id !== entry.id);
+  try { saveIncomeExpense(data); }
+  catch (e) { return res.status(500).json({ error: 'Entry could not be deleted. Please try again.' }); }
+  res.json({ ok: true, entries: loadIncomeExpense().entries });
+});
+
+// ---- Date Sheet (Principal only, Services page) ----
+// Exam/Test ki date sheet class wise ya Tamam Classes ke liye,
+// DATA_DIR/date-sheets.json mein atomic save + .bak backup ke sath
+// mehfooz -- restart/redeploy par saved date sheets nahi urtin.
+// Har paper ki Date, Subject aur Time save hota hai; Day app mein
+// date se khud nikalta hai. Papers date/time tarteeb se save hote hain.
+const DATE_SHEETS_FILE = path.join(DATA_DIR, 'date-sheets.json');
+function dsCleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 160); }
+function dsCleanDate(v) {
+  const s = String(v || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const d = new Date(s + 'T00:00:00Z');
+  return (!isNaN(d) && d.toISOString().slice(0, 10) === s) ? s : '';
+}
+function dsCleanTime(v) {
+  const s = String(v || '').trim();
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : '';
+}
+function dsCleanSheet(s) {
+  if (!s || typeof s !== 'object') return null;
+  const examName = dsCleanText(s.examName, 160);
+  if (!examName) return null;
+  const cls = s.class === 'All' || CLASSES.includes(String(s.class)) ? String(s.class) : 'All';
+  const papers = (Array.isArray(s.papers) ? s.papers : [])
+    .map(p => ({
+      date: dsCleanDate(p && p.date),
+      subject: dsCleanText(p && p.subject, 80),
+      timeStart: dsCleanTime(p && p.timeStart),
+      timeEnd: dsCleanTime(p && p.timeEnd)
+    }))
+    .filter(p => p.date && p.subject)
+    .sort((a, b) => a.date.localeCompare(b.date)
+      || String(a.timeStart || '99:99').localeCompare(String(b.timeStart || '99:99')));
+  if (!papers.length) return null;
+  return {
+    id: dsCleanText(s.id, 80) || ('ds-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)),
+    examName, class: cls, papers,
+    note: dsCleanText(s.note, 600),
+    createdAt: dsCleanText(s.createdAt, 40),
+    updatedAt: dsCleanText(s.updatedAt, 40)
+  };
+}
+function loadDateSheets() {
+  const data = loadJsonWithBackup(DATE_SHEETS_FILE);
+  const list = data && Array.isArray(data.sheets) ? data.sheets : [];
+  const sheets = list.map(dsCleanSheet).filter(Boolean);
+  sheets.sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  return { sheets };
+}
+function saveDateSheets(data) {
+  saveJsonAtomic(DATE_SHEETS_FILE, { sheets: data.sheets });
+}
+function dsValidateSheet(body) {
+  const examName = dsCleanText(body && body.examName, 160);
+  if (!examName) return { error: 'Please write the Exam / Test Name.' };
+  const cls = String((body && body.class) || '').trim();
+  if (cls !== 'All' && !CLASSES.includes(cls))
+    return { error: 'Please select a valid Class or Tamam Classes.' };
+  const sent = Array.isArray(body && body.papers) ? body.papers : null;
+  if (!sent || !sent.length)
+    return { error: 'Please add at least one paper with Date and Subject.' };
+  if (sent.length > 60)
+    return { error: 'Too many papers. Maximum 60 papers are allowed in one date sheet.' };
+  const papers = [];
+  for (let i = 0; i < sent.length; i++) {
+    const p = sent[i] || {};
+    const date = dsCleanDate(p.date);
+    if (!date) return { error: 'Paper ' + (i + 1) + ': Please select a valid Date.' };
+    const subject = dsCleanText(p.subject, 80);
+    if (!subject) return { error: 'Paper ' + (i + 1) + ': Please write the Subject.' };
+    const timeStartRaw = String(p.timeStart || '').trim();
+    const timeEndRaw = String(p.timeEnd || '').trim();
+    if (timeStartRaw && !dsCleanTime(timeStartRaw))
+      return { error: 'Paper ' + (i + 1) + ': Start Time is not correct.' };
+    if (timeEndRaw && !dsCleanTime(timeEndRaw))
+      return { error: 'Paper ' + (i + 1) + ': End Time is not correct.' };
+    if (timeStartRaw && timeEndRaw && timeEndRaw <= timeStartRaw)
+      return { error: 'Paper ' + (i + 1) + ': End Time must be after Start Time.' };
+    papers.push({ date, subject, timeStart: dsCleanTime(timeStartRaw), timeEnd: dsCleanTime(timeEndRaw) });
+  }
+  papers.sort((a, b) => a.date.localeCompare(b.date)
+    || String(a.timeStart || '99:99').localeCompare(String(b.timeStart || '99:99')));
+  return { sheet: { examName, class: cls, papers, note: dsCleanText(body && body.note, 600) } };
+}
+app.get('/api/date-sheets', requirePrincipal, (req, res) => {
+  res.json({ sheets: loadDateSheets().sheets });
+});
+app.post('/api/date-sheets', requirePrincipal, (req, res) => {
+  const checked = dsValidateSheet(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const data = loadDateSheets();
+  const now = new Date().toISOString();
+  const sheet = Object.assign({}, checked.sheet, {
+    id: 'ds-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+    createdAt: now, updatedAt: now
+  });
+  data.sheets.unshift(sheet);
+  try { saveDateSheets(data); }
+  catch (e) { return res.status(500).json({ error: 'Date Sheet could not be saved. Please try again.' }); }
+  res.json({ ok: true, sheet, sheets: loadDateSheets().sheets });
+});
+app.put('/api/date-sheets/:id', requirePrincipal, (req, res) => {
+  const data = loadDateSheets();
+  const idx = data.sheets.findIndex(s => s.id === String(req.params.id || ''));
+  if (idx < 0) return res.status(404).json({ error: 'Date Sheet not found. Please refresh.' });
+  const checked = dsValidateSheet(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const sheet = Object.assign({}, data.sheets[idx], checked.sheet, { updatedAt: new Date().toISOString() });
+  data.sheets[idx] = sheet;
+  try { saveDateSheets(data); }
+  catch (e) { return res.status(500).json({ error: 'Date Sheet could not be saved. Please try again.' }); }
+  res.json({ ok: true, sheet, sheets: loadDateSheets().sheets });
+});
+app.delete('/api/date-sheets/:id', requirePrincipal, (req, res) => {
+  const data = loadDateSheets();
+  const next = data.sheets.filter(s => s.id !== String(req.params.id || ''));
+  if (next.length === data.sheets.length)
+    return res.status(404).json({ error: 'Date Sheet not found. Please refresh.' });
+  data.sheets = next;
+  try { saveDateSheets(data); }
+  catch (e) { return res.status(500).json({ error: 'Date Sheet could not be deleted. Please try again.' }); }
+  res.json({ ok: true, sheets: loadDateSheets().sheets });
+});
+
+// ---- Student Report Card (Principal only, Services page) ----
+// Exam+class wise marks DATA_DIR/report-cards.json mein atomic save +
+// .bak backup ke sath mehfooz -- aadha save karke wapas kholne par
+// marks barqarar rehte hain, restart/redeploy par bhi. Subjects ki
+// apni copy har exam ke sath save hoti hai, Result Sheet ki class
+// setting is se kharab nahi hoti. Students ka snapshot (naam/father/
+// reg) bhi save hota hai taake baad mein student Drop ho jaye to
+// purana report card record data na uray. Ek hi Exam+Class+Session
+// dobara save ho to wohi record update hota hai, duplicate nahi banta.
+const REPORT_CARDS_FILE = path.join(DATA_DIR, 'report-cards.json');
+function rcCleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 160); }
+function rcCleanSubjects(list) {
+  if (!Array.isArray(list)) return null;
+  const subjects = [];
+  for (const s of list) {
+    const name = rcCleanText(s && s.name, 60);
+    const total = Number(s && s.total);
+    if (!name || !Number.isFinite(total) || total <= 0 || total > 1000) return null;
+    if (subjects.some(x => x.name.toLowerCase() === name.toLowerCase())) return null;
+    subjects.push({ name, total: Math.round(total * 100) / 100 });
+  }
+  return subjects.length && subjects.length <= 20 ? subjects : null;
+}
+function rcCleanMarks(marks, subjects) {
+  const out = {};
+  if (!marks || typeof marks !== 'object' || Array.isArray(marks)) return out;
+  const totals = {};
+  subjects.forEach(s => { totals[s.name] = s.total; });
+  Object.keys(marks).slice(0, 300).forEach(studentId => {
+    const per = marks[studentId];
+    if (!per || typeof per !== 'object' || Array.isArray(per)) return;
+    const cleanPer = {};
+    Object.keys(per).forEach(subject => {
+      if (!(subject in totals)) return;
+      const cell = per[subject] || {};
+      const absent = cell.absent === true;
+      let obtained = (cell.obtained === null || cell.obtained === '' || cell.obtained == null)
+        ? null : Number(cell.obtained);
+      if (obtained !== null && (!Number.isFinite(obtained) || obtained < 0 || obtained > totals[subject]))
+        obtained = null;
+      cleanPer[subject] = {
+        obtained: absent ? 0 : (obtained === null ? null : Math.round(obtained * 100) / 100),
+        absent
+      };
+    });
+    if (Object.keys(cleanPer).length) out[rcCleanText(studentId, 80)] = cleanPer;
+  });
+  return out;
+}
+function rcCleanExam(e) {
+  if (!e || typeof e !== 'object') return null;
+  const examName = rcCleanText(e.examName, 160);
+  if (!examName || !CLASSES.includes(String(e.class))) return null;
+  const subjects = rcCleanSubjects(e.subjects);
+  if (!subjects) return null;
+  const remarks = {};
+  if (e.remarks && typeof e.remarks === 'object' && !Array.isArray(e.remarks)) {
+    Object.keys(e.remarks).slice(0, 300).forEach(id => {
+      const text = rcCleanText(e.remarks[id], 300);
+      if (text) remarks[rcCleanText(id, 80)] = text;
+    });
+  }
+  const students = (Array.isArray(e.students) ? e.students : []).slice(0, 300)
+    .map(s => ({
+      id: rcCleanText(s && s.id, 80),
+      name: rcCleanText(s && s.name, 120),
+      fatherName: rcCleanText(s && s.fatherName, 120),
+      registrationNo: rcCleanText(s && s.registrationNo, 60)
+    }))
+    .filter(s => s.id && s.name);
+  return {
+    id: rcCleanText(e.id, 80) || ('rc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)),
+    examName,
+    class: String(e.class),
+    session: rcCleanText(e.session, 40),
+    subjects,
+    marks: rcCleanMarks(e.marks, subjects),
+    remarks,
+    students,
+    createdAt: rcCleanText(e.createdAt, 40),
+    updatedAt: rcCleanText(e.updatedAt, 40)
+  };
+}
+function loadReportCards() {
+  const data = loadJsonWithBackup(REPORT_CARDS_FILE);
+  const list = data && Array.isArray(data.exams) ? data.exams : [];
+  const exams = list.map(rcCleanExam).filter(Boolean);
+  exams.sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  return { exams };
+}
+function saveReportCards(data) {
+  saveJsonAtomic(REPORT_CARDS_FILE, { exams: data.exams });
+}
+function rcValidateExam(body) {
+  const examName = rcCleanText(body && body.examName, 160);
+  if (!examName) return { error: 'Please write the Exam Name.' };
+  const cls = String((body && body.class) || '').trim();
+  if (!CLASSES.includes(cls)) return { error: 'Please select a valid Class.' };
+  const sent = Array.isArray(body && body.subjects) ? body.subjects : null;
+  if (!sent || !sent.length) return { error: 'Please add at least one subject with total marks.' };
+  if (sent.length > 20) return { error: 'Too many subjects. Maximum 20 subjects are allowed.' };
+  const subjects = [];
+  for (const s of sent) {
+    const name = rcCleanText(s && s.name, 60);
+    const total = Number(s && s.total);
+    if (!name) return { error: 'Subject name is empty. Please write every subject name.' };
+    if (!Number.isFinite(total) || total <= 0 || total > 1000)
+      return { error: 'Total marks are not correct for "' + name + '". Please write total marks more than 0.' };
+    if (subjects.some(x => x.name.toLowerCase() === name.toLowerCase()))
+      return { error: 'Subject "' + name + '" is written twice. Please keep each subject once.' };
+    subjects.push({ name, total: Math.round(total * 100) / 100 });
+  }
+  // Obtained marks subject total se zyada hon to save block, saaf error.
+  const totals = {};
+  subjects.forEach(s => { totals[s.name] = s.total; });
+  const marks = (body && body.marks && typeof body.marks === 'object' && !Array.isArray(body.marks))
+    ? body.marks : {};
+  for (const studentId of Object.keys(marks)) {
+    const per = marks[studentId];
+    if (!per || typeof per !== 'object') continue;
+    for (const subject of Object.keys(per)) {
+      if (!(subject in totals)) continue;
+      const cell = per[subject] || {};
+      if (cell.absent === true) continue;
+      if (cell.obtained === null || cell.obtained === '' || cell.obtained == null) continue;
+      const obtained = Number(cell.obtained);
+      if (!Number.isFinite(obtained) || obtained < 0)
+        return { error: 'Marks are not correct in ' + subject + '. Please write marks 0 or more, or tick Absent.' };
+      if (obtained > totals[subject])
+        return { error: 'Marks in ' + subject + ' are more than total marks (' + totals[subject] + '). Please correct the marks.' };
+    }
+  }
+  const cleaned = rcCleanExam({
+    examName, class: cls, session: body && body.session,
+    subjects, marks, remarks: body && body.remarks, students: body && body.students
+  });
+  if (!cleaned) return { error: 'Report card data is not correct. Please check and try again.' };
+  delete cleaned.id; delete cleaned.createdAt; delete cleaned.updatedAt;
+  return { exam: cleaned };
+}
+app.get('/api/report-cards', requirePrincipal, (req, res) => {
+  res.json({ exams: loadReportCards().exams });
+});
+app.post('/api/report-cards', requirePrincipal, (req, res) => {
+  const checked = rcValidateExam(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const data = loadReportCards();
+  const key = e => e.examName.toLowerCase() + '|' + e.class + '|' + String(e.session || '').toLowerCase();
+  const idx = data.exams.findIndex(e => key(e) === key(checked.exam));
+  const now = new Date().toISOString();
+  let exam;
+  if (idx >= 0) {
+    exam = Object.assign({}, data.exams[idx], checked.exam, { updatedAt: now });
+    data.exams[idx] = exam;
+  } else {
+    exam = Object.assign({}, checked.exam, {
+      id: 'rc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+      createdAt: now, updatedAt: now
+    });
+    data.exams.unshift(exam);
+  }
+  try { saveReportCards(data); }
+  catch (e) { return res.status(500).json({ error: 'Marks could not be saved. Please try again.' }); }
+  res.json({ ok: true, updated: idx >= 0, exam, exams: loadReportCards().exams });
+});
+app.put('/api/report-cards/:id', requirePrincipal, (req, res) => {
+  const data = loadReportCards();
+  const idx = data.exams.findIndex(e => e.id === String(req.params.id || ''));
+  if (idx < 0) return res.status(404).json({ error: 'Saved exam not found. Please refresh.' });
+  const checked = rcValidateExam(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const exam = Object.assign({}, data.exams[idx], checked.exam, { updatedAt: new Date().toISOString() });
+  data.exams[idx] = exam;
+  try { saveReportCards(data); }
+  catch (e) { return res.status(500).json({ error: 'Marks could not be saved. Please try again.' }); }
+  res.json({ ok: true, updated: true, exam, exams: loadReportCards().exams });
+});
+app.delete('/api/report-cards/:id', requirePrincipal, (req, res) => {
+  const data = loadReportCards();
+  const next = data.exams.filter(e => e.id !== String(req.params.id || ''));
+  if (next.length === data.exams.length)
+    return res.status(404).json({ error: 'Saved exam not found. Please refresh.' });
+  data.exams = next;
+  try { saveReportCards(data); }
+  catch (e) { return res.status(500).json({ error: 'Saved exam could not be deleted. Please try again.' }); }
+  res.json({ ok: true, exams: loadReportCards().exams });
+});
+
 // ---- PEF monthly payment records (Principal only) ----
 // Saved month wise in DATA_DIR/payments.json so records survive redeploys
 // on the persistent Railway volume. Saving the same month again updates
@@ -1836,8 +2336,15 @@ app.post('/api/payments', requirePrincipal, (req, res) => {
     updatedAt: now
   };
   if (idx >= 0) list[idx] = record; else list.push(record);
+  // Income & Expense Register mein is month ki PEF Payment income
+  // entry khud ban/update ho jaye (duplicate kabhi nahi). Income save
+  // na ho sakay to payment record bhi save na karo, taake hisab aur
+  // record alag alag na ho jayen.
+  let incomeEntry = null;
+  try { incomeEntry = syncPaymentIncomeEntry(record); }
+  catch (e) { return res.status(500).json({ error: 'Payment record could not be saved. Please try again.' }); }
   savePayments(list);
-  res.json({ ok: true, updated: idx >= 0, record });
+  res.json({ ok: true, updated: idx >= 0, record, incomeEntry });
 });
 
 app.delete('/api/payments/:month', requirePrincipal, (req, res) => {
@@ -1845,6 +2352,10 @@ app.delete('/api/payments/:month', requirePrincipal, (req, res) => {
   const list = loadPayments();
   const next = list.filter(p => p.month !== month);
   if (next.length === list.length) return res.status(404).json({ error: 'Payment record not found.' });
+  // Is record se bani linked PEF income entry bhi sath hat jaye taake
+  // Income & Expense hisab ghalat na ho. Manual entry nahi chhuti.
+  try { removePaymentIncomeEntry(month); }
+  catch (e) { return res.status(500).json({ error: 'Payment record could not be deleted. Please try again.' }); }
   savePayments(next);
   res.json({ ok: true });
 });

@@ -424,7 +424,7 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
-  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates, Verification Register, Stock Register */
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates, Verification Register, Stock Register, Income & Expense Register, Date Sheet, Report Card */
   #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
   .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
   .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
@@ -620,6 +620,109 @@
   .stockHistory{border:1.5px solid #99f6e4;border-radius:12px;background:#f0fdfa;padding:11px 13px;margin-top:10px;text-align:left;font-size:13.5px;line-height:1.65}
   .stockHistory h4{margin:0 0 6px;color:#115e59;font-size:15px}
   .stockHistory ul{margin:0;padding-left:18px}
+  /* Income & Expense Register (Services, Principal only): month ka
+     Income, Expense, Baqi Balance, category wise kharcha aur print */
+  .ieSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+  .ieSumBox{border:1.5px solid #a7f3d0;border-radius:12px;background:#fff;padding:10px;text-align:center}
+  .ieSumBox b{display:block;color:#065f46;font-size:19px;margin-top:2px;overflow-wrap:anywhere}
+  .ieSumBox span{font-size:12.5px;font-weight:800;color:#6b7280}
+  .ieSumBox.expense{border-color:#fecaca}.ieSumBox.expense b{color:#b91c1c}
+  .ieSumBox.balance{border-color:#f59e0b;background:#fffbeb}.ieSumBox.balance b{color:#92400e}
+  .ieSumBox b.neg{color:#b91c1c}
+  .ieCatSummary{border:1.5px solid #a7f3d0;background:#f0fdf4;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.7;color:#14532d;text-align:left}
+  .ieForm{border:2px solid #a7f3d0;border-radius:14px;background:#fff;padding:14px;margin:12px 0;text-align:left}
+  .ieForm h4{margin:0 0 8px;color:#065f46;font-size:16px}
+  .ieList{margin-top:8px}
+  .ieRow{border:1.5px solid #a7f3d0;border-left:7px solid #16a34a;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;text-align:left}
+  .ieRow.expense{border-color:#fecaca;border-left-color:#dc2626}
+  .ieRowTop{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+  .ieRowTop b{color:#14532d;font-size:15.5px;overflow-wrap:anywhere}
+  .ieRow.expense .ieRowTop b{color:#991b1b}
+  .ieRow small{display:block;color:#6b7280;line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+  .ieNums{font-weight:800;color:#1f2937;font-size:14px;margin-top:4px;line-height:1.6}
+  .ieNums .neg{color:#b91c1c}
+  .ieBadge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;background:#dcfce7;color:#166534}
+  .ieBadge.expense{background:#fee2e2;color:#b91c1c}
+  .ieBadge.linked{background:#fef3c7;color:#92400e}
+  .ieRowBtns{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .ieRowBtns .btn{margin-top:0}
+  .ieLinkedNote{font-size:12.5px;color:#92400e;font-weight:700;margin-top:7px}
+  /* Date Sheet (Services, Principal only): exam date sheet class wise,
+     date par Day khud, live preview, print aur parents copy */
+  .dsRow{display:grid;grid-template-columns:1.25fr .8fr 1.2fr .85fr .85fr auto;gap:7px;align-items:end;margin-top:9px}
+  .dsRow label{margin-top:0}
+  .dsDay{font-weight:900;color:#065f46;text-align:center;padding:11px 2px;background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:10px;font-size:13.5px;overflow-wrap:anywhere}
+  .dsRow .btn{margin-top:0}
+  @media(max-width:640px){.dsRow{grid-template-columns:1fr 1fr}.dsRow .dsSubjectWrap{grid-column:span 2}}
+  .dsPreview{margin-top:14px}
+  .dsPreview h4{color:#065f46;margin:0 0 8px}
+  .dsSheet{max-width:640px;margin:0 auto;background:#fff;border:2px solid #065f2e;border-radius:10px;padding:18px 16px;color:#1c2b21;overflow-wrap:anywhere}
+  .dsSheet .dsHead{text-align:center}
+  .dsSheet .dsHead img{width:66px;height:66px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a227}
+  .dsSheet .dsSchool{font-family:Georgia,serif;font-size:23px;font-weight:900;color:#064e2b;letter-spacing:1px}
+  .dsSheet .dsAddr{font-size:12.5px;color:#444}
+  .dsSheet .dsTitle{background:#065f2e;color:#fff;text-align:center;font-size:21px;font-weight:900;letter-spacing:2px;padding:8px 6px;border-radius:9px;margin:12px 0 8px}
+  .dsSheet .dsExam{text-align:center;font-size:17px;font-weight:900;color:#92400e}
+  .dsSheet .dsClass{text-align:center;font-size:14.5px;font-weight:800;color:#065f46;margin:3px 0 10px}
+  .dsSheet table{width:100%;border-collapse:collapse;font-size:14px}
+  .dsSheet th,.dsSheet td{border:1px solid #555;padding:6px 7px;text-align:left}
+  .dsSheet th{background:#e8f5ec;color:#064e2b;text-align:center}
+  .dsSheet .dsNote{margin-top:10px;font-size:13.5px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px}
+  .dsSheet .dsSign{display:flex;justify-content:space-between;gap:14px;margin-top:52px}
+  .dsSheet .dsSign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:6px;font-weight:800;color:#064e2b;font-size:13.5px}
+  .dsSavedList{margin-top:8px}
+  .dsSavedRow{border:1.5px solid #a7f3d0;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;text-align:left}
+  .dsSavedRow b{color:#14532d;font-size:15.5px;overflow-wrap:anywhere}
+  .dsSavedRow small{display:block;color:#6b7280;line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+  .dsParentsBox{margin-top:12px;text-align:left}
+  .dsParentsBox textarea{width:100%;box-sizing:border-box;border:2px solid #a7f3d0;border-radius:12px;padding:12px;font-size:15px;line-height:1.9;background:#fff}
+  /* Report Card (Services, Principal only): marks likhein, total
+     percentage grade position khud, har bache ka A4 card + class print */
+  .rcSubjRow{display:grid;grid-template-columns:1fr 130px auto;gap:7px;margin-top:7px;align-items:center}
+  .rcSubjRow .btn{margin-top:0}
+  .rcStudent{border:1.5px solid #a7f3d0;border-radius:12px;padding:11px 12px;margin-top:9px;background:#fff;text-align:left}
+  .rcStudentTop{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+  .rcStudentTop b{color:#14532d;font-size:15.5px;overflow-wrap:anywhere}
+  .rcStudent small{display:block;color:#6b7280;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+  .rcMarksGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:9px}
+  .rcMarkCell label{margin-top:0;font-size:13px}
+  .rcMarkCell .rcMarkLine{display:flex;gap:6px;align-items:center}
+  .rcMarkCell input[type=text]{flex:1;min-width:0}
+  .rcMarkCell input.rcFail{border-color:#dc2626;background:#fef2f2;color:#b91c1c;font-weight:900}
+  .rcAbsentLbl{display:flex;gap:4px;align-items:center;font-size:12.5px;font-weight:800;color:#92400e;white-space:nowrap;margin:0}
+  .rcAbsentLbl input{width:auto;margin:0}
+  .rcStudentSum{font-weight:900;color:#065f46;font-size:14.5px;margin-top:9px;line-height:1.6}
+  .rcStudentSum .rcIncomplete{color:#b91c1c}
+  .rcRemarksRow{margin-top:7px}
+  .rcRemarksRow label{margin-top:0;font-size:13px}
+  .rcPreview{margin-top:14px}
+  .rcPreview h4{color:#065f46;margin:0 0 8px}
+  .rcSheet{max-width:640px;margin:0 auto;background:#fff;border:2px solid #065f2e;border-radius:10px;padding:18px 16px;color:#1c2b21;overflow-wrap:anywhere}
+  .rcSheet .rcHead{text-align:center}
+  .rcSheet .rcHead img{width:66px;height:66px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a227}
+  .rcSheet .rcSchool{font-family:Georgia,serif;font-size:23px;font-weight:900;color:#064e2b;letter-spacing:1px}
+  .rcSheet .rcAddr{font-size:12.5px;color:#444}
+  .rcSheet .rcTitle{background:#065f2e;color:#fff;text-align:center;font-size:21px;font-weight:900;letter-spacing:2px;padding:8px 6px;border-radius:9px;margin:12px 0 8px}
+  .rcSheet .rcExam{text-align:center;font-size:16.5px;font-weight:900;color:#92400e}
+  .rcSheet .rcInfo{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:14.5px;margin:10px 0}
+  .rcSheet .rcInfo b{color:#064e2b}
+  .rcSheet table{width:100%;border-collapse:collapse;font-size:14px}
+  .rcSheet th,.rcSheet td{border:1px solid #555;padding:6px 7px;text-align:left}
+  .rcSheet th{background:#e8f5ec;color:#064e2b;text-align:center}
+  .rcSheet td.n,.rcSheet th.n{text-align:right}
+  .rcSheet tr.rcFailRow td{background:#fef2f2;color:#b91c1c;font-weight:800}
+  .rcSheet .rcTotals{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-weight:900;color:#064e2b;font-size:15px;margin-top:11px;background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:9px;padding:9px}
+  .rcSheet .rcRemarks{margin-top:10px;font-size:14px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px}
+  .rcSheet .rcSign{display:flex;justify-content:space-between;gap:14px;margin-top:52px}
+  .rcSheet .rcSign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:6px;font-weight:800;color:#064e2b;font-size:13.5px}
+  .rcSheet .rcFooter{margin-top:16px;background:#065f2e;color:#fff;text-align:center;font-size:12.5px;font-weight:800;padding:7px 6px;border-radius:7px}
+  .rcSavedRow{border:1.5px solid #a7f3d0;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;text-align:left}
+  .rcSavedRow b{color:#14532d;font-size:15.5px;overflow-wrap:anywhere}
+  .rcSavedRow small{display:block;color:#6b7280;line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+  .rcPosTable{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px;background:#fff}
+  .rcPosTable th,.rcPosTable td{border:1px solid #b9d2c0;padding:6px 7px;text-align:left}
+  .rcPosTable th{background:#e8f5ec;color:#064e2b;text-align:center}
+  .rcPosTable td.n{text-align:right}
 </style>
 </head>
 <body>
@@ -1083,6 +1186,33 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="income">
+      <h3>💰 Income &amp; Expense Register</h3>
+      <ul>
+        <li>Month ka Income, Expense, Balance</li>
+        <li>PEF Payment khud Income entry</li>
+        <li>Category wise kharcha aur print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
+    <button class="svcMenuCard" type="button" data-service="datesheet">
+      <h3>📅 Date Sheet</h3>
+      <ul>
+        <li>Exam date sheet class wise</li>
+        <li>Date par Day khud</li>
+        <li>Preview, print aur parents copy</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
+    <button class="svcMenuCard" type="button" data-service="reportcard">
+      <h3>📊 Report Card</h3>
+      <ul>
+        <li>Marks likhein, total grade position khud</li>
+        <li>Har bache ka A4 Report Card</li>
+        <li>Poori class print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
   </div>
   <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
 
@@ -1458,6 +1588,146 @@
 
     <div class="stockHistory" id="stockHistoryBox" style="display:none"></div>
     <div class="stockList" id="stockList"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelIncome">
+    <h3>💰 Income &amp; Expense Register</h3>
+    <p class="svcTtNote" style="text-align:left">School ka <b>month wise hisab</b>: Income aur Expense entry add karein, upar <b>Total Income, Total Expense aur Baqi Balance</b> khud nazar ayega. Pichle months ka balance <b>Opening Balance</b> ban kar aage chalta hai. Payment tab mein <b>Save Payment Record</b> karne par PEF Payment ki <b>Income entry yahan khud</b> ban/update ho jati hai.</p>
+    <div class="row">
+      <div><label>Month / Year</label><input id="ieMonth" type="month"></div>
+      <div><label>Search (Naam / Category / Bill No)</label><input id="ieSearch" placeholder="e.g. Salary, Bijli, PEF, Bill 145"></div>
+    </div>
+    <div class="ieSummary" id="ieSummary"></div>
+    <div class="ieCatSummary" id="ieCatSummary"></div>
+    <div class="row">
+      <div><label>Filter</label>
+        <select id="ieTypeFilter">
+          <option value="all" selected>All Entries</option>
+          <option value="income">Income Only</option>
+          <option value="expense">Expense Only</option>
+        </select></div>
+      <div><label>Category</label><select id="ieCategoryFilter"></select></div>
+    </div>
+    <div class="svcCount" id="ieListTitle"></div>
+    <div class="svcBtnRow">
+      <button class="btn small" id="ieAddBtn" type="button">➕ Add Entry</button>
+      <button class="btn gold small printBtn" id="iePrintBtn" type="button">🖨 Print Month Register</button>
+    </div>
+    <div class="msg svcMsg" id="ieMsg"></div>
+
+    <div class="ieForm" id="ieFormWrap" style="display:none">
+      <h4 id="ieFormTitle">➕ Add Entry</h4>
+      <div class="pa">
+        <button type="button" id="ieTypeIncome" class="selP">💵 Income</button>
+        <button type="button" id="ieTypeExpense">🧾 Expense</button>
+      </div>
+      <div class="row">
+        <div><label>Category *</label><select id="ieCategory"></select></div>
+        <div><label>Amount (Rs.) *</label><input id="ieAmount" type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 50000"></div>
+      </div>
+      <div class="row">
+        <div><label>Date *</label><input id="ieDate" type="date"></div>
+        <div><label id="iePartyLabel">Kis se liya (Naam)</label><input id="ieParty" placeholder="e.g. Punjab Education Foundation"></div>
+      </div>
+      <div class="row">
+        <div><label>Payment Method</label>
+          <select id="ieMethod">
+            <option>Cash</option><option>Bank</option><option>Easypaisa</option>
+            <option>JazzCash</option><option>Cheque</option>
+          </select></div>
+        <div><label>Bill / Receipt No</label><input id="ieBillNo" placeholder="e.g. 145"></div>
+      </div>
+      <label>Remarks</label>
+      <input id="ieRemarks" placeholder="Koi baat likhni ho to">
+      <div class="svcBtnRow">
+        <button class="btn small" id="ieSaveBtn" type="button">💾 Save Entry</button>
+        <button class="btn grey small" id="ieCancelBtn" type="button">Cancel</button>
+      </div>
+      <div class="msg svcMsg" id="ieFormMsg"></div>
+    </div>
+
+    <div class="ieList" id="ieList"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelDateSheet">
+    <h3>📅 Date Sheet</h3>
+    <p class="svcTtNote" style="text-align:left">Exam/Test ki <b>date sheet class wise</b> ya <b>Tamam Classes</b> ke liye banayen. Paper ki <b>Date</b> select karte hi <b>Day khud</b> aa jayega. Jo likhte jayen ge neeche <b>Preview</b> foran update hoga — phir <b>Save</b>, <b>Print</b> ya parents ke liye <b>Urdu copy</b> le lein.</p>
+    <div class="row">
+      <div><label>Exam / Test Name *</label><input id="dsExamName" placeholder="e.g. December Test"></div>
+      <div><label>Class</label><select id="dsClass"></select></div>
+    </div>
+    <h4 class="svcSubHead">📝 Papers</h4>
+    <datalist id="dsSubjects">
+      <option value="English"></option><option value="Urdu"></option><option value="Math"></option>
+      <option value="Science"></option><option value="Islamiyat"></option><option value="Social Studies"></option>
+      <option value="Computer"></option><option value="G. Knowledge"></option><option value="Book Reading"></option>
+      <option value="Pakistan Studies"></option><option value="Physics"></option><option value="Chemistry"></option>
+      <option value="Biology"></option>
+    </datalist>
+    <div id="dsRows"></div>
+    <div class="svcBtnRow">
+      <button class="btn grey small" id="dsAddPaper" type="button">➕ Add Paper</button>
+      <button class="btn grey small" id="dsNewBtn" type="button">🆕 New Date Sheet</button>
+    </div>
+    <label>Note <span class="opt">(Optional — e.g. timing, hidayat)</span></label>
+    <input id="dsNote" placeholder="e.g. Paper subah 9 baje shuru hoga, bachay waqt par ayen">
+    <div class="svcBtnRow">
+      <button class="btn small" id="dsSaveBtn" type="button">💾 Save Date Sheet</button>
+      <button class="btn gold small printBtn" id="dsPrintBtn" type="button">🖨 Print Date Sheet</button>
+      <button class="btn small" id="dsParentsBtn" type="button">📋 Parents Message Copy</button>
+    </div>
+    <div class="msg svcMsg" id="dsMsg"></div>
+    <div class="dsParentsBox" id="dsParentsBox" style="display:none">
+      <h4 class="svcSubHead">📋 Parents ke liye Urdu Message</h4>
+      <textarea id="dsParentsText" rows="10" dir="rtl" lang="ur" readonly></textarea>
+    </div>
+    <div class="dsPreview">
+      <h4>👁 Preview</h4>
+      <div id="dsPreview"></div>
+    </div>
+    <h4 class="svcSubHead">📚 Saved Date Sheets</h4>
+    <p class="svcTtNote" style="text-align:left">Save shuda date sheet <b>khol kar update/reprint</b> kar sakte hain.</p>
+    <div class="dsSavedList" id="dsSavedList"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelReportCard">
+    <h3>📊 Report Card</h3>
+    <p class="svcTtNote" style="text-align:left">Exam ka naam aur Class select karein — <b>subjects aur total marks Result Sheet ki saved class setting se khud</b> aa jayen ge (QAT / PECTA / Board / Custom). Yahan subject/marks badal bhi sakte hain, <b>Result Sheet setting kharab nahi hogi</b>, is exam ki apni copy save hogi. Har bache ke marks likhein, <b>Total, Percentage, Grade aur Class Position khud</b> nikal ayegi. Ghair hazir ho to <b>A</b> likhein ya <b>Absent</b> tick karein.</p>
+    <div class="row">
+      <div><label>Exam Name *</label><input id="rcExamName" placeholder="e.g. December Test"></div>
+      <div><label>Class</label><select id="rcClass"></select></div>
+    </div>
+    <label>Session <span class="opt">(Optional — e.g. 2026-27)</span></label>
+    <input id="rcSession" placeholder="e.g. 2026-27">
+    <h4 class="svcSubHead">📚 Subjects &amp; Total Marks</h4>
+    <div id="rcSubjects"></div>
+    <div class="svcBtnRow">
+      <button class="btn grey small" id="rcAddSubject" type="button">➕ Add Subject</button>
+      <button class="btn grey small" id="rcSettingBtn" type="button">↺ Result Sheet Setting Walay Subjects</button>
+    </div>
+    <div class="svcCount" id="rcSubjectTotal"></div>
+    <div class="svcBtnRow">
+      <button class="btn small" id="rcSaveBtn" type="button">💾 Save Marks</button>
+      <button class="btn gold small printBtn" id="rcPrintAllBtn" type="button">🖨 Print All Class Report Cards</button>
+      <button class="btn gold small printBtn" id="rcPrintPosBtn" type="button">🖨 Position List Print</button>
+      <button class="btn grey small" id="rcNewBtn" type="button">🆕 New Exam</button>
+    </div>
+    <div class="msg svcMsg" id="rcMsg"></div>
+    <h4 class="svcSubHead">🎓 Students — Obtained Marks Likhein</h4>
+    <div class="svcCount" id="rcStudentCount"></div>
+    <div id="rcStudents"></div>
+    <h4 class="svcSubHead">🏆 Position List</h4>
+    <div id="rcPositionList"></div>
+    <div class="rcPreview">
+      <h4>👁 Report Card Preview</h4>
+      <div id="rcPreview"></div>
+    </div>
+    <div class="svcBtnRow" style="justify-content:center">
+      <button class="btn gold small printBtn" id="rcPrintOneBtn" type="button">🖨 Print This Report Card</button>
+    </div>
+    <h4 class="svcSubHead">📚 Saved Exams</h4>
+    <p class="svcTtNote" style="text-align:left">Aadha marks save karke baad mein wapas khol sakte hain — marks barqarar rahen ge.</p>
+    <div id="rcSavedList"></div>
   </div>
 </section>
 <section id="payment">
@@ -3502,7 +3772,7 @@ function renderPaymentRecords(){
       });
       const delBtn=document.createElement('button'); delBtn.type='button'; delBtn.className='btn red'; delBtn.textContent='🗑 Delete Record';
       delBtn.addEventListener('click',async()=>{
-        if(!confirm(monthLabel+' ka payment record delete kar dein?')) return;
+        if(!confirm(monthLabel+' ka payment record delete kar dein? Income & Expense Register mein is se bani PEF Payment income entry bhi sath hat jayegi.')) return;
         try{
           await api('/api/payments/'+encodeURIComponent(rec.month),{method:'DELETE'});
           paySelectedMonth='';
@@ -3530,7 +3800,7 @@ async function savePaymentRecord(){
       totalStudents:calc.totalStudents,totalPaid:calc.totalPaid,total:calc.total
     })});
     paySelectedMonth=month;
-    $('payMsg').textContent=(d.updated?'Payment record update ho gaya: ':'Payment record save ho gaya: ')+payMonthLabel(month)+' — '+fmtRs(d.record.total)+'.';
+    $('payMsg').textContent=(d.updated?'Payment record update ho gaya: ':'Payment record save ho gaya: ')+payMonthLabel(month)+' — '+fmtRs(d.record.total)+'. Income & Expense Register mein PEF Payment income entry bhi '+(d.updated?'update':'add')+' ho gayi hai.';
     await loadPaymentRecords();
     const list=$('payRecordList'); if(list) list.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){ $('payMsg').textContent='Record save nahi ho saka: '+e.message; }
@@ -4313,10 +4583,10 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
-// Services home par sirf 8 cards; card click par wohi service complete
+// Services home par sirf 11 cards; card click par wohi service complete
 // khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
 // render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -4331,6 +4601,9 @@ function svcOpenService(name){
   if(name==='certificates' && typeof certOpen==='function') certOpen();
   if(name==='verification' && typeof verifOpen==='function') verifOpen();
   if(name==='stock' && typeof stockOpen==='function') stockOpen();
+  if(name==='income' && typeof ieOpen==='function') ieOpen();
+  if(name==='datesheet' && typeof dsOpen==='function') dsOpen();
+  if(name==='reportcard' && typeof rcOpen==='function') rcOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
@@ -7081,6 +7354,1190 @@ function stockInit(){
   stockRender();
 }
 
+// ---- Income & Expense Register (Services, Principal only) ----
+// Month ka Income, Expense aur Baqi Balance (Opening Balance pichle
+// tamam months se khud). Payment tab mein Save Payment Record honay
+// par PEF Payment income entry server par khud ban/update hoti hai
+// (source payment-record) -- woh entry yahan Update/Delete nahi hoti,
+// Payment tab se badalti hai. Data server income-expense.json mein hai.
+let ieEntries=[];
+let ieEditingId='';
+let ieType='income';
+const IE_CATS={
+  income:['PEF Payment','Donation','Other Income'],
+  expense:['Salary','Bijli Bill','Repair/Maintenance','Stationery',
+    'Furniture/Stock Purchase','Science Lab','Transport','Function','Other Expense']
+};
+function ieAmount(e){ const n=Number(e&&e.amount); return Number.isFinite(n)&&n>0?n:0; }
+function ieSigned(e){ return e.type==='income' ? ieAmount(e) : -ieAmount(e); }
+function ieMonthOf(e){ return String((e&&e.date)||'').slice(0,7); }
+function ieSorted(list){
+  return list.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))
+    || String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+}
+function ieMonthData(month){
+  const opening=ieEntries.filter(e=>ieMonthOf(e)<month)
+    .reduce((sum,e)=>sum+ieSigned(e),0);
+  const list=ieSorted(ieEntries.filter(e=>ieMonthOf(e)===month));
+  const income=list.filter(e=>e.type==='income').reduce((s,e)=>s+ieAmount(e),0);
+  const expense=list.filter(e=>e.type==='expense').reduce((s,e)=>s+ieAmount(e),0);
+  let running=opening;
+  const balanceAfter={};
+  list.forEach(e=>{ running+=ieSigned(e); balanceAfter[e.id]=running; });
+  return {opening,list,income,expense,balance:opening+income-expense,balanceAfter};
+}
+function ieFiltered(data){
+  const typeF=$('ieTypeFilter')?$('ieTypeFilter').value:'all';
+  const catF=$('ieCategoryFilter')?$('ieCategoryFilter').value:'all';
+  const q=($('ieSearch')?$('ieSearch').value:'').trim().toLowerCase();
+  return data.list.filter(e=>{
+    if(typeF!=='all' && e.type!==typeF) return false;
+    if(catF!=='all' && e.category!==catF) return false;
+    if(q && ![e.party,e.category,e.billNo,e.method,e.remarks]
+      .join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function ieRender(){
+  if(!$('ieList')) return;
+  if(!$('ieMonth').value) $('ieMonth').value=today().slice(0,7);
+  const month=$('ieMonth').value;
+  const data=ieMonthData(month);
+  const neg=v=>v<0?' class="neg"':'';
+  $('ieSummary').innerHTML=
+    '<div class="ieSumBox"><span>Opening Balance</span><b'+neg(data.opening)+'>'+escHtml(fmtRs(data.opening))+'</b></div>'
+    +'<div class="ieSumBox"><span>Total Income</span><b>'+escHtml(fmtRs(data.income))+'</b></div>'
+    +'<div class="ieSumBox expense"><span>Total Expense</span><b>'+escHtml(fmtRs(data.expense))+'</b></div>'
+    +'<div class="ieSumBox balance"><span>Baqi Balance</span><b'+neg(data.balance)+'>'+escHtml(fmtRs(data.balance))+'</b></div>';
+  const year=month.slice(0,4);
+  const yearList=ieEntries.filter(e=>String(e.date||'').slice(0,4)===year);
+  const yearIncome=yearList.filter(e=>e.type==='income').reduce((s,e)=>s+ieAmount(e),0);
+  const yearExpense=yearList.filter(e=>e.type==='expense').reduce((s,e)=>s+ieAmount(e),0);
+  const catTotals={};
+  data.list.filter(e=>e.type==='expense').forEach(e=>{
+    catTotals[e.category]=(catTotals[e.category]||0)+ieAmount(e);
+  });
+  const catLines=Object.entries(catTotals).sort((a,b)=>b[1]-a[1])
+    .map(([cat,total])=>escHtml(cat)+': <b>'+escHtml(fmtRs(total))+'</b>'
+      +(data.expense>0?' ('+(Math.round(total/data.expense*1000)/10)+'%)':''));
+  $('ieCatSummary').innerHTML='📅 <b>'+escHtml(payMonthLabel(month))+'</b>'
+    +' • Saal '+escHtml(year)+' Total Income: <b>'+escHtml(fmtRs(yearIncome))+'</b>'
+    +' • Total Expense: <b>'+escHtml(fmtRs(yearExpense))+'</b>'
+    +' • Balance: <b>'+escHtml(fmtRs(yearIncome-yearExpense))+'</b>'
+    +'<br>🧾 <b>Category Wise Kharcha:</b> '
+    +(catLines.length?catLines.join(' • '):'Is month mein koi expense entry nahi hai.');
+  const list=ieFiltered(data);
+  $('ieListTitle').textContent=payMonthLabel(month)+' — Entries: '+list.length
+    +(list.length!==data.list.length?' (kul '+data.list.length+' mein se filter/search par)':'');
+  if(!list.length){
+    $('ieList').innerHTML='<p class="svcTtNote">'
+      +(data.list.length
+        ? 'Is filter/search mein koi entry nahi mili.'
+        : 'Is month mein abhi koi entry nahi hai. ➕ Add Entry dabakar pehli Income ya Expense entry add karein.')
+      +'</p>';
+    return;
+  }
+  $('ieList').innerHTML=list.map(e=>{
+    const linked=e.source==='payment-record';
+    const small=[fmtCertDate(e.date),
+      e.party||'', e.method||'',
+      e.billNo?('Bill/Receipt: '+e.billNo):'',
+      e.remarks||''].filter(Boolean).join(' • ');
+    const bal=data.balanceAfter[e.id];
+    return '<div class="ieRow'+(e.type==='expense'?' expense':'')+'">'
+      +'<div class="ieRowTop"><b>'+(e.type==='income'?'💵 ':'🧾 ')+escHtml(e.category)+'</b>'
+      +'<span><span class="ieBadge'+(e.type==='expense'?' expense':'')+'">'
+      +(e.type==='income'?'Income':'Expense')+'</span>'
+      +(linked?' <span class="ieBadge linked">PEF Payment Record</span>':'')
+      +'</span></div>'
+      +'<small>'+escHtml(small)+'</small>'
+      +'<div class="ieNums">'+(e.type==='income'?'+':'−')+' '+escHtml(fmtRs(ieAmount(e)))
+      +' &nbsp;•&nbsp; Balance: <span'+(bal<0?' class="neg"':'')+'>'+escHtml(fmtRs(bal))+'</span></div>'
+      +(linked
+        ? '<div class="ieLinkedNote">Ye entry PEF Payment Record se aayi hai — badalna ho to Payment tab mein Save Payment Record dobara karein, delete karna ho to wahan se payment record delete karein.</div>'
+        : '<div class="ieRowBtns">'
+          +'<button class="btn grey small" type="button" data-ie-act="update" data-id="'+escHtml(e.id)+'">✏️ Update</button>'
+          +'<button class="btn grey small" type="button" data-ie-act="delete" data-id="'+escHtml(e.id)+'">🗑 Delete</button>'
+          +'</div>')
+      +'</div>';
+  }).join('');
+}
+async function ieLoad(){
+  if(appRole==='staff') return;
+  try{
+    const data=await api('/api/income-expense');
+    ieEntries=Array.isArray(data.entries)?data.entries:[];
+    svcMsg('ieMsg','','');
+  }catch(e){
+    svcMsg('ieMsg','Income & Expense Register load nahi hua: '+e.message,'err');
+  }
+  ieRender();
+}
+function ieOpen(){
+  if(appRole==='staff') return;
+  ieRender();
+  ieLoad();
+}
+function ieSetType(type, category){
+  ieType=type==='expense'?'expense':'income';
+  $('ieTypeIncome').classList.toggle('selP',ieType==='income');
+  $('ieTypeExpense').classList.toggle('selP',ieType==='expense');
+  const sel=$('ieCategory');
+  sel.innerHTML='';
+  IE_CATS[ieType].forEach(c=>{
+    const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o);
+  });
+  if(category && IE_CATS[ieType].includes(category)) sel.value=category;
+  $('iePartyLabel').textContent=ieType==='income'?'Kis se liya (Naam)':'Kis ko diya (Naam)';
+  $('ieParty').placeholder=ieType==='income'
+    ?'e.g. Punjab Education Foundation':'e.g. Staff Salary, WAPDA, Ahmed Furniture';
+}
+function ieShowForm(entry){
+  if(appRole==='staff') return;
+  ieEditingId=entry?entry.id:'';
+  $('ieFormTitle').textContent=entry?'✏️ Update Entry':'➕ Add Entry';
+  ieSetType(entry?entry.type:'income', entry?entry.category:'');
+  $('ieAmount').value=entry?ieAmount(entry):'';
+  $('ieDate').value=entry?entry.date:today();
+  $('ieParty').value=entry?(entry.party||''):'';
+  $('ieMethod').value=entry?(entry.method||'Cash'):'Cash';
+  $('ieBillNo').value=entry?(entry.billNo||''):'';
+  $('ieRemarks').value=entry?(entry.remarks||''):'';
+  svcMsg('ieFormMsg','','');
+  $('ieFormWrap').style.display='block';
+  $('ieFormWrap').scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>$('ieAmount').focus(),350);
+}
+function ieHideForm(){
+  ieEditingId='';
+  $('ieFormWrap').style.display='none';
+}
+async function ieSave(){
+  if(appRole==='staff') return;
+  const amount=Number($('ieAmount').value);
+  if($('ieAmount').value.trim()==='' || !Number.isFinite(amount) || amount<=0){
+    svcMsg('ieFormMsg','Amount is not correct. Please write amount in Rs. more than 0.','err');
+    return;
+  }
+  if(!$('ieDate').value){
+    svcMsg('ieFormMsg','Please select a valid Date.','err');
+    return;
+  }
+  const payload={
+    type:ieType,
+    category:$('ieCategory').value,
+    amount,
+    date:$('ieDate').value,
+    party:$('ieParty').value.trim(),
+    method:$('ieMethod').value,
+    billNo:$('ieBillNo').value.trim(),
+    remarks:$('ieRemarks').value.trim()
+  };
+  const btn=$('ieSaveBtn'); btn.disabled=true;
+  try{
+    const data=await api(ieEditingId
+      ? '/api/income-expense/entries/'+encodeURIComponent(ieEditingId)
+      : '/api/income-expense/entries',{
+      method:ieEditingId?'PUT':'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    ieEntries=Array.isArray(data.entries)?data.entries:ieEntries;
+    const wasEditing=!!ieEditingId;
+    ieHideForm();
+    $('ieMonth').value=payload.date.slice(0,7);
+    ieRender();
+    svcMsg('ieMsg',(wasEditing?'Entry update ho gayi: ':'Entry save ho gayi: ')
+      +payload.category+' '+fmtRs(amount)+' ('+payMonthLabel(payload.date.slice(0,7))+').','ok');
+  }catch(e){
+    svcMsg('ieFormMsg','Entry save nahi hui: '+e.message,'err');
+  }finally{ btn.disabled=false; }
+}
+async function ieDelete(entry){
+  if(appRole==='staff' || entry.source==='payment-record') return;
+  if(!confirm(entry.category+' ki '+fmtRs(ieAmount(entry))+' wali entry delete kar dein?')) return;
+  try{
+    const data=await api('/api/income-expense/entries/'+encodeURIComponent(entry.id),{method:'DELETE'});
+    ieEntries=Array.isArray(data.entries)?data.entries:[];
+    if(ieEditingId===entry.id) ieHideForm();
+    ieRender();
+    svcMsg('ieMsg','Entry delete ho gayi.','ok');
+  }catch(e){ svcMsg('ieMsg','Entry delete nahi hui: '+e.message,'err'); }
+}
+function iePrint(){
+  if(appRole==='staff') return;
+  if(!$('ieMonth').value) $('ieMonth').value=today().slice(0,7);
+  const month=$('ieMonth').value;
+  const label=payMonthLabel(month);
+  // Print hamesha month ka poora register hota hai -- screen par laga
+  // filter/search print ke hisab ko nahi bigarta.
+  const data=ieMonthData(month);
+  const num=v=>Number(v||0).toLocaleString('en-PK');
+  const rows=data.list.map((e,i)=>{
+    const tafseel=[e.party||'',e.method||'',
+      e.billNo?('Bill/Receipt: '+e.billNo):'',e.remarks||'']
+      .filter(Boolean).join(' • ');
+    const bal=data.balanceAfter[e.id];
+    return '<tr><td class="c">'+(i+1)+'</td>'
+      +'<td class="c">'+escHtml(fmtCertDate(e.date))+'</td>'
+      +'<td><b>'+escHtml(e.category)+'</b>'
+      +(e.source==='payment-record'?'<br><small>PEF Payment Record</small>':'')+'</td>'
+      +'<td>'+escHtml(tafseel||'-')+'</td>'
+      +'<td class="n">'+(e.type==='income'?num(ieAmount(e)):'-')+'</td>'
+      +'<td class="n">'+(e.type==='expense'?num(ieAmount(e)):'-')+'</td>'
+      +'<td class="n'+(bal<0?' neg':'')+'"><b>'+num(bal)+'</b></td></tr>';
+  }).join('');
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Income &amp; Expense Register — '
+    +escHtml(label)+' — Madina Public School</title><style>'
+    +svcPrintCss('landscape')
+    +'table{font-size:12.5px}th,td{padding:5px 6px}td.n,th.n{text-align:right}td.c{text-align:center}'
+    +'small{color:#555}.neg{color:#b91c1c}'
+    +'.totalRow td{background:#e8f5ec;font-weight:bold;color:#064e2b}'
+    +'.closeRow td{background:#fef9c3;font-weight:bold;color:#713f12}'
+    +'</style></head><body>'
+    +svcPrintHead('Income & Expense Register — '+label)
+    +'<div class="meta"><span>Opening Balance: '+escHtml(fmtRs(data.opening))+'</span>'
+    +'<span>Date &amp; Time: '+escHtml(printDateTime())+'</span></div>'
+    +'<table><thead><tr><th>Sr.</th><th>Date</th><th>Category</th><th>Tafseel (Naam / Method / Bill)</th>'
+    +'<th class="n">Income (Rs.)</th><th class="n">Expense (Rs.)</th><th class="n">Balance (Rs.)</th></tr></thead>'
+    +'<tbody>'
+    +(rows||'<tr><td colspan="7" class="c">Is month mein koi entry nahi hai.</td></tr>')
+    +'<tr class="totalRow"><td colspan="4">KUL (Total) — '+escHtml(label)+'</td>'
+    +'<td class="n">'+num(data.income)+'</td><td class="n">'+num(data.expense)+'</td><td></td></tr>'
+    +'<tr class="closeRow"><td colspan="6">Closing Balance (Opening + Income − Expense)</td>'
+    +'<td class="n'+(data.balance<0?' neg':'')+'">'+num(data.balance)+'</td></tr>'
+    +'</tbody></table>'
+    +'<div class="sign"><div><b>Accountant</b></div>'
+    +'<div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+  svcOpenPrint(html,'ieMsg');
+}
+function ieInit(){
+  if(!$('svcPanelIncome')) return;
+  $('ieMonth').value=today().slice(0,7);
+  const catFilter=$('ieCategoryFilter');
+  catFilter.innerHTML='<option value="all" selected>All Categories</option>';
+  IE_CATS.income.concat(IE_CATS.expense).forEach(c=>{
+    const o=document.createElement('option'); o.value=c; o.textContent=c; catFilter.appendChild(o);
+  });
+  ieSetType('income');
+  $('ieMonth').addEventListener('change',ieRender);
+  $('ieSearch').addEventListener('input',ieRender);
+  $('ieTypeFilter').addEventListener('change',ieRender);
+  catFilter.addEventListener('change',ieRender);
+  $('ieAddBtn').addEventListener('click',()=>ieShowForm(null));
+  $('iePrintBtn').addEventListener('click',iePrint);
+  $('ieTypeIncome').addEventListener('click',()=>ieSetType('income'));
+  $('ieTypeExpense').addEventListener('click',()=>ieSetType('expense'));
+  $('ieSaveBtn').addEventListener('click',ieSave);
+  $('ieCancelBtn').addEventListener('click',ieHideForm);
+  $('ieList').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-ie-act]');
+    if(!btn||appRole==='staff') return;
+    const entry=ieEntries.find(x=>x.id===btn.dataset.id);
+    if(!entry) return;
+    if(btn.dataset.ieAct==='update') ieShowForm(entry);
+    else if(btn.dataset.ieAct==='delete') ieDelete(entry);
+  });
+  ieRender();
+}
+
+// ---- Date Sheet (Services, Principal only) ----
+// Exam date sheet class wise ya Tamam Classes. Paper ki Date select
+// karte hi Day khud English mein, rows preview/print mein date/time
+// tarteeb se sort. Save server date-sheets.json mein mehfooz hai,
+// saved list se khol kar update/reprint ho sakti hai. Parents ke liye
+// Urdu RTL message copy box bhi banta hai.
+let dsSaved=[];
+let dsEditingId='';
+function dsDayName(date){
+  if(!date) return '—';
+  const d=new Date(date+'T00:00:00Z');
+  return isNaN(d)?'—':d.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'});
+}
+const DS_DAY_URDU={Monday:'پیر',Tuesday:'منگل',Wednesday:'بدھ',Thursday:'جمعرات',Friday:'جمعہ',Saturday:'ہفتہ',Sunday:'اتوار'};
+function dsClassLabel(cls){
+  if(!cls || cls==='All') return 'Tamam Classes (All Classes)';
+  return 'Class '+cls;
+}
+function dsFmtTime(t){
+  const m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(t||''));
+  if(!m) return '';
+  let h=Number(m[1]); const ap=h>=12?'PM':'AM'; h=h%12||12;
+  return h+':'+m[2]+' '+ap;
+}
+function dsTimeLabel(p){
+  const a=dsFmtTime(p.timeStart), b=dsFmtTime(p.timeEnd);
+  if(a&&b) return a+' – '+b;
+  return a||b||'—';
+}
+function dsReadRows(){
+  return Array.from(document.querySelectorAll('#dsRows .dsRow')).map(row=>({
+    date:row.querySelector('.dsDate').value,
+    subject:row.querySelector('.dsSubject').value.trim(),
+    timeStart:row.querySelector('.dsStart').value,
+    timeEnd:row.querySelector('.dsEnd').value
+  }));
+}
+function dsSortedPapers(papers){
+  return papers.slice().sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999'))
+    || String(a.timeStart||'99:99').localeCompare(String(b.timeStart||'99:99')));
+}
+function dsCurrentSheet(){
+  return {
+    examName:$('dsExamName').value.trim(),
+    class:$('dsClass').value,
+    papers:dsReadRows(),
+    note:$('dsNote').value.trim()
+  };
+}
+function dsValidate(sheet){
+  if(!sheet.examName) return 'Please write the Exam / Test Name.';
+  if(!sheet.papers.length) return 'Please add at least one paper with Date and Subject.';
+  for(let i=0;i<sheet.papers.length;i++){
+    const p=sheet.papers[i];
+    if(!p.date) return 'Paper '+(i+1)+': Please select a valid Date.';
+    if(!p.subject) return 'Paper '+(i+1)+': Please write the Subject.';
+    if(p.timeStart && p.timeEnd && p.timeEnd<=p.timeStart)
+      return 'Paper '+(i+1)+': End Time must be after Start Time.';
+  }
+  return '';
+}
+function dsAddRow(paper){
+  const p=paper||{};
+  const row=document.createElement('div'); row.className='dsRow';
+  row.innerHTML='<div><label>Date *</label><input type="date" class="dsDate"></div>'
+    +'<div><label>Day</label><div class="dsDay">—</div></div>'
+    +'<div class="dsSubjectWrap"><label>Subject *</label><input class="dsSubject" list="dsSubjects" placeholder="Subject select ya likhein"></div>'
+    +'<div><label>Time Start</label><input type="time" class="dsStart"></div>'
+    +'<div><label>Time End</label><input type="time" class="dsEnd"></div>'
+    +'<button class="btn grey small dsRemove" type="button" title="Paper hatayen">➖</button>';
+  row.querySelector('.dsDate').value=p.date||'';
+  row.querySelector('.dsSubject').value=p.subject||'';
+  row.querySelector('.dsStart').value=p.timeStart||'';
+  row.querySelector('.dsEnd').value=p.timeEnd||'';
+  row.querySelector('.dsDay').textContent=dsDayName(p.date);
+  row.querySelector('.dsRemove').addEventListener('click',()=>{
+    if(document.querySelectorAll('#dsRows .dsRow').length<=1){
+      svcMsg('dsMsg','Kam az kam ek paper lazmi hai.','err'); return;
+    }
+    row.remove(); dsRenderPreview();
+  });
+  $('dsRows').appendChild(row);
+  return row;
+}
+function dsSheetHtml(sheet, forPrint){
+  const papers=dsSortedPapers(sheet.papers.filter(p=>p.date||p.subject));
+  const rows=papers.map((p,i)=>'<tr><td style="text-align:center">'+(i+1)+'</td>'
+    +'<td>'+escHtml(p.date?fmtCertDate(p.date):'—')+'</td>'
+    +'<td>'+escHtml(dsDayName(p.date))+'</td>'
+    +'<td><b>'+escHtml(p.subject||'—')+'</b></td>'
+    +'<td>'+escHtml(dsTimeLabel(p))+'</td></tr>').join('');
+  const logo=window.location.origin+'/logo.jpg';
+  return '<div class="dsSheet'+(forPrint?' dsPrintSheet':'')+'">'
+    +'<div class="dsHead"><img src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div class="dsSchool">MADINA PUBLIC SCHOOL</div>'
+    +'<div class="dsAddr">Basti Khokhar Abad, Tehsil Karor, District Layyah</div></div>'
+    +'<div class="dsTitle">DATE SHEET</div>'
+    +'<div class="dsExam">'+escHtml(sheet.examName||'Exam / Test Name')+'</div>'
+    +'<div class="dsClass">'+escHtml(dsClassLabel(sheet.class))+'</div>'
+    +'<table><thead><tr><th>Sr.</th><th>Date</th><th>Day</th><th>Subject</th><th>Time</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="5" style="text-align:center">Paper add karein — Date aur Subject likhte hi yahan show hoga.</td></tr>')
+    +'</tbody></table>'
+    +(sheet.note?'<div class="dsNote"><b>Note:</b> '+escHtml(sheet.note)+'</div>':'')
+    +'<div class="dsSign"><div>Class Incharge</div><div>Principal Sign &amp; Stamp</div></div>'
+    +'</div>';
+}
+function dsRenderPreview(){
+  if(!$('dsPreview')) return;
+  // Har row ka Day date ke sath foran update
+  document.querySelectorAll('#dsRows .dsRow').forEach(row=>{
+    row.querySelector('.dsDay').textContent=dsDayName(row.querySelector('.dsDate').value);
+  });
+  $('dsPreview').innerHTML=dsSheetHtml(dsCurrentSheet(),false);
+}
+function dsRenderSaved(){
+  const box=$('dsSavedList'); if(!box) return;
+  if(!dsSaved.length){
+    box.innerHTML='<p class="svcTtNote">Abhi koi date sheet save nahi hai. Upar date sheet bana kar 💾 Save Date Sheet dabayen.</p>';
+    return;
+  }
+  box.innerHTML=dsSaved.map(s=>{
+    const dates=s.papers.map(p=>p.date).sort();
+    const range=dates.length?(fmtCertDate(dates[0])+(dates.length>1?' – '+fmtCertDate(dates[dates.length-1]):'')):'';
+    return '<div class="dsSavedRow"><b>📅 '+escHtml(s.examName)+'</b>'
+      +'<small>'+escHtml(dsClassLabel(s.class))+' • Papers: '+s.papers.length
+      +(range?' • '+escHtml(range):'')+'</small>'
+      +'<div class="ieRowBtns">'
+      +'<button class="btn grey small" type="button" data-ds-act="open" data-id="'+escHtml(s.id)+'">✏️ Kholain / Update</button>'
+      +'<button class="btn gold small" type="button" data-ds-act="print" data-id="'+escHtml(s.id)+'">🖨 Reprint</button>'
+      +'<button class="btn grey small" type="button" data-ds-act="delete" data-id="'+escHtml(s.id)+'">🗑 Delete</button>'
+      +'</div></div>';
+  }).join('');
+}
+async function dsLoad(){
+  if(appRole==='staff') return;
+  try{
+    const data=await api('/api/date-sheets');
+    dsSaved=Array.isArray(data.sheets)?data.sheets:[];
+  }catch(e){
+    svcMsg('dsMsg','Saved date sheets load nahi huin: '+e.message,'err');
+  }
+  dsRenderSaved();
+}
+function dsOpen(){
+  if(appRole==='staff') return;
+  dsRenderPreview();
+  dsLoad();
+}
+function dsLoadSheet(sheet){
+  dsEditingId=sheet.id||'';
+  $('dsExamName').value=sheet.examName||'';
+  $('dsClass').value=sheet.class||'All';
+  $('dsNote').value=sheet.note||'';
+  $('dsRows').innerHTML='';
+  (sheet.papers&&sheet.papers.length?sheet.papers:[{}]).forEach(p=>dsAddRow(p));
+  $('dsParentsBox').style.display='none';
+  dsRenderPreview();
+  svcMsg('dsMsg','Date sheet khul gayi hai: '+sheet.examName+' — change karke Save dabayen to update ho jayegi.','ok');
+  $('svcPanelDateSheet').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function dsNewSheet(){
+  dsEditingId='';
+  $('dsExamName').value='';
+  $('dsClass').value='All';
+  $('dsNote').value='';
+  $('dsRows').innerHTML='';
+  dsAddRow({});
+  $('dsParentsBox').style.display='none';
+  dsRenderPreview();
+  svcMsg('dsMsg','Nayi date sheet shuru kar di hai.','ok');
+}
+async function dsSave(){
+  if(appRole==='staff') return;
+  const sheet=dsCurrentSheet();
+  const err=dsValidate(sheet);
+  if(err){ svcMsg('dsMsg',err,'err'); return; }
+  const btn=$('dsSaveBtn'); btn.disabled=true;
+  try{
+    const data=await api(dsEditingId
+      ? '/api/date-sheets/'+encodeURIComponent(dsEditingId)
+      : '/api/date-sheets',{
+      method:dsEditingId?'PUT':'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(sheet)
+    });
+    dsSaved=Array.isArray(data.sheets)?data.sheets:dsSaved;
+    const wasEditing=!!dsEditingId;
+    if(data.sheet) dsEditingId=data.sheet.id;
+    dsRenderSaved();
+    svcMsg('dsMsg','Date sheet '+(wasEditing?'update':'save')+' ho gayi: '
+      +sheet.examName+' ('+dsClassLabel(sheet.class)+', '+sheet.papers.length+' papers).','ok');
+  }catch(e){
+    svcMsg('dsMsg','Date sheet save nahi hui: '+e.message,'err');
+  }finally{ btn.disabled=false; }
+}
+async function dsDelete(sheet){
+  if(appRole==='staff') return;
+  if(!confirm(sheet.examName+' ('+dsClassLabel(sheet.class)+') ki saved date sheet delete kar dein?')) return;
+  try{
+    const data=await api('/api/date-sheets/'+encodeURIComponent(sheet.id),{method:'DELETE'});
+    dsSaved=Array.isArray(data.sheets)?data.sheets:[];
+    if(dsEditingId===sheet.id) dsEditingId='';
+    dsRenderSaved();
+    svcMsg('dsMsg','Saved date sheet delete ho gayi.','ok');
+  }catch(e){ svcMsg('dsMsg','Date sheet delete nahi hui: '+e.message,'err'); }
+}
+function dsPrint(sheetArg){
+  if(appRole==='staff') return;
+  const sheet=sheetArg||dsCurrentSheet();
+  const err=dsValidate(sheet);
+  if(err){ svcMsg('dsMsg',err,'err'); return; }
+  const papers=dsSortedPapers(sheet.papers);
+  const fontSize=papers.length>16?11:(papers.length>10?12.5:14);
+  const rows=papers.map((p,i)=>'<tr><td class="c">'+(i+1)+'</td>'
+    +'<td>'+escHtml(fmtCertDate(p.date))+'</td>'
+    +'<td>'+escHtml(dsDayName(p.date))+'</td>'
+    +'<td><b>'+escHtml(p.subject)+'</b></td>'
+    +'<td>'+escHtml(dsTimeLabel(p))+'</td></tr>').join('');
+  const logo=window.location.origin+'/logo.jpg';
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Date Sheet — '
+    +escHtml(sheet.examName)+' — Madina Public School</title><style>'
+    +svcPrintCss('portrait')
+    +'table{font-size:'+fontSize+'px}th,td{padding:6px 7px}td.c{text-align:center}'
+    +'thead{display:table-header-group}'
+    +'.dsExam{text-align:center;font-size:19px;font-weight:bold;color:#92400e}'
+    +'.dsClass{text-align:center;font-size:16px;font-weight:bold;color:#065f46;margin:4px 0 10px}'
+    +'.dsNote{margin-top:12px;font-size:14px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:9px 11px}'
+    +'.meta{font-size:12.5px;color:#444}'
+    +'</style></head><body>'
+    +svcPrintHead('DATE SHEET')
+    +'<div class="dsExam">'+escHtml(sheet.examName)+'</div>'
+    +'<div class="dsClass">'+escHtml(dsClassLabel(sheet.class))+'</div>'
+    +'<table><thead><tr><th>Sr.</th><th>Date</th><th>Day</th><th>Subject</th><th>Time</th></tr></thead>'
+    +'<tbody>'+rows+'</tbody></table>'
+    +(sheet.note?'<div class="dsNote"><b>Note:</b> '+escHtml(sheet.note)+'</div>':'')
+    +'<div class="meta"><span>Papers: '+papers.length+'</span>'
+    +'<span>Date &amp; Time: '+escHtml(printDateTime())+'</span></div>'
+    +'<div class="sign"><div><b>Class Incharge</b></div>'
+    +'<div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+  svcOpenPrint(html,'dsMsg');
+}
+function dsParentsText(sheet){
+  const papers=dsSortedPapers(sheet.papers);
+  const lines=[
+    'السلام علیکم!',
+    'محترم والدین، '+sheet.examName+' کی ڈیٹ شیٹ درج ذیل ہے۔',
+    'جماعت: '+dsClassLabel(sheet.class),
+    ''
+  ];
+  papers.forEach(p=>{
+    const dayUrdu=DS_DAY_URDU[dsDayName(p.date)]||dsDayName(p.date);
+    lines.push(fmtCertDate(p.date)+' ('+dayUrdu+') — '+p.subject
+      +(dsTimeLabel(p)!=='—'?' — وقت: '+dsTimeLabel(p):''));
+  });
+  if(sheet.note) lines.push('', 'نوٹ: '+sheet.note);
+  lines.push('', 'براہ کرم بچوں کو وقت پر سکول بھیجیں اور امتحان کی تیاری کروائیں۔',
+    'مدینہ پبلک سکول، بستی کھوکھر آباد',
+    'رابطہ: 03052604160');
+  return lines.join('\n');
+}
+async function dsParentsCopy(){
+  if(appRole==='staff') return;
+  const sheet=dsCurrentSheet();
+  const err=dsValidate(sheet);
+  if(err){ svcMsg('dsMsg',err,'err'); return; }
+  const text=dsParentsText(sheet);
+  $('dsParentsText').value=text;
+  $('dsParentsBox').style.display='block';
+  let copied=false;
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      copied=true;
+    }
+  }catch(e){ copied=false; }
+  if(!copied){
+    try{
+      $('dsParentsText').focus();
+      $('dsParentsText').select();
+      copied=document.execCommand('copy');
+    }catch(e){ copied=false; }
+  }
+  svcMsg('dsMsg',copied
+    ?'✅ Parents message copy ho gaya hai — WhatsApp par paste karke bhej dein.'
+    :'Parents message neeche copy box mein tayyar hai — wahan se select karke copy kar lein.',
+    copied?'ok':'');
+  $('dsParentsBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function dsInit(){
+  if(!$('svcPanelDateSheet')) return;
+  const cls=$('dsClass');
+  cls.innerHTML='<option value="All" selected>Tamam Classes (All Classes)</option>';
+  CLASSES.forEach(c=>{
+    const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; cls.appendChild(o);
+  });
+  if(!document.querySelectorAll('#dsRows .dsRow').length) dsAddRow({});
+  ['dsExamName','dsClass','dsNote'].forEach(id=>{
+    $(id).addEventListener('input',dsRenderPreview);
+    $(id).addEventListener('change',dsRenderPreview);
+  });
+  $('dsRows').addEventListener('input',dsRenderPreview);
+  $('dsRows').addEventListener('change',dsRenderPreview);
+  $('dsAddPaper').addEventListener('click',()=>{ dsAddRow({}); dsRenderPreview(); });
+  $('dsNewBtn').addEventListener('click',dsNewSheet);
+  $('dsSaveBtn').addEventListener('click',dsSave);
+  $('dsPrintBtn').addEventListener('click',()=>dsPrint());
+  $('dsParentsBtn').addEventListener('click',dsParentsCopy);
+  $('dsSavedList').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-ds-act]');
+    if(!btn||appRole==='staff') return;
+    const sheet=dsSaved.find(s=>s.id===btn.dataset.id);
+    if(!sheet) return;
+    if(btn.dataset.dsAct==='open') dsLoadSheet(sheet);
+    else if(btn.dataset.dsAct==='print') dsPrint(sheet);
+    else if(btn.dataset.dsAct==='delete') dsDelete(sheet);
+  });
+  dsRenderPreview();
+  dsRenderSaved();
+}
+
+// ---- Student Report Card (Services, Principal only) ----
+// Subjects/total Result Sheet ki saved class setting se khud aate
+// hain, yahan badalne se woh setting kharab nahi hoti -- exam ke sath
+// subjects ki apni copy save hoti hai. Marks likhte hi Total,
+// Percentage, Grade aur Class Position (barabar total par wohi
+// position) khud nikalti hai. Save server report-cards.json mein hai,
+// aadha save karke wapas kholne par marks barqarar rehte hain.
+let rcSaved=[];
+let rcEditingId='';
+let rcPreviewId='';
+let rcSnapshot=[];
+let rcSubjectsTouched=false;
+function rcGrade(percent){
+  if(percent>=90) return 'A+';
+  if(percent>=80) return 'A';
+  if(percent>=70) return 'B';
+  if(percent>=60) return 'C';
+  if(percent>=50) return 'D';
+  if(percent>=40) return 'E';
+  return 'F';
+}
+function rcAutoRemarks(percent){
+  if(percent>=90) return 'Excellent! Keep it up.';
+  if(percent>=80) return 'Very Good. Keep working hard.';
+  if(percent>=70) return 'Good. More effort will bring better results.';
+  if(percent>=60) return 'Satisfactory. Needs more practice.';
+  if(percent>=50) return 'Needs Improvement. Regular study is required.';
+  if(percent>=40) return 'Work Hard. Parents and teacher guidance is needed.';
+  return 'Parents and teacher guidance is needed. Regular attendance and study are very important.';
+}
+function rcSubjectsRead(){
+  return Array.from(document.querySelectorAll('#rcSubjects .rcSubjRow')).map(row=>({
+    name:row.querySelector('.rcSubjName').value.trim(),
+    total:Number(row.querySelector('.rcSubjTotal').value)
+  }));
+}
+function rcRenderSubjects(subjects){
+  const box=$('rcSubjects'); box.innerHTML='';
+  (subjects&&subjects.length?subjects:[{name:'English',total:25}]).forEach(s=>{
+    const row=document.createElement('div'); row.className='rcSubjRow';
+    const name=document.createElement('input'); name.className='rcSubjName';
+    name.placeholder='Subject name'; name.value=s.name||'';
+    const total=document.createElement('input'); total.className='rcSubjTotal';
+    total.type='number'; total.min='1'; total.max='1000'; total.step='any'; total.inputMode='decimal';
+    total.placeholder='Total Marks'; total.value=(s.total==null||s.total==='')?'':s.total;
+    const del=document.createElement('button'); del.className='btn grey small'; del.type='button'; del.textContent='➖';
+    del.title='Subject hatayen';
+    del.addEventListener('click',()=>{
+      if(document.querySelectorAll('#rcSubjects .rcSubjRow').length<=1){
+        svcMsg('rcMsg','Kam az kam ek subject lazmi hai.','err'); return;
+      }
+      const marks=rcReadMarks(), remarks=rcReadRemarks();
+      row.remove(); rcSubjectsTouched=true;
+      rcRenderStudents(marks,remarks);
+    });
+    [name,total].forEach(inp=>inp.addEventListener('input',()=>{
+      rcSubjectsTouched=true;
+      const marks=rcReadMarks(), remarks=rcReadRemarks();
+      rcRenderStudents(marks,remarks);
+    }));
+    row.append(name,total,del);
+    box.appendChild(row);
+  });
+  rcSubjectTotalUpdate();
+}
+function rcSubjectTotalUpdate(){
+  const subjects=rcSubjectsRead();
+  const grand=subjects.reduce((sum,s)=>sum+(Number.isFinite(s.total)&&s.total>0?s.total:0),0);
+  if($('rcSubjectTotal'))
+    $('rcSubjectTotal').textContent='📚 Subjects: '+subjects.length+' • Kul Marks (Grand Total): '+grand;
+  return grand;
+}
+function rcApplySettingSubjects(preserve){
+  const cls=$('rcClass').value;
+  const setting=svcCurrentSetting(cls);
+  const marks=preserve?rcReadMarks():{};
+  const remarks=preserve?rcReadRemarks():{};
+  rcRenderSubjects(setting.subjects.map(s=>({name:s.name,total:s.marks})));
+  rcSubjectsTouched=false;
+  rcRenderStudents(marks,remarks);
+}
+function rcStudentsList(){
+  if(appRole==='staff') return [];
+  const cls=$('rcClass').value;
+  const active=svcStudents(cls,'Both').map(s=>({
+    id:String(s.id), name:s.name||'', fatherName:s.fatherName||'',
+    registrationNo:s.registrationNo||'', snapshotOnly:false
+  }));
+  const activeIds=new Set(active.map(s=>s.id));
+  // Save ke baad Drop/Pass Out honay wala student puranay record mein
+  // snapshot se show hota rahe taake us ke marks data na uray.
+  const extra=(rcSnapshot||[]).filter(s=>s&&s.id&&!activeIds.has(String(s.id)))
+    .map(s=>({id:String(s.id),name:s.name||'',fatherName:s.fatherName||'',
+      registrationNo:s.registrationNo||'',snapshotOnly:true}));
+  return active.concat(extra);
+}
+function rcReadMarks(){
+  const marks={};
+  document.querySelectorAll('#rcStudents .rcMarkInput').forEach(inp=>{
+    const sid=inp.dataset.student, subject=inp.dataset.subject;
+    const row=inp.closest('.rcMarkCell');
+    const absentBox=row?row.querySelector('.rcAbsentBox'):null;
+    const raw=inp.value.trim();
+    const absent=!!(absentBox&&absentBox.checked)||raw.toUpperCase()==='A';
+    if(!marks[sid]) marks[sid]={};
+    marks[sid][subject]={
+      obtained:absent?0:(raw===''||raw.toUpperCase()==='A'?null:Number(raw)),
+      absent
+    };
+  });
+  return marks;
+}
+function rcReadRemarks(){
+  const remarks={};
+  document.querySelectorAll('#rcStudents .rcRemarksInput').forEach(inp=>{
+    const text=inp.value.trim();
+    if(text) remarks[inp.dataset.student]=text;
+  });
+  return remarks;
+}
+function rcCompute(){
+  const subjects=rcSubjectsRead().filter(s=>s.name&&Number.isFinite(s.total)&&s.total>0);
+  const grand=subjects.reduce((sum,s)=>sum+s.total,0);
+  const students=rcStudentsList();
+  const marks=rcReadMarks();
+  const remarks=rcReadRemarks();
+  const results={};
+  students.forEach(st=>{
+    let total=0, incomplete=false;
+    const per={};
+    subjects.forEach(sub=>{
+      const cell=(marks[st.id]&&marks[st.id][sub.name])||{obtained:null,absent:false};
+      const obtained=cell.absent?0:cell.obtained;
+      if(obtained===null||obtained===undefined||!Number.isFinite(obtained)) incomplete=true;
+      else total+=obtained;
+      const pct=(obtained===null||obtained===undefined||!Number.isFinite(obtained))
+        ?null:(sub.total?obtained/sub.total*100:0);
+      per[sub.name]={
+        obtained:(obtained===undefined?null:obtained),
+        absent:!!cell.absent,
+        percent:pct,
+        fail:pct!==null&&pct<33,
+        grade:cell.absent?'Absent':(pct===null?'—':(pct<33?'Fail':rcGrade(pct)))
+      };
+    });
+    const percent=grand?Math.round(total/grand*1000)/10:0;
+    results[st.id]={
+      student:st, per, total, grand, percent,
+      grade:rcGrade(percent), incomplete,
+      autoRemarks:rcAutoRemarks(percent),
+      remarks:remarks[st.id]||rcAutoRemarks(percent),
+      customRemarks:!!remarks[st.id]
+    };
+  });
+  const totals=students.map(st=>results[st.id].total);
+  students.forEach(st=>{
+    results[st.id].position=1+totals.filter(t=>t>results[st.id].total).length;
+  });
+  const positionList=students.slice().sort((a,b)=>
+    results[b.id].total-results[a.id].total
+    || String(a.name).localeCompare(String(b.name)));
+  return {subjects,grand,students,marks,remarks,results,positionList};
+}
+function rcRenderStudents(preserveMarks,preserveRemarks){
+  const box=$('rcStudents'); if(!box) return;
+  const subjects=rcSubjectsRead();
+  const students=rcStudentsList();
+  const marks=preserveMarks||{};
+  const remarks=preserveRemarks||{};
+  $('rcStudentCount').textContent='👥 Class '+$('rcClass').value+' Students: '+students.length
+    +' • Subjects: '+subjects.length;
+  if(!students.length){
+    box.innerHTML='<p class="svcTtNote">Is class mein koi Active student nahi hai. Pehle Students page se student add karein.</p>';
+    rcUpdateSummaries();
+    return;
+  }
+  box.innerHTML=students.map(st=>{
+    const cells=subjects.map(sub=>{
+      const cell=(marks[st.id]&&marks[st.id][sub.name])||{};
+      const val=cell.absent?'A':(cell.obtained===null||cell.obtained===undefined?'':cell.obtained);
+      return '<div class="rcMarkCell"><label>'+escHtml(sub.name||'Subject')
+        +' <span class="opt">/ '+escHtml(sub.total||'')+'</span></label>'
+        +'<div class="rcMarkLine"><input type="text" class="rcMarkInput" inputmode="decimal" '
+        +'data-student="'+escHtml(st.id)+'" data-subject="'+escHtml(sub.name)+'" '
+        +'placeholder="Marks ya A" value="'+escHtml(val)+'">'
+        +'<label class="rcAbsentLbl"><input type="checkbox" class="rcAbsentBox" '
+        +'data-student="'+escHtml(st.id)+'" data-subject="'+escHtml(sub.name)+'"'
+        +(cell.absent?' checked':'')+'> Absent</label></div></div>';
+    }).join('');
+    return '<div class="rcStudent" data-rc-student="'+escHtml(st.id)+'">'
+      +'<div class="rcStudentTop"><b>'+escHtml(st.name)+'</b>'
+      +'<button class="btn grey small" type="button" data-rc-preview="'+escHtml(st.id)+'">👁 Preview</button></div>'
+      +'<small>Father: '+escHtml(st.fatherName||'—')+' • Class '+escHtml($('rcClass').value)
+      +' • Reg No: '+escHtml(st.registrationNo||'—')
+      +(st.snapshotOnly?' • <b>Saved record student (ab Active list mein nahi)</b>':'')+'</small>'
+      +'<div class="rcMarksGrid">'+cells+'</div>'
+      +'<div class="rcStudentSum" data-rc-sum="'+escHtml(st.id)+'"></div>'
+      +'<div class="rcRemarksRow"><label>Remarks <span class="opt">(khali ho to auto remarks ayen ge)</span></label>'
+      +'<input class="rcRemarksInput" data-student="'+escHtml(st.id)+'" '
+      +'placeholder="Auto remarks" value="'+escHtml(remarks[st.id]||'')+'"></div>'
+      +'</div>';
+  }).join('');
+  if(!students.some(s=>s.id===rcPreviewId)) rcPreviewId=students[0].id;
+  rcUpdateSummaries();
+}
+function rcCardHtml(result,exam,subjects){
+  const st=result.student;
+  const rows=subjects.map(sub=>{
+    const cell=result.per[sub.name]||{obtained:null,absent:false,grade:'—',fail:false};
+    return '<tr'+(cell.fail?' class="rcFailRow"':'')+'><td><b>'+escHtml(sub.name)+'</b></td>'
+      +'<td class="n">'+escHtml(sub.total)+'</td>'
+      +'<td class="n">'+(cell.absent?'Absent':(cell.obtained===null?'—':escHtml(cell.obtained)))+'</td>'
+      +'<td>'+escHtml(cell.grade)+(cell.fail&&!cell.absent?' ❌':'')+'</td></tr>';
+  }).join('');
+  const logo=window.location.origin+'/logo.jpg';
+  return '<div class="rcSheet">'
+    +'<div class="rcHead"><img src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div class="rcSchool">MADINA PUBLIC SCHOOL</div>'
+    +'<div class="rcAddr">Basti Khokhar Abad, Tehsil Karor, District Layyah</div></div>'
+    +'<div class="rcTitle">REPORT CARD</div>'
+    +'<div class="rcExam">'+escHtml(exam.examName||'Exam Name')
+    +(exam.session?' &nbsp;•&nbsp; Session: '+escHtml(exam.session):'')+'</div>'
+    +'<div class="rcInfo">'
+    +'<div><b>Student Name:</b> '+escHtml(st.name)+'</div>'
+    +'<div><b>Father Name:</b> '+escHtml(st.fatherName||'—')+'</div>'
+    +'<div><b>Class:</b> '+escHtml(exam.class)+'</div>'
+    +'<div><b>Reg No:</b> '+escHtml(st.registrationNo||'—')+'</div>'
+    +'</div>'
+    +'<table><thead><tr><th>Subject</th><th class="n">Total Marks</th>'
+    +'<th class="n">Obtained Marks</th><th>Grade</th></tr></thead>'
+    +'<tbody>'+rows+'</tbody></table>'
+    +'<div class="rcTotals"><span>Total: '+escHtml(result.total)+' / '+escHtml(result.grand)+'</span>'
+    +'<span>Percentage: '+result.percent.toFixed(1)+'%</span>'
+    +'<span>Grade: '+escHtml(result.grade)+'</span>'
+    +'<span>Position: '+result.position+'</span></div>'
+    +'<div class="rcRemarks"><b>Remarks:</b> '+escHtml(result.remarks)+'</div>'
+    +'<div class="rcSign"><div>Class Incharge</div><div>Principal Sign &amp; Stamp</div></div>'
+    +'<div class="rcFooter">100% FREE Education • Nursery to Matric • Affiliated with PEF-FAS</div>'
+    +'</div>';
+}
+function rcUpdateSummaries(){
+  if(!$('rcStudents')) return;
+  rcSubjectTotalUpdate();
+  const data=rcCompute();
+  data.students.forEach(st=>{
+    const r=data.results[st.id];
+    const el=document.querySelector('[data-rc-sum="'+CSS.escape(st.id)+'"]');
+    if(el) el.innerHTML='Total: '+r.total+' / '+r.grand
+      +' • Percentage: '+r.percent.toFixed(1)+'%'
+      +' • Grade: '+escHtml(r.grade)
+      +' • Position: '+r.position
+      +(r.incomplete?' • <span class="rcIncomplete">⚠️ Marks adhoore hain</span>':'');
+    const remarksInp=document.querySelector('.rcRemarksInput[data-student="'+CSS.escape(st.id)+'"]');
+    if(remarksInp) remarksInp.placeholder='Auto: '+r.autoRemarks;
+    // Fail subject (33% se kam) ka marks khana laal
+    document.querySelectorAll('.rcMarkInput[data-student="'+CSS.escape(st.id)+'"]').forEach(inp=>{
+      const cell=r.per[inp.dataset.subject];
+      inp.classList.toggle('rcFail',!!(cell&&cell.fail));
+    });
+  });
+  const posBox=$('rcPositionList');
+  if(posBox){
+    posBox.innerHTML=data.positionList.length
+      ? '<table class="rcPosTable"><thead><tr><th>Position</th><th>Student Name</th>'
+        +'<th>Father Name</th><th>Reg No</th><th class="n">Total</th>'
+        +'<th class="n">Percentage</th><th>Grade</th></tr></thead><tbody>'
+        +data.positionList.map(st=>{
+          const r=data.results[st.id];
+          return '<tr><td>'+r.position+'</td><td><b>'+escHtml(st.name)+'</b>'
+            +(r.incomplete?' ⚠️':'')+'</td><td>'+escHtml(st.fatherName||'—')+'</td>'
+            +'<td>'+escHtml(st.registrationNo||'—')+'</td>'
+            +'<td class="n">'+r.total+' / '+r.grand+'</td>'
+            +'<td class="n">'+r.percent.toFixed(1)+'%</td>'
+            +'<td>'+escHtml(r.grade)+'</td></tr>';
+        }).join('')
+        +'</tbody></table>'
+      : '<p class="svcTtNote">Position list ke liye pehle class ke students hon.</p>';
+  }
+  const preview=$('rcPreview');
+  if(preview){
+    const result=data.results[rcPreviewId];
+    preview.innerHTML=result
+      ? rcCardHtml(result,{
+          examName:$('rcExamName').value.trim(),
+          class:$('rcClass').value,
+          session:$('rcSession').value.trim()
+        },data.subjects)
+      : '<p class="svcTtNote">Student select karein to Report Card preview yahan ayega.</p>';
+  }
+  return data;
+}
+function rcValidate(data){
+  if(!$('rcExamName').value.trim()) return 'Please write the Exam Name.';
+  const subjects=rcSubjectsRead();
+  if(!subjects.length) return 'Please add at least one subject with total marks.';
+  for(const s of subjects){
+    if(!s.name) return 'Subject name is empty. Please write every subject name.';
+    if(!Number.isFinite(s.total)||s.total<=0||s.total>1000)
+      return 'Total marks are not correct for "'+s.name+'". Please write total marks more than 0.';
+  }
+  const names=subjects.map(s=>s.name.toLowerCase());
+  if(new Set(names).size!==names.length)
+    return 'One subject is written twice. Please keep each subject once.';
+  for(const st of data.students){
+    for(const sub of data.subjects){
+      const cell=data.marks[st.id]&&data.marks[st.id][sub.name];
+      if(!cell||cell.absent||cell.obtained===null) continue;
+      if(!Number.isFinite(cell.obtained)||cell.obtained<0)
+        return st.name+' — '+sub.name+': Marks are not correct. Please write marks 0 or more, or write A for Absent.';
+      if(cell.obtained>sub.total)
+        return st.name+' — '+sub.name+': Obtained marks ('+cell.obtained+') are more than total marks ('+sub.total+'). Please correct the marks.';
+    }
+  }
+  return '';
+}
+function rcPayload(data){
+  return {
+    examName:$('rcExamName').value.trim(),
+    class:$('rcClass').value,
+    session:$('rcSession').value.trim(),
+    subjects:data.subjects,
+    marks:data.marks,
+    remarks:data.remarks,
+    students:data.students.map(s=>({
+      id:s.id,name:s.name,fatherName:s.fatherName,registrationNo:s.registrationNo
+    }))
+  };
+}
+async function rcSave(){
+  if(appRole==='staff') return;
+  const data=rcCompute();
+  const err=rcValidate(data);
+  if(err){ svcMsg('rcMsg',err,'err'); return; }
+  const btn=$('rcSaveBtn'); btn.disabled=true;
+  try{
+    const res=await api(rcEditingId
+      ? '/api/report-cards/'+encodeURIComponent(rcEditingId)
+      : '/api/report-cards',{
+      method:rcEditingId?'PUT':'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(rcPayload(data))
+    });
+    rcSaved=Array.isArray(res.exams)?res.exams:rcSaved;
+    if(res.exam){ rcEditingId=res.exam.id; rcSnapshot=res.exam.students||rcSnapshot; }
+    rcRenderSaved();
+    svcMsg('rcMsg','Marks save ho gaye: '+$('rcExamName').value.trim()
+      +' (Class '+$('rcClass').value+'). Aadha kaam chhor kar baad mein Saved Exams se wapas khol sakte hain.','ok');
+  }catch(e){
+    svcMsg('rcMsg','Marks save nahi hue: '+e.message,'err');
+  }finally{ btn.disabled=false; }
+}
+function rcRenderSaved(){
+  const box=$('rcSavedList'); if(!box) return;
+  if(!rcSaved.length){
+    box.innerHTML='<p class="svcTtNote">Abhi koi exam save nahi hai. Marks likh kar 💾 Save Marks dabayen.</p>';
+    return;
+  }
+  box.innerHTML=rcSaved.map(e=>'<div class="rcSavedRow"><b>📊 '+escHtml(e.examName)+'</b>'
+    +'<small>Class '+escHtml(e.class)
+    +(e.session?' • Session: '+escHtml(e.session):'')
+    +' • Subjects: '+e.subjects.length
+    +' • Students: '+(e.students?e.students.length:0)
+    +(e.updatedAt?' • Saved: '+escHtml(fmtCertDate(String(e.updatedAt).slice(0,10))):'')
+    +'</small><div class="ieRowBtns">'
+    +'<button class="btn grey small" type="button" data-rc-act="open" data-id="'+escHtml(e.id)+'">✏️ Kholain / Update</button>'
+    +'<button class="btn grey small" type="button" data-rc-act="delete" data-id="'+escHtml(e.id)+'">🗑 Delete</button>'
+    +'</div></div>').join('');
+}
+async function rcLoad(){
+  if(appRole==='staff') return;
+  try{
+    const data=await api('/api/report-cards');
+    rcSaved=Array.isArray(data.exams)?data.exams:[];
+  }catch(e){
+    svcMsg('rcMsg','Saved exams load nahi hue: '+e.message,'err');
+  }
+  rcRenderSaved();
+}
+function rcLoadExam(exam){
+  rcEditingId=exam.id||'';
+  rcSnapshot=exam.students||[];
+  $('rcExamName').value=exam.examName||'';
+  $('rcClass').value=exam.class||'1';
+  $('rcSession').value=exam.session||'';
+  rcRenderSubjects(exam.subjects||[]);
+  rcSubjectsTouched=true;
+  rcPreviewId='';
+  rcRenderStudents(exam.marks||{},exam.remarks||{});
+  svcMsg('rcMsg','Saved exam khul gaya hai: '+exam.examName+' (Class '+exam.class+') — marks barqarar hain, change karke Save dabayen to update ho jayega.','ok');
+  $('svcPanelReportCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function rcMaybeLoadMatch(){
+  const name=$('rcExamName').value.trim().toLowerCase();
+  if(!name) return false;
+  const match=rcSaved.find(e=>e.examName.toLowerCase()===name
+    && e.class===$('rcClass').value
+    && String(e.session||'').toLowerCase()===$('rcSession').value.trim().toLowerCase());
+  if(match && match.id!==rcEditingId){ rcLoadExam(match); return true; }
+  return false;
+}
+async function rcDelete(exam){
+  if(appRole==='staff') return;
+  if(!confirm(exam.examName+' (Class '+exam.class+') ka saved exam aur marks delete kar dein?')) return;
+  try{
+    const data=await api('/api/report-cards/'+encodeURIComponent(exam.id),{method:'DELETE'});
+    rcSaved=Array.isArray(data.exams)?data.exams:[];
+    if(rcEditingId===exam.id){ rcEditingId=''; rcSnapshot=[]; }
+    rcRenderSaved();
+    svcMsg('rcMsg','Saved exam delete ho gaya.','ok');
+  }catch(e){ svcMsg('rcMsg','Saved exam delete nahi hua: '+e.message,'err'); }
+}
+function rcIncompleteNames(data,onlyId){
+  return data.students
+    .filter(st=>(!onlyId||st.id===onlyId)&&data.results[st.id].incomplete)
+    .map(st=>st.name);
+}
+function rcConfirmIncomplete(data,onlyId){
+  const names=rcIncompleteNames(data,onlyId);
+  if(!names.length) return true;
+  return confirm('⚠️ In students ke marks adhoore hain:\n'+names.join(', ')
+    +'\n\nPhir bhi print kar dein?');
+}
+function rcPrintCssExtra(){
+  return '.rcSheet{border:2px solid #065f2e;border-radius:10px;padding:18px 16px}'
+    +'.rcHead{text-align:center}.rcHead img{width:66px;height:66px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a227}'
+    +'.rcSchool{font-family:Georgia,serif;font-size:25px;font-weight:900;color:#064e2b;letter-spacing:1px}'
+    +'.rcAddr{font-size:13px;color:#444}'
+    +'.rcTitle{background:#065f2e;color:#fff;text-align:center;font-size:22px;font-weight:900;letter-spacing:2px;padding:8px 6px;border-radius:9px;margin:12px 0 8px}'
+    +'.rcExam{text-align:center;font-size:17px;font-weight:900;color:#92400e}'
+    +'.rcInfo{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;font-size:15px;margin:11px 0}'
+    +'.rcInfo b{color:#064e2b}table{font-size:14.5px}td.n,th.n{text-align:right}'
+    +'tr.rcFailRow td{background:#fef2f2;color:#b91c1c;font-weight:bold}'
+    +'.rcTotals{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-weight:900;color:#064e2b;font-size:15.5px;margin-top:11px;background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:9px;padding:9px}'
+    +'.rcRemarks{margin-top:10px;font-size:14px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px}'
+    +'.rcSign{display:flex;justify-content:space-between;gap:14px;margin-top:56px}'
+    +'.rcSign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:6px;font-weight:800;color:#064e2b}'
+    +'.rcFooter{margin-top:16px;background:#065f2e;color:#fff;text-align:center;font-size:12.5px;font-weight:800;padding:7px 6px;border-radius:7px}';
+}
+function rcPrintCards(onlyId){
+  if(appRole==='staff') return;
+  const data=rcCompute();
+  const err=rcValidate(data);
+  if(err){ svcMsg('rcMsg',err,'err'); return; }
+  const students=onlyId?data.students.filter(s=>s.id===onlyId):data.students;
+  if(!students.length){ svcMsg('rcMsg','Print ke liye koi student nahi hai.','err'); return; }
+  if(!rcConfirmIncomplete(data,onlyId)) return;
+  const exam={examName:$('rcExamName').value.trim(),class:$('rcClass').value,session:$('rcSession').value.trim()};
+  const pages=students.map(st=>'<div class="page">'
+    +rcCardHtml(data.results[st.id],exam,data.subjects)+'</div>').join('');
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Report Card — '
+    +escHtml(exam.examName)+' — Class '+escHtml(exam.class)+'</title><style>'
+    +svcPrintCss('portrait')+rcPrintCssExtra()
+    +'</style></head><body>'+pages
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+  svcOpenPrint(html,'rcMsg');
+}
+function rcPrintPosition(){
+  if(appRole==='staff') return;
+  const data=rcCompute();
+  const err=rcValidate(data);
+  if(err){ svcMsg('rcMsg',err,'err'); return; }
+  if(!data.students.length){ svcMsg('rcMsg','Position list ke liye koi student nahi hai.','err'); return; }
+  if(!rcConfirmIncomplete(data,'')) return;
+  const examName=$('rcExamName').value.trim();
+  const rows=data.positionList.map(st=>{
+    const r=data.results[st.id];
+    return '<tr><td class="c"><b>'+r.position+'</b></td>'
+      +'<td><b>'+escHtml(st.name)+'</b>'+(r.incomplete?' ⚠️':'')+'</td>'
+      +'<td>'+escHtml(st.fatherName||'—')+'</td>'
+      +'<td>'+escHtml(st.registrationNo||'—')+'</td>'
+      +'<td class="n">'+r.total+' / '+r.grand+'</td>'
+      +'<td class="n">'+r.percent.toFixed(1)+'%</td>'
+      +'<td>'+escHtml(r.grade)+'</td></tr>';
+  }).join('');
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Position List — '
+    +escHtml(examName)+' — Class '+escHtml($('rcClass').value)+'</title><style>'
+    +svcPrintCss('portrait')
+    +'table{font-size:13.5px}td.n,th.n{text-align:right}td.c{text-align:center}thead{display:table-header-group}'
+    +'</style></head><body>'
+    +svcPrintHead('Position List — '+examName+' — Class '+$('rcClass').value
+      +($('rcSession').value.trim()?' — Session '+$('rcSession').value.trim():''))
+    +'<div class="meta"><span>Students: '+data.students.length+'</span>'
+    +'<span>Date &amp; Time: '+escHtml(printDateTime())+'</span></div>'
+    +'<table><thead><tr><th>Position</th><th>Student Name</th><th>Father Name</th>'
+    +'<th>Reg No</th><th class="n">Total</th><th class="n">Percentage</th><th>Grade</th></tr></thead>'
+    +'<tbody>'+rows+'</tbody></table>'
+    +'<div class="sign"><div><b>Class Incharge</b></div>'
+    +'<div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+  svcOpenPrint(html,'rcMsg');
+}
+function rcNewExam(){
+  rcEditingId=''; rcSnapshot=[]; rcPreviewId='';
+  $('rcExamName').value=''; $('rcSession').value='';
+  rcApplySettingSubjects(false);
+  svcMsg('rcMsg','Naya exam shuru kar diya hai — Exam Name likh kar marks bharein.','ok');
+}
+function rcOpen(){
+  if(appRole==='staff') return;
+  rcRenderStudents(rcReadMarks(),rcReadRemarks());
+  rcLoad();
+  if(svcSavedSettings===null && typeof svcLoadSettings==='function'){
+    svcLoadSettings().then(()=>{
+      if(!rcEditingId && !rcSubjectsTouched) rcApplySettingSubjects(true);
+    }).catch(()=>{});
+  }
+}
+function rcInit(){
+  if(!$('svcPanelReportCard')) return;
+  const cls=$('rcClass');
+  cls.innerHTML='';
+  CLASSES.forEach(c=>{
+    const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; cls.appendChild(o);
+  });
+  cls.value='5';
+  rcRenderSubjects(svcCurrentSetting(cls.value).subjects.map(s=>({name:s.name,total:s.marks})));
+  rcRenderStudents({},{});
+  rcRenderSaved();
+  cls.addEventListener('change',()=>{
+    rcEditingId=''; rcSnapshot=[]; rcPreviewId='';
+    if(!rcMaybeLoadMatch()) rcApplySettingSubjects(false);
+  });
+  ['rcExamName','rcSession'].forEach(id=>{
+    $(id).addEventListener('change',()=>{ if(!rcMaybeLoadMatch()) rcUpdateSummaries(); });
+    $(id).addEventListener('input',rcUpdateSummaries);
+  });
+  $('rcAddSubject').addEventListener('click',()=>{
+    const marks=rcReadMarks(), remarks=rcReadRemarks();
+    const subjects=rcSubjectsRead(); subjects.push({name:'',total:''});
+    rcSubjectsTouched=true;
+    rcRenderSubjects(subjects);
+    rcRenderStudents(marks,remarks);
+  });
+  $('rcSettingBtn').addEventListener('click',()=>rcApplySettingSubjects(true));
+  $('rcSaveBtn').addEventListener('click',rcSave);
+  $('rcNewBtn').addEventListener('click',rcNewExam);
+  $('rcPrintOneBtn').addEventListener('click',()=>rcPrintCards(rcPreviewId));
+  $('rcPrintAllBtn').addEventListener('click',()=>rcPrintCards(''));
+  $('rcPrintPosBtn').addEventListener('click',rcPrintPosition);
+  $('rcStudents').addEventListener('input',e=>{
+    const inp=e.target.closest('.rcMarkInput');
+    if(inp){
+      const cell=inp.closest('.rcMarkCell');
+      const box=cell?cell.querySelector('.rcAbsentBox'):null;
+      if(inp.value.trim().toUpperCase()==='A' && box) box.checked=true;
+      else if(box && inp.value.trim()!=='' && inp.value.trim().toUpperCase()!=='A') box.checked=false;
+    }
+    rcUpdateSummaries();
+  });
+  $('rcStudents').addEventListener('change',e=>{
+    const box=e.target.closest('.rcAbsentBox');
+    if(box){
+      const cell=box.closest('.rcMarkCell');
+      const inp=cell?cell.querySelector('.rcMarkInput'):null;
+      if(inp) inp.value=box.checked?'A':'';
+    }
+    rcUpdateSummaries();
+  });
+  $('rcStudents').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-rc-preview]');
+    if(!btn) return;
+    rcPreviewId=btn.dataset.rcPreview;
+    rcUpdateSummaries();
+    $('rcPreview').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  $('rcSavedList').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-rc-act]');
+    if(!btn||appRole==='staff') return;
+    const exam=rcSaved.find(x=>x.id===btn.dataset.id);
+    if(!exam) return;
+    if(btn.dataset.rcAct==='open') rcLoadExam(exam);
+    else if(btn.dataset.rcAct==='delete') rcDelete(exam);
+  });
+}
+
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -7122,6 +8579,9 @@ function svcInit(){
   certInit();
   verifInit();
   stockInit();
+  ieInit();
+  dsInit();
+  rcInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }
