@@ -1942,10 +1942,19 @@ function ttHHMM(min) {
 // text range bhi. Parse na ho to null (default lagega). Ulta time
 // (End, Start se pehle) jaisa bheja waisa mehfooz — app warning deti
 // hai, save nahi rukta.
+// Structured value hamesha 24-hour hoti hai ('06:00' subah 6 baje),
+// us par purani text wali AM/PM andaza-parsing nahi chalegi.
+function ttParseClock24(v) {
+  const m = String(v === undefined || v === null ? '' : v).trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]), min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
 function ttParseRange(v) {
   let s = null, e = null;
   if (v && typeof v === 'object') {
-    s = ttParseClock(v.start); e = ttParseClock(v.end);
+    s = ttParseClock24(v.start); e = ttParseClock24(v.end);
   } else if (typeof v === 'string' && v.trim()) {
     const parts = v.split(/\s*(?:–|—|-|\bto\b)\s*/i).filter(x => x.trim() !== '');
     if (parts.length === 2) { s = ttParseClock(parts[0]); e = ttParseClock(parts[1]); }

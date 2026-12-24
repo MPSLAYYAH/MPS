@@ -466,6 +466,16 @@
   .ttTimeCard.ttBreakCard input{background:#fffbeb;border-color:#f59e0b;color:#92400e}
   .ttBreakPosRow{max-width:240px;margin:0 0 4px}
   .ttBreakPosRow select{background:#fffbeb;border-color:#f59e0b;color:#92400e;padding:8px;font-size:14px;text-align:center;font-weight:700}
+  /* ✨ AI Time Table Helper: total time se ek period ka time nikaalta hai */
+  .ttAiHelper{max-width:none;margin:10px 0 14px}
+  .ttAiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:8px 0}
+  .ttAiGrid label{margin:0;font-size:12.5px;font-weight:800;color:#5b21b6}
+  .ttAiGrid input{padding:8px 6px;font-size:14px;text-align:center;font-weight:700;color:#4c1d95;background:#fff;margin-top:4px}
+  .ttAiNotes{font-size:13.5px;line-height:1.6;color:#334155}
+  .ttAiNotes .ttAiWarn{color:#b91c1c;font-weight:800}
+  .ttAiHelper .btn{margin-top:10px}
+  .ttAiHelper .btn:disabled{opacity:.45;cursor:not-allowed}
+  .ttAiSaveNote{font-size:12.5px;color:#6b7280;margin-top:7px}
   /* Live Preview: poora timetable screen width mein FIT, side scroll nahi */
   .ttPreview{margin-top:14px;border:2px solid #99f6e4;border-radius:12px;padding:10px;background:#fff;overflow:hidden}
   .ttPreview h4{margin:0 0 8px;text-align:center;color:#115e59;font-size:16px}
@@ -994,6 +1004,19 @@
   <div class="svcCard svcPanel" id="svcPanelTimetable">
     <h3>🕐 School Time Table</h3>
     <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir Period, <b>Break</b> aur baqi Period.<br>Har ek ka <b>Start Time</b> aur <b>End Time</b> hai — kisi Period ka End Time likhte hi agle Period/Break ka Start Time <b>khud wohi aa jayega</b> aur aage ki poori chain khud shift ho jayegi. <b>Break Position</b> se Break aage peeche adjust karein, <b>➕ Add Period / ➖ Remove Period</b> se period ki tadad kam zyada karein (2 se 10). Jo time, subject ya teacher enter karte jayen ge, woh neeche <b>👁 Preview</b> mein foran show hoga. Akhir mein <b>Save Time Table</b> dabayen.</p>
+    <div class="aiCard ttAiHelper" id="ttAiHelper">
+      <h3>✨ AI Time Table Helper</h3>
+      <div class="ttAiGrid">
+        <label>School Start Time<input type="time" id="ttAiStart" value="07:00"></label>
+        <label>School End Time<input type="time" id="ttAiEnd" value="11:10"></label>
+        <label>Assembly Minutes<input type="number" id="ttAiAssemblyMin" value="20" min="0" max="240" step="1"></label>
+        <label>Break Minutes<input type="number" id="ttAiBreakMin" value="30" min="0" max="240" step="1"></label>
+        <label>Periods<input type="number" id="ttAiPeriods" value="5" min="2" max="10" step="1"></label>
+      </div>
+      <div class="ttAiNotes" id="ttAiNotes"></div>
+      <button class="btn small" id="ttAiApply" type="button">✅ Apply AI Time</button>
+      <div class="ttAiSaveNote">Apply ke baad neeche 👁 Preview check karke <b>Save Time Table</b> dabayen, tab mehfooz hoga.</div>
+    </div>
     <div class="svcTtTimes" id="ttTimeChain"></div>
     <div class="ttBreakPosRow"><label>Break Position</label><select id="ttBreakPosition"></select></div>
     <div class="svcTtWarn" id="ttTimeWarn"></div>
@@ -4216,9 +4239,19 @@ function ttParseClock(v){
 // Purani saved file mein time text tha jaisay "7:20–8:00" ya
 // "7:00–7:20 AM"; nayi file mein {start:'07:20',end:'08:00'} hai.
 // Dono parse ho jate hain, parse na ho to null (default lagega).
+// Time input aur structured saved value hamesha 24-hour hoti hai
+// ("06:00" subah 6 baje hai, shaam nahi) — in par purani text wali
+// AM/PM andaza-parsing nahi chalegi.
+function ttParseClock24(v){
+  const m=String(v===undefined||v===null?'':v).trim().match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return null;
+  const h=Number(m[1]), min=Number(m[2]);
+  if(h>23||min>59) return null;
+  return h*60+min;
+}
 function ttParseRange(v){
   if(v && typeof v==='object'){
-    const s=ttParseClock(v.start), e=ttParseClock(v.end);
+    const s=ttParseClock24(v.start), e=ttParseClock24(v.end);
     return (s===null||e===null)?null:{start:s,end:e};
   }
   if(typeof v==='string' && v.trim()){
@@ -4361,13 +4394,13 @@ function ttSyncTimeInputs(){
     // Jo khana abhi likha ja raha hai usay bhi chain ke naye time par
     // le aao agar us ki value state se mukhtalif ho chuki hai (start
     // badalne par end shift hota hai, wohi khana focused nahi hota).
-    if(s && document.activeElement===s && ttParseClock(s.value)!==x.item.start && s.value) s.value=ttHHMM(x.item.start);
-    if(e && document.activeElement===e && ttParseClock(e.value)!==x.item.end && e.value) e.value=ttHHMM(x.item.end);
+    if(s && document.activeElement===s && ttParseClock24(s.value)!==x.item.start && s.value) s.value=ttHHMM(x.item.start);
+    if(e && document.activeElement===e && ttParseClock24(e.value)!==x.item.end && e.value) e.value=ttHHMM(x.item.end);
   });
 }
 function ttOnTimeInput(key,field,el){
   if(appRole==='staff') return;
-  const val=ttParseClock(el.value);
+  const val=ttParseClock24(el.value);
   if(val===null){
     ttShowTimeWarnings('⚠️ Please enter a valid time.');
     return;
@@ -4413,7 +4446,7 @@ function ttRenderTimeInputs(){
       input.addEventListener('input',()=>ttOnTimeInput(x.key,field,input));
       input.addEventListener('change',()=>ttOnTimeInput(x.key,field,input));
       input.addEventListener('blur',()=>{
-        if(ttParseClock(input.value)===null){
+        if(ttParseClock24(input.value)===null){
           const seq=ttSequence(); const found=seq.find(y=>y.key===x.key);
           if(found) input.value=ttHHMM(found.item[field]);
           ttShowTimeWarnings();
@@ -4595,6 +4628,7 @@ function ttAddPeriod(){
   ttRenderRows(current.rows);
   ttUpdatePeriodButtons();
   ttShowTimeWarnings();
+  ttAiSyncFromChain();
   svcMsg('ttMsg','➕ Period '+ttPeriodCount+' add ho gaya. Time, subject aur teacher set karke Save Time Table dabayen.','ok');
 }
 // ➖ Remove Period: akhri period hat-ta hai, magar pehle confirm ke us
@@ -4618,7 +4652,146 @@ function ttRemovePeriod(){
   ttRenderRows(current.rows);
   ttUpdatePeriodButtons();
   ttShowTimeWarnings();
+  ttAiSyncFromChain();
   svcMsg('ttMsg','➖ Period hat gaya, ab '+ttPeriodCount+' period hain. Save Time Table dabane se mehfooz ho jayega.','ok');
+}
+// ✨ AI Time Table Helper: Principal total school time, Assembly aur
+// Break minutes aur period tadad batata hai; AI Assembly+Break nikaal
+// kar baqi time periods par barabar taqseem kar deta hai, taake pata
+// chale ek period kitne time ka rakhen. Remainder minute pehle
+// periods mein 1-1 minute taqseem hote hain, akhri period bilkul
+// School End Time par khatam hota hai. Apply khud save nahi karta —
+// Principal Preview dekh kar Save Time Table dabata hai.
+let ttAiTouched=false;
+function ttAiNum(id){
+  const el=$(id); if(!el) return NaN;
+  const v=Number(el.value);
+  return Number.isFinite(v)?Math.floor(v):NaN;
+}
+function ttAiCalc(){
+  const startEl=$('ttAiStart'), endEl=$('ttAiEnd');
+  const start=startEl?ttParseClock24(startEl.value):null;
+  const end=endEl?ttParseClock24(endEl.value):null;
+  const assemblyMin=ttAiNum('ttAiAssemblyMin');
+  const breakMin=ttAiNum('ttAiBreakMin');
+  const periods=ttAiNum('ttAiPeriods');
+  const calc={start:start,end:end,assemblyMin:assemblyMin,breakMin:breakMin,periods:periods,
+    total:null,remaining:null,base:null,remainder:0,durations:[],error:'',warning:''};
+  if(start===null||end===null){ calc.error='Please enter School Start Time and School End Time.'; return calc; }
+  if(end<=start){ calc.error='School End Time must be after School Start Time.'; return calc; }
+  calc.total=end-start;
+  if(!Number.isFinite(assemblyMin)||assemblyMin<0||assemblyMin>240){ calc.error='Assembly Minutes must be 0 to 240.'; return calc; }
+  if(!Number.isFinite(breakMin)||breakMin<0||breakMin>240){ calc.error='Break Minutes must be 0 to 240.'; return calc; }
+  if(!Number.isFinite(periods)||periods<TT_MIN_PERIODS||periods>TT_MAX_PERIODS){
+    calc.error='Periods must be '+TT_MIN_PERIODS+' to '+TT_MAX_PERIODS+'.'; return calc;
+  }
+  calc.remaining=calc.total-assemblyMin-breakMin;
+  if(calc.remaining<=0){
+    calc.error='Assembly + Break time is more than total school time. Please reduce Assembly/Break or increase school time.';
+    return calc;
+  }
+  calc.base=Math.floor(calc.remaining/periods);
+  calc.remainder=calc.remaining%periods;
+  if(calc.base<1){
+    calc.error='Remaining time is too short for '+periods+' periods. Please reduce periods or increase school time.';
+    return calc;
+  }
+  for(let p=0;p<periods;p++) calc.durations.push(calc.base+(p<calc.remainder?1:0));
+  if(calc.base<20) calc.warning='Period is very short. Reduce periods or increase school time.';
+  return calc;
+}
+function ttAiRender(){
+  const box=$('ttAiNotes'), btn=$('ttAiApply');
+  if(!box) return null;
+  const c=ttAiCalc();
+  if(c.error){
+    box.innerHTML='<span class="ttAiWarn">⚠️ '+escHtml(c.error)+'</span>';
+    if(btn) btn.disabled=true;
+    return c;
+  }
+  const h=Math.floor(c.total/60), m=c.total%60;
+  const totalText=c.total+' min ('+h+'h'+(m?' '+m+'m':'')+')';
+  let periodText;
+  if(c.remainder===0){
+    periodText='One Period: <b>'+c.base+' minutes</b>';
+  }else if(c.remainder===1){
+    periodText='One Period: <b>'+c.base+' minutes</b> • Period 1: <b>'+(c.base+1)+' minutes</b> • Other Periods: <b>'+c.base+' minutes</b>';
+  }else{
+    periodText='One Period: <b>'+c.base+' minutes</b> • First '+c.remainder+' Periods: <b>'+(c.base+1)+' minutes</b> • Other Periods: <b>'+c.base+' minutes</b>';
+  }
+  box.innerHTML='⏰ Total School Time: <b>'+totalText+'</b><br>'
+    +'🏫 Assembly: '+c.assemblyMin+' min • ☕ Break: '+c.breakMin+' min<br>'
+    +'📚 Remaining for Periods: <b>'+c.remaining+' min</b> • Periods: '+c.periods+'<br>'
+    +'🕐 '+periodText
+    +(c.warning?'<br><span class="ttAiWarn">⚠️ '+escHtml(c.warning)+'</span>':'');
+  if(btn) btn.disabled=false;
+  return c;
+}
+// Helper ke default maujooda chain se: School Start = Assembly start,
+// School End = akhri item ka End, Assembly/Break minutes aur period
+// tadad bhi wahi. Principal helper mein kuch likh de to phir us ki
+// values back/wapas ya load par overwrite nahi hotin.
+function ttAiSyncFromChain(){
+  if(ttAiTouched || !$('ttAiStart')) return;
+  const seq=ttSequence();
+  const st=ttEnsureState();
+  $('ttAiStart').value=ttHHMM(st.assembly.start);
+  $('ttAiEnd').value=ttHHMM(seq[seq.length-1].item.end);
+  $('ttAiAssemblyMin').value=String(Math.max(0,st.assembly.end-st.assembly.start));
+  $('ttAiBreakMin').value=String(Math.max(0,st.break.end-st.break.start));
+  $('ttAiPeriods').value=String(ttPeriodCount);
+  ttAiRender();
+}
+function ttAiApply(){
+  if(appRole==='staff') return;
+  const c=ttAiRender();
+  if(!c || c.error) return;
+  const current=ttCollect();
+  // Period kam ho rahe hon aur hatne walay akhri periods mein
+  // subject/teacher likha ho to pehle confirm, Cancel par apply nahi.
+  if(c.periods<ttPeriodCount){
+    let hasData=false;
+    CLASSES.forEach(cls=>{
+      const cells=current.rows[cls]||[];
+      for(let p=c.periods;p<ttPeriodCount;p++){
+        const cell=cells[p]||{};
+        if(cell.subject||cell.teacher) hasData=true;
+      }
+    });
+    if(hasData){
+      const ok=confirm('Periods '+ttPeriodCount+' se kam karke '+c.periods+' ho jayen ge.\n\nHatne walay akhri periods ke subjects aur teachers mit jayen ge.\nOK dabayen to AI Time apply hoga, Cancel dabayen to kuch nahi hoga.');
+      if(!ok) return;
+    }
+  }
+  const oldBreakPos=current.breakPosition;
+  ttPeriodCount=c.periods;
+  const st=ttEnsureState();
+  // Break maujooda position par; period kam honay se position bahar
+  // ho jaye to akhri mumkin jagah par adjust.
+  const breakPos=ttValidBreakPosition(oldBreakPos, ttPeriodCount);
+  ttRenderBreakOptions(breakPos);
+  // Poori chain School Start se: Assembly, periods barabar duration,
+  // Break apni position par, akhri period bilkul School End par.
+  let cursor=c.start;
+  st.assembly={start:cursor,end:cursor+c.assemblyMin};
+  cursor=st.assembly.end;
+  for(let p=1;p<=ttPeriodCount;p++){
+    st.periods[p-1]={start:cursor,end:cursor+c.durations[p-1]};
+    cursor=st.periods[p-1].end;
+    if(p===breakPos){
+      st.break={start:cursor,end:cursor+c.breakMin};
+      cursor=st.break.end;
+    }
+  }
+  ttRenderTimeInputs();
+  ttRenderHead();
+  ttRenderRows(current.rows);
+  ttUpdatePeriodButtons();
+  ttShowTimeWarnings();
+  ttAiRender();
+  svcMsg('ttMsg','✅ AI Time apply ho gaya: One Period '+c.base+' minutes'
+    +(c.remainder?' (pehle '+c.remainder+' period '+(c.base+1)+' minutes)':'')
+    +'. Neeche 👁 Preview check karke Save Time Table dabayen, tab mehfooz hoga.','ok');
 }
 function ttClashWarnings(rows){
   const warnings=[];
@@ -4665,7 +4838,7 @@ async function ttLoad(){
   // zaya na ho: sirf teacher list taza karo, values waisi hi rakho.
   const current=ttLoaded?ttCollect():null;
   await ttEnsureStaff();
-  if(ttLoaded){ ttRenderRows(current.rows); ttRenderHead(); ttSyncTimeInputs(); ttRenderPreview(); ttShowTimeWarnings(); return; }
+  if(ttLoaded){ ttRenderRows(current.rows); ttRenderHead(); ttSyncTimeInputs(); ttRenderPreview(); ttShowTimeWarnings(); ttAiSyncFromChain(); return; }
   try{
     const data=await api('/api/timetable');
     const tt=(data && data.timetable)?data.timetable:{};
@@ -4676,6 +4849,7 @@ async function ttLoad(){
     ttApplyTimes(tt.times||{});
     ttRenderRows(tt.rows||ttEmptyRows());
     ttUpdatePeriodButtons();
+    ttAiSyncFromChain();
     ttLoaded=true;
   }catch(e){
     ttPeriodCount=TT_DEFAULT_PERIODS;
@@ -4769,6 +4943,14 @@ function ttInit(){
   ttApplyTimes({});
   ttRenderRows(ttEmptyRows());
   ttUpdatePeriodButtons();
+  // ✨ AI Helper: input badalte hi hisab live update, Apply par chain set.
+  ['ttAiStart','ttAiEnd','ttAiAssemblyMin','ttAiBreakMin','ttAiPeriods'].forEach(id=>{
+    const el=$(id); if(!el) return;
+    el.addEventListener('input', ()=>{ ttAiTouched=true; ttAiRender(); });
+    el.addEventListener('change', ()=>{ ttAiTouched=true; ttAiRender(); });
+  });
+  const aiBtn=$('ttAiApply'); if(aiBtn) aiBtn.addEventListener('click', ttAiApply);
+  ttAiSyncFromChain();
   const addBtn=$('ttAddPeriod'); if(addBtn) addBtn.addEventListener('click', ttAddPeriod);
   const remBtn=$('ttRemovePeriod'); if(remBtn) remBtn.addEventListener('click', ttRemovePeriod);
   // Subject/teacher enter karte hi neeche Preview auto update.
