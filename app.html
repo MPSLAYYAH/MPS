@@ -82,7 +82,7 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .progressWrap{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:14px 0 6px}
   .progressBar{height:100%;width:0;background:linear-gradient(90deg,#16a34a,#facc15);border-radius:999px;transition:width .35s ease}
-  .sisStats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 4px}
+  .sisStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:16px 0 4px}
   .sisStat{background:#f4f7f4;border:1px solid #dbe7db;border-radius:12px;padding:10px 4px}
   .sisStat b{display:block;font-size:20px;color:#14532d}.sisStat span{font-size:12px;color:#555}
   #sisReport{max-height:180px;overflow:auto;text-align:left;background:#f9faf9;border:1px solid #e5e7eb;border-radius:12px;padding:6px 14px;margin-top:12px}
@@ -101,6 +101,21 @@
   .bookletGroup{max-width:760px;margin:12px auto;border:2px solid #d1fae5;border-radius:16px;background:#f9fefb;padding:12px 16px}
   .bookletGroup summary{cursor:pointer;font-weight:900;color:#14532d;font-size:16px}
   .bookletGroup ul{margin:10px 0 4px;padding-left:20px;font-size:14px;line-height:1.7}
+  .bookletDouble{max-width:760px;margin:0 auto 14px;border:2px solid #fca5a5;border-radius:18px;background:linear-gradient(180deg,#fff7ed,#fef2f2);box-shadow:0 5px 0 #f87171,0 10px 20px #0001;padding:14px 16px;text-align:center}
+  .bookletDouble summary{cursor:pointer;list-style:none}
+  .bookletDouble summary::-webkit-details-marker{display:none}
+  .bookletDouble b{display:block;font-size:32px;color:#b91c1c;line-height:1.15}
+  .bookletDouble .daTitle{display:block;font-size:15px;font-weight:900;color:#991b1b}
+  .bookletDouble .daNote{display:block;font-size:13px;font-weight:700;color:#7f1d1d;margin-top:5px;line-height:1.5}
+  .bookletDouble ul{margin:10px 0 4px;padding-left:20px;font-size:14px;line-height:1.7;text-align:left}
+  .bookletDouble.none{border-color:#fcd34d;background:linear-gradient(180deg,#fffbeb,#fef9c3);box-shadow:0 5px 0 #fbbf24,0 10px 20px #0001}
+  .bookletDouble.none b{font-size:21px;color:#b45309}
+  .bookletDouble.none .daTitle{color:#92400e}
+  .bookletDouble.none .daNote{color:#78350f}
+  .bookletDouble.zero{border-color:#86efac;background:linear-gradient(180deg,#f0fdf4,#dcfce7);box-shadow:0 5px 0 #4ade80,0 10px 20px #0001}
+  .bookletDouble.zero b{color:#15803d}
+  .bookletDouble.zero .daTitle{color:#166534}
+  .bookletDouble.zero .daNote{color:#14532d}
   .noRecord{text-align:center;font-size:19px;font-weight:900;color:#b91c1c;background:#fef2f2;border:2px solid #fecaca;border-radius:16px;padding:18px;margin:16px auto;max-width:560px}
   #booklet h2{color:#b45309;text-shadow:0 2px 0 #fde68a,0 4px 8px #0002}
   #booklet>h2::before{content:"📖 ";filter:drop-shadow(0 3px 2px #0005)}
@@ -942,6 +957,14 @@ let bookletData=[];
 // maloomat (available/total) rehti hai, refresh/re-login par bhi
 // status API se wapas aa jati hai. Nayi upload par khatam ho jati hai.
 let sisUndoReset=null;
+// Double Absent: server pichli booklet (reset par save ki gayi history)
+// se compare karke bhejta hai -- jo bachay pichli aur nayi dono booklet
+// mein Absent/Not Verified hon. PEF in ki payment nahi deta, magar
+// bachay system mein add rehte hain. Sirf show/warning hai.
+let bookletDoubleAbsent=null;
+function sisApplyDoubleAbsent(payload){
+  if(payload && payload.doubleAbsent) bookletDoubleAbsent=payload.doubleAbsent;
+}
 function sisApplyBookletVisibility(){
   // Booklet page: upload se pehle Upload SIS Booklet; upload ho jaye to
   // wahan Done show hota hai aur neeche Reset ka option aata hai.
@@ -960,14 +983,15 @@ function sisApplyBookletVisibility(){
 }
 async function resetBookletPage(){
   // Confirm mein tadad sahi aye, is liye pehle server se fresh status lo.
-  try{ const st=await api('/api/sis-booklet-status'); if(st.uploaded&&Array.isArray(st.students)) bookletData=st.students; }catch(e){}
+  try{ const st=await api('/api/sis-booklet-status'); if(st.uploaded&&Array.isArray(st.students)) bookletData=st.students; sisApplyDoubleAbsent(st); }catch(e){}
   const total=bookletData.length;
-  if(!confirm('⚠️ Booklet Reset karein?\n\nBooklet ke '+total+' students ka data is page se reset ho jayega aur new upload option aa jayega.\nMain students data delete NAHI hoga, us par koi asar nahi parega.\n\nGalti se OK ho jaye to "Undo Reset" se purani booklet wapas aa sakti hai (nayi booklet upload karne tak).\n\nOK = Reset karein, Cancel = Wapas')) return;
+  if(!confirm('⚠️ Booklet Reset karein?\n\nBooklet ke '+total+' students ka data is page se reset ho jayega aur new upload option aa jayega.\nYe booklet "Pichli Booklet" ke tor par save rahegi taake nayi booklet upload karne par Double Absent show hon -- jo bachay pichli aur nayi dono booklet mein Absent hon, PEF un ki payment nahi deta.\nMain students data delete NAHI hoga, us par koi asar nahi parega.\n\nGalti se OK ho jaye to "Undo Reset" se purani booklet wapas aa sakti hai (nayi booklet upload karne tak).\n\nOK = Reset karein, Cancel = Wapas')) return;
   try{
     const r=await api('/api/sis-booklet-reset',{method:'POST'});
     sisBookletDone=false; bookletData=[];
+    sisApplyDoubleAbsent(r);
     sisUndoReset=(r&&r.undo&&r.undo.available)?r.undo:{available:true,total:total};
-    if($('sisMsg')) $('sisMsg').textContent='Booklet page reset ho gaya. Galti se hua hai to neeche "Undo Reset" dabayen, purani booklet ('+total+' students) wapas aa jayegi. Ya ab new booklet upload kar sakte hain.';
+    if($('sisMsg')) $('sisMsg').textContent='Booklet reset ho gaya aur "Pichli Booklet" ke tor par save hai ('+total+' students) -- nayi booklet upload karte hi Double Absent show honge. Galti se reset hua hai to neeche "Undo Reset" dabayen, purani booklet wapas aa jayegi.';
     sisApplyBookletVisibility();
   }catch(e){ alert(e.message||'Reset nahi ho saka. Dobara try karein.'); }
 }
@@ -977,8 +1001,12 @@ async function undoResetBookletPage(){
     const st=await api('/api/sis-booklet-undo-reset',{method:'POST'});
     sisBookletDone=Boolean(st.uploaded);
     bookletData=Array.isArray(st.students)?st.students:[];
+    sisApplyDoubleAbsent(st);
     sisUndoReset=null;
-    if($('sisMsg')) $('sisMsg').textContent='Purani booklet wapas aa gayi hai ('+bookletData.length+' students). Done, status counts aur list sab restore ho gaye hain.';
+    if($('sisMsg')) $('sisMsg').textContent='Purani booklet wapas aa gayi hai ('+bookletData.length+' students). Done, status counts aur list sab restore ho gaye hain.'
+      +((bookletDoubleAbsent&&bookletDoubleAbsent.available)
+        ? ' Double Absent: '+bookletDoubleAbsent.count+' (us se pehle wali pichli booklet se compare).'
+        : ' Pichli booklet save nahi hai, is liye Double Absent abhi show nahi honge -- pehle is booklet ko Reset karein, woh pichli booklet ke tor par save ho jayegi, phir nayi upload par Double Absent show honge.');
     sisApplyBookletVisibility();
   }catch(e){
     alert(e.message||'Undo nahi ho saka. Dobara try karein.');
@@ -986,9 +1014,9 @@ async function undoResetBookletPage(){
   }finally{ if(btn) btn.disabled=false; }
 }
 async function sisCheckBookletStatus(){
-  if(appRole==='staff'){ sisBookletDone=true; bookletData=[]; sisUndoReset=null; sisApplyBookletVisibility(); return; }
+  if(appRole==='staff'){ sisBookletDone=true; bookletData=[]; sisUndoReset=null; bookletDoubleAbsent=null; sisApplyBookletVisibility(); return; }
   for(let i=0;i<3;i++){
-    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); bookletData=Array.isArray(st.students)?st.students:[]; sisUndoReset=(st.undo&&st.undo.available)?st.undo:null; break; }
+    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); bookletData=Array.isArray(st.students)?st.students:[]; sisUndoReset=(st.undo&&st.undo.available)?st.undo:null; sisApplyDoubleAbsent(st); break; }
     catch(e){ if(i<2) await new Promise(res=>setTimeout(res,1500)); }
   }
   sisApplyBookletVisibility();
@@ -1088,7 +1116,7 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisDoneTitle').textContent='Uploaded Successful';
       $('sisDoneMsg').textContent='SIS Booklet uploaded successfully. This is information only — app students data was not changed.';
       $('sisStats').innerHTML='';
-      [['Total Students',r.total],['Last Status: Absent/Not Verified',r.absentNotVerified||0],['Last Status: Not Available/Not Available (New Admission)',r.notAvailable||0],['Last Status: Present/Verify',r.presentVerify||0]].forEach(([label,val])=>{
+      [['Total Students',r.total],['Last Status: Absent/Not Verified',r.absentNotVerified||0],['Last Status: Not Available/Not Available (New Admission)',r.notAvailable||0],['Last Status: Present/Verify',r.presentVerify||0],['⚠️ Double Absent (Pichli + Nayi Booklet)',(r.doubleAbsent&&r.doubleAbsent.available)?r.doubleAbsent.count:'Pichli booklet nahi hai']].forEach(([label,val])=>{
         const d=document.createElement('div'); d.className='sisStat';
         const b=document.createElement('b'); b.textContent=val; const sp=document.createElement('span'); sp.textContent=label;
         d.append(b,sp); $('sisStats').appendChild(d);
@@ -1096,10 +1124,15 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisReport').innerHTML='<ul>'+(r.report||[]).map(()=>'<li></li>').join('')+'</ul>';
       [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
       $('sisReport').style.display=(r.report&&r.report.length)?'block':'none';
-      $('sisMsg').textContent='Uploaded Successful: Total '+r.total+' students — Absent/Not Verified '+(r.absentNotVerified||0)+', Not Available/Not Available (New Admission) '+(r.notAvailable||0)+', Present/Verify '+(r.presentVerify||0)+'. App students data change nahi hua.';
+      $('sisMsg').textContent='Uploaded Successful: Total '+r.total+' students — Absent/Not Verified '+(r.absentNotVerified||0)+', Not Available/Not Available (New Admission) '+(r.notAvailable||0)+', Present/Verify '+(r.presentVerify||0)+'.'
+        +((r.doubleAbsent&&r.doubleAbsent.available)
+          ? ' ⚠️ Double Absent (pichli + nayi booklet): '+r.doubleAbsent.count+' -- PEF in ki payment nahi dega, magar ye bachay system mein add rehte hain.'
+          : ' Pichli booklet save nahi hai, is liye Double Absent check nahi ho saka -- pehle is booklet ko Reset karein, woh pichli booklet ke tor par save ho jayegi, phir nayi upload par Double Absent show honge.')
+        +' App students data change nahi hua.';
       // Sirf Booklet page update hota hai; main students/Home/graphs/
       // Payment/Attendance reload ya change nahi hote.
       bookletData=Array.isArray(r.students)?r.students:[];
+      sisApplyDoubleAbsent(r);
       // Nayi booklet upload ho gayi: purana Undo Reset ab band hai.
       sisUndoReset=null;
       if(r.sisBookletUploaded){ sisBookletDone=true; sisApplyBookletVisibility(); }
@@ -1162,8 +1195,12 @@ function renderBookletDetails(){
   const box=$('bookletDetails'); if(!box) return;
   bookletPrintGroups={};
   // Reset ke baad (ya upload se pehle) is page ka data show nahi hota.
+  // Pichli booklet save ho to saaf note aata hai ke nayi upload par
+  // Double Absent khud show ho jayenge.
   if(!sisBookletDone){
-    box.innerHTML='';
+    box.innerHTML=(bookletDoubleAbsent&&bookletDoubleAbsent.available)
+      ? '<div class="bookletDouble none"><b>📖 Pichli Booklet Save Hai</b><span class="daNote">Pichli booklet ke '+bookletDoubleAbsent.previousTotal+' students Double Absent check ke liye mehfooz hain. Nayi booklet upload karein -- jo bachay pichli aur nayi dono mein Absent hon ge woh Double Absent show hon ge, kyunke PEF double absent ki payment nahi deta.</span></div>'
+      : '';
     return;
   }
   const list=bookletStudents();
@@ -1196,6 +1233,33 @@ function renderBookletDetails(){
     +'<div class="bookletCard"><b>'+notAvailable+'</b><span>❓ Last Status: Not Available/Not Available (New Admission)</span></div>'
     +'<div class="bookletCard"><b>'+presentVerify+'</b><span>✅ Last Status: Present/Verify</span></div>'
     +'</div>';
+  // Double Absent warning box: pichli booklet se compare karke server
+  // bhejta hai. Click par un bachon ki list + Print khulta hai.
+  const da=bookletDoubleAbsent;
+  if(da&&da.available){
+    const daList=Array.isArray(da.students)?da.students:[];
+    bookletPrintGroups.doubleAbsent={
+      title:'Double Absent Students (Pichli + Nayi Booklet) ('+daList.length+')',
+      list:daList,
+      note:'PEF double absent ki payment nahi deta. Ye bachay system mein add rehte hain, sirf payment nahi milti.'
+    };
+    const daItems=daList.map(s=>'<li>'+escHtml(s.name)+' — Father: '+escHtml(s.fatherName||'-')+' — Class '+escHtml(s.class)+' (Reg: '+escHtml(s.registrationNo||'-')+')</li>').join('');
+    html+='<details class="bookletDouble'+(daList.length?'':' zero')+'"><summary>'
+      +'<b>'+(daList.length?'⚠️ ':'✅ ')+daList.length+'</b>'
+      +'<span class="daTitle">Double Absent (Pichli + Nayi Booklet)</span>'
+      +'<span class="daNote">'+(daList.length
+        ? 'In bachon ki PEF payment nahi milegi, magar ye system mein add rehte hain. List dekhne ke liye is box par click karein.'
+        : 'Pichli booklet se compare kar liya hai -- koi bacha dono booklet mein Absent nahi hai.')+'</span>'
+      +'</summary>'
+      +(daList.length
+        ? '<div class="studentActions" style="justify-content:flex-start;margin:10px 0 4px"><button class="btn gold printBtn bookletPrintBtn" type="button" data-group="doubleAbsent">🖨 Print ('+daList.length+')</button></div><ul>'+daItems+'</ul>'
+        : '')
+      +'</details>';
+  } else {
+    html+='<div class="bookletDouble none"><b>⚠️ Double Absent</b>'
+      +'<span class="daTitle">Pichli booklet save nahi hai</span>'
+      +'<span class="daNote">Double Absent check ke liye pehle is booklet ko Reset karein -- woh "Pichli Booklet" ke tor par save ho jayegi. Phir nayi booklet upload karne par jo bachay dono booklet mein Absent hon ge woh yahan show hon ge, kyunke PEF double absent ki payment nahi deta.</span></div>';
+  }
   let gIdx=0;
   const group=(title,arr)=>{
     const key='g'+(gIdx++);
@@ -1221,7 +1285,7 @@ function renderBookletDetails(){
   box.innerHTML=html;
   box.querySelectorAll('.bookletPrintBtn').forEach(btn=>btn.addEventListener('click',()=>{
     const g=bookletPrintGroups[btn.dataset.group];
-    if(g) printBookletList(g.list,g.title);
+    if(g) printBookletList(g.list,g.title,g.note);
   }));
   try{ renderAiBooklet(); }catch(e){}
 }
@@ -1290,17 +1354,19 @@ function printStudentList(list,title){
   w.document.close();
 }
 // Booklet page print: sirf ye columns -- Sir No, Reg No, Student Name,
-// Father Name, Class. Bas yehi.
-function printBookletList(list,title){
+// Father Name, Class. Bas yehi. Double Absent print par title ke neeche
+// payment wali warning note bhi aati hai.
+function printBookletList(list,title,note){
   list=list||[];
   title=title||'SIS Booklet Students ('+list.length+')';
   const date=printDateTime();
   const rows=list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+escHtml(s.registrationNo||'')+'</td><td>'+escHtml(s.name||'')+'</td><td>'+escHtml(s.fatherName||'')+'</td><td>'+escHtml(s.class||'')+'</td></tr>').join('');
   const w=window.open('','_blank');
   if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0;font-size:14px}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold;font-size:15px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #444;padding:6px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:14px}h1{text-align:center;margin:0;font-size:24px}.sub{text-align:center;margin:3px 0;font-size:14px}.meta{display:flex;justify-content:space-between;margin:12px 0;font-weight:bold;font-size:15px}.note{border:2px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:8px 12px;font-weight:bold;margin:0 0 12px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #444;padding:6px;text-align:left}th{background:#e8f5ec}.sign{display:flex;justify-content:space-between;margin-top:45px}</style></head><body>'
     +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
     +'<div class="meta"><span>'+escHtml(title)+'</span><span>Date & Time: '+date+'</span></div>'
+    +(note?'<p class="note">⚠️ '+escHtml(note)+'</p>':'')
     +'<table><thead><tr><th>Sir No</th><th>Reg No</th><th>Student Name</th><th>Father Name</th><th>Class</th></tr></thead><tbody>'
     +(rows||'<tr><td colspan="5">No students found.</td></tr>')
     +'</tbody></table><div class="sign"><span>Class Incharge Signature: ___________</span><span>Principal Signature: ___________</span></div>'
@@ -2838,7 +2904,9 @@ function renderAiBooklet(){
   if(appRole==='staff') return;
   const list=bookletData||[];
   if(!sisBookletDone || !list.length){
-    aiSet('aiBooklet','✨ AI Summary',['Booklet ka data nahi hai — SIS Booklet upload karein to status summary yahan ayegi.']);
+    const emptyLines=['Booklet ka data nahi hai — SIS Booklet upload karein to status summary yahan ayegi.'];
+    if(bookletDoubleAbsent&&bookletDoubleAbsent.available) emptyLines.push('📖 Pichli booklet save hai ('+bookletDoubleAbsent.previousTotal+' students) — nayi booklet upload karein to Double Absent khud show ho jayenge.');
+    aiSet('aiBooklet','✨ AI Summary',emptyLines);
     return;
   }
   const absentList=list.filter(s=>aiCanonicalStatus(s.lastStatus)==='Absent/Not Verified');
@@ -2853,6 +2921,13 @@ function renderAiBooklet(){
     const topClasses=entries.filter(e=>e[1]===top).map(e=>'Class '+e[0]);
     lines.push('📌 Sab se zyada Absent/Not Verified: '+topClasses.join(', ')+' ('+top+' students) — in par khaas tawajjo dein.');
   } else lines.push('🎉 Booklet mein koi Absent/Not Verified student nahi hai.');
+  const da=bookletDoubleAbsent;
+  if(da&&da.available){
+    if(da.count>0) lines.push('⚠️ Double Absent (pichli + nayi booklet): '+da.count+' students — PEF in ki payment nahi dega, magar ye bachay system mein add rehte hain. Upar laal box par click karke list aur Print dekhein.');
+    else lines.push('✅ Double Absent: 0 — pichli booklet se compare kar liya hai, koi bacha dono booklet mein Absent nahi hai.');
+  } else {
+    lines.push('⚠️ Double Absent check ke liye pichli booklet save nahi hai — pehle is booklet ko Reset karein, woh pichli booklet ke tor par save ho jayegi, phir nayi booklet upload karne par Double Absent show honge.');
+  }
   aiSet('aiBooklet','✨ AI Summary',lines);
 }
 function renderAiPayment(){

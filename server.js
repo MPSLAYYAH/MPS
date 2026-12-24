@@ -153,36 +153,179 @@ const BOOKLET_FILE = path.join(DATA_DIR, 'booklet.json');
 // Undo Reset se wohi booklet wapas aa sakay. Nayi booklet upload hote hi
 // backup khatam ho jata hai, taake nayi booklet purani se overwrite na ho.
 const BOOKLET_BACKUP_FILE = path.join(DATA_DIR, 'booklet-backup.json');
+// Double Absent (Principal 2026-12-24): reset ki gayi booklet sirf Undo
+// ke liye nahi, "Pichli Booklet" history ke tor par bhi mehfooz rehti
+// hai. Nayi booklet upload ho to jo bachay pichli aur nayi dono mein
+// Absent/Not Verified hon woh Double Absent show hote hain, kyunke PEF
+// double absent ki payment nahi deta (bachay system mein add rehte hain,
+// sirf payment nahi milti). Ye sirf show/warning hai -- main students
+// data, Home counts aur Payment calculation par koi asar nahi.
+const BOOKLET_PREVIOUS_FILE = path.join(DATA_DIR, 'booklet-previous.json');
+// Atomic JSON save: pehle tmp file, purani achi file .bak mein, phir
+// rename -- crash par aadhi file kabhi nahi banti.
+function saveJsonAtomic(file, obj) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
+  try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {}
+  fs.renameSync(tmp, file);
+}
+// File mojood ho magar corrupt ho to .bak se recover karo. File hi na ho
+// (maslan reset ke baad booklet.json) to kuch wapas na lao.
+function loadJsonWithBackup(file) {
+  if (!fs.existsSync(file)) return null;
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
+  try { return JSON.parse(fs.readFileSync(file + '.bak', 'utf8')); } catch (e) {}
+  return null;
+}
 function loadBooklet() {
-  try {
-    const b = JSON.parse(fs.readFileSync(BOOKLET_FILE, 'utf8'));
-    if (b && Array.isArray(b.students)) return b;
-  } catch (e) {}
+  const b = loadJsonWithBackup(BOOKLET_FILE);
+  if (b && Array.isArray(b.students)) return b;
   return null;
 }
 function saveBooklet(booklet) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = BOOKLET_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(booklet, null, 2));
-  fs.renameSync(tmp, BOOKLET_FILE);
+  saveJsonAtomic(BOOKLET_FILE, booklet);
 }
 function loadBookletBackup() {
-  try {
-    const b = JSON.parse(fs.readFileSync(BOOKLET_BACKUP_FILE, 'utf8'));
-    if (b && b.booklet && Array.isArray(b.booklet.students)) return b;
-  } catch (e) {}
+  const b = loadJsonWithBackup(BOOKLET_BACKUP_FILE);
+  if (b && b.booklet && Array.isArray(b.booklet.students)) return b;
   return null;
 }
-function saveBookletBackup(booklet) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = BOOKLET_BACKUP_FILE + '.tmp';
-  const backup = { resetAt: new Date().toISOString(), booklet };
-  fs.writeFileSync(tmp, JSON.stringify(backup, null, 2));
-  fs.renameSync(tmp, BOOKLET_BACKUP_FILE);
+function saveBookletBackup(booklet, previousBeforeReset) {
+  const backup = { resetAt: new Date().toISOString(), booklet, previousBeforeReset: previousBeforeReset || null };
+  saveJsonAtomic(BOOKLET_BACKUP_FILE, backup);
   return backup;
 }
 function clearBookletBackup() {
   try { fs.unlinkSync(BOOKLET_BACKUP_FILE); } catch (e) {}
+  try { fs.unlinkSync(BOOKLET_BACKUP_FILE + '.bak'); } catch (e) {}
+}
+// Pichli Booklet history: { savedAt, booklet }. Reset par current booklet
+// yahan save hoti hai; nayi upload isay delete nahi karti. Agle reset par
+// jo booklet reset hogi wohi nayi pichli booklet ban jayegi.
+function loadPreviousBooklet() {
+  const b = loadJsonWithBackup(BOOKLET_PREVIOUS_FILE);
+  if (b && b.booklet && Array.isArray(b.booklet.students)) return b;
+  // Purana seedha format (booklet khud) bhi chal jaye.
+  if (b && Array.isArray(b.students)) return { savedAt: b.at || null, booklet: b };
+  return null;
+}
+function savePreviousBooklet(booklet) {
+  const previous = { savedAt: new Date().toISOString(), booklet };
+  saveJsonAtomic(BOOKLET_PREVIOUS_FILE, previous);
+  return previous;
+}
+function clearPreviousBooklet() {
+  try { fs.unlinkSync(BOOKLET_PREVIOUS_FILE); } catch (e) {}
+  try { fs.unlinkSync(BOOKLET_PREVIOUS_FILE + '.bak'); } catch (e) {}
+}
+// ---- Double Absent matching ----
+// Mehfooz tareeqa: pehle Reg No (spaces/dashes ignore), Reg match na mile
+// to B-Form (sirf mukammal 13 digit), woh bhi na mile to Student Name +
+// Father Name. Class match lazmi nahi, class badal sakti hai. Aik student
+// aik hi dafa gina jata hai -- duplicate entry double count nahi karti,
+// aur aik pichla student do naye students se match nahi hota.
+function bookletRegKey(st) {
+  return String((st && st.registrationNo) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+function bookletBFormKey(st) {
+  const digits = String((st && st.bFormNo) || '').replace(/[^0-9]/g, '');
+  return digits.length === 13 ? digits : '';
+}
+function bookletNameKey(st) {
+  const clean = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = clean(st && st.name);
+  const father = clean(st && st.fatherName);
+  return (name && father) ? name + '|' + father : '';
+}
+function bookletAbsentStudents(booklet) {
+  const list = (booklet && Array.isArray(booklet.students)) ? booklet.students : [];
+  return list.filter((st) => st && normalizeLastStatus(st.lastStatus) === 'Absent/Not Verified');
+}
+// Do entries aik hi bachay ki duplicate hain? Reg ya B-Form same ho to
+// haan. Naam+father same ho magar dono ke Reg bhi alag hon aur B-Form bhi
+// alag hon to alag bachay samjho (maslan judwa), duplicate na kato.
+function bookletSameChild(a, b) {
+  const regA = bookletRegKey(a), regB = bookletRegKey(b);
+  if (regA && regB && regA === regB) return true;
+  const bfA = bookletBFormKey(a), bfB = bookletBFormKey(b);
+  if (bfA && bfB && bfA === bfB) return true;
+  const nameA = bookletNameKey(a), nameB = bookletNameKey(b);
+  if (nameA && nameA === nameB) {
+    if (regA && regB && regA !== regB && bfA && bfB && bfA !== bfB) return false;
+    return true;
+  }
+  return false;
+}
+function bookletDedupeAbsent(list) {
+  const out = [];
+  for (const st of list) {
+    if (!out.some((kept) => bookletSameChild(kept, st))) out.push(st);
+  }
+  return out;
+}
+function computeDoubleAbsent(currentBooklet) {
+  const previous = loadPreviousBooklet();
+  const previousBooklet = previous ? previous.booklet : null;
+  // Apni hi booklet se compare na ho (maslan Undo ke baad purana
+  // comparison chipka na rahe): id same ho to pichli nahi mani jati.
+  const sameBooklet = Boolean(currentBooklet && previousBooklet &&
+    currentBooklet.bookletId && previousBooklet.bookletId &&
+    currentBooklet.bookletId === previousBooklet.bookletId);
+  const available = Boolean(previousBooklet && !sameBooklet);
+  const previousAbsent = available ? bookletDedupeAbsent(bookletAbsentStudents(previousBooklet)) : [];
+  const result = {
+    available,
+    previousTotal: available ? previousBooklet.students.length : 0,
+    previousAbsent: previousAbsent.length,
+    previousSavedAt: available ? (previous.savedAt || previousBooklet.at || null) : null,
+    count: 0,
+    students: [],
+  };
+  if (!available || !currentBooklet) return result;
+  const currentAbsent = bookletDedupeAbsent(bookletAbsentStudents(currentBooklet));
+  const usedPrevious = new Set();
+  const matchedCurrent = new Set();
+  const passes = [
+    { key: bookletRegKey, guard: null },
+    { key: bookletBFormKey, guard: null },
+    // Naam+father aakhri sahara hai. Dono taraf Reg bhi alag hon aur
+    // B-Form bhi alag hon to ye alag bachay hain, naam se match na karo.
+    { key: bookletNameKey, guard: (cur, prev) => {
+        const regC = bookletRegKey(cur), regP = bookletRegKey(prev);
+        const bfC = bookletBFormKey(cur), bfP = bookletBFormKey(prev);
+        return !(regC && regP && regC !== regP && bfC && bfP && bfC !== bfP);
+      } },
+  ];
+  for (const pass of passes) {
+    const prevByKey = new Map();
+    previousAbsent.forEach((prev, i) => {
+      if (usedPrevious.has(i)) return;
+      const k = pass.key(prev);
+      if (k && !prevByKey.has(k)) prevByKey.set(k, i);
+    });
+    currentAbsent.forEach((cur, ci) => {
+      if (matchedCurrent.has(ci)) return;
+      const k = pass.key(cur);
+      if (!k || !prevByKey.has(k)) return;
+      const pi = prevByKey.get(k);
+      if (usedPrevious.has(pi)) return;
+      if (pass.guard && !pass.guard(cur, previousAbsent[pi])) return;
+      usedPrevious.add(pi);
+      matchedCurrent.add(ci);
+    });
+  }
+  result.students = currentAbsent
+    .filter((st, ci) => matchedCurrent.has(ci))
+    .map((st) => ({
+      name: st.name || '',
+      fatherName: st.fatherName || '',
+      class: st.class || '',
+      registrationNo: st.registrationNo || '',
+      lastStatus: 'Absent/Not Verified',
+    }));
+  result.count = result.students.length;
+  return result;
 }
 // Undo sirf tab available hai jab current booklet reset ho chuki ho aur
 // backup mojood ho. Nayi booklet aa jaye to undo band (backup clear).
@@ -575,15 +718,26 @@ async function processSisBuffer(buf) {
   const notAvailable = countStatus('Not Available/Not Available');
   const presentVerify = countStatus('Present/Verify');
   const report = bookletStudents.map((st) => st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-') + ' — Last Status: ' + (st.lastStatus || 'Not Set') + ' — Nadra: ' + (st.nadraStatus || 'Not Set'));
-  saveBooklet({ done: true, at: new Date().toISOString(), total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, students: bookletStudents });
+  // Agar baghair reset kiye nayi booklet aa jaye to maujooda booklet hi
+  // pichli booklet ban jati hai. Reset ke baad upload ho to current khali
+  // hota hai aur reset par save ki gayi pichli booklet history waisi hi
+  // rehti hai -- nayi upload pichli history delete nahi karti.
+  const existingBooklet = loadBooklet();
+  if (existingBooklet && existingBooklet.students.length) {
+    try { savePreviousBooklet(existingBooklet); }
+    catch (e) { console.error('Previous booklet save error:', e); }
+  }
+  const newBooklet = { done: true, bookletId: crypto.randomUUID(), at: new Date().toISOString(), total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, students: bookletStudents };
+  saveBooklet(newBooklet);
   // Nayi booklet aa gayi: purana reset-undo backup khatam, undo band.
+  // Pichli booklet history Double Absent check ke liye mehfooz rehti hai.
   clearBookletBackup();
-  res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true, undo: { available: false, total: 0, resetAt: null } });
+  res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true, undo: { available: false, total: 0, resetAt: null }, doubleAbsent: computeDoubleAbsent(newBooklet) });
   return res;
 }
 function bookletStatusPayload() {
   const b = loadBooklet();
-  if (!b || !b.done) return { uploaded: false, info: null, students: [], undo: bookletUndoInfo() };
+  if (!b || !b.done) return { uploaded: false, info: null, students: [], undo: bookletUndoInfo(), doubleAbsent: computeDoubleAbsent(null) };
   const { students, ...info } = b;
   const list = (students || []).map((st) => ({ ...st, lastStatus: normalizeLastStatus(st.lastStatus) }));
   const cnt = (v) => list.filter((st) => st.lastStatus === v).length;
@@ -591,33 +745,44 @@ function bookletStatusPayload() {
   info.absentNotVerified = cnt('Absent/Not Verified');
   info.notAvailable = cnt('Not Available/Not Available');
   info.presentVerify = cnt('Present/Verify');
-  return { uploaded: true, info, students: list, undo: { available: false, total: 0, resetAt: null } };
+  return { uploaded: true, info, students: list, undo: { available: false, total: 0, resetAt: null }, doubleAbsent: computeDoubleAbsent(b) };
 }
 app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
   res.json(bookletStatusPayload());
 });
 // Booklet page Reset: pehle purani booklet ka backup booklet-backup.json
-// mein mehfooz hota hai (Undo ke liye), phir sirf alag booklet.json
-// hat-ta hai taake new booklet upload ho sake. Main students data
-// (data.json) ko haath nahi lagta, kuch delete nahi hota.
+// mein mehfooz hota hai (Undo ke liye) aur wohi booklet "Pichli Booklet"
+// history (booklet-previous.json) mein bhi save hoti hai taake nayi
+// booklet upload honay par Double Absent show hon. Phir sirf alag
+// booklet.json hat-ta hai taake new booklet upload ho sake. Main
+// students data (data.json) ko haath nahi lagta, kuch delete nahi hota.
 app.post('/api/sis-booklet-reset', requirePrincipal, (req, res) => {
   const current = loadBooklet();
   if (!current) {
-    // Pehle se reset hai: maujooda undo backup ko haath na lagao.
-    return res.json({ ok: true, uploaded: false, undo: bookletUndoInfo() });
+    // Pehle se reset hai: maujooda undo backup aur pichli booklet
+    // history ko haath na lagao.
+    return res.json({ ok: true, uploaded: false, undo: bookletUndoInfo(), doubleAbsent: computeDoubleAbsent(null) });
   }
   let backup;
-  try { backup = saveBookletBackup(current); }
+  try {
+    // Undo par pichli history bhi waisi hi wapas aye jaisi reset se pehle
+    // thi, is liye reset se pehle wali pichli booklet backup mein rakho.
+    backup = saveBookletBackup(current, loadPreviousBooklet());
+    savePreviousBooklet(current);
+  }
   catch (e) {
     console.error('Booklet backup save error:', e);
     return res.status(500).json({ error: 'Booklet reset nahi ho saka. Dobara try karein.' });
   }
   try { fs.unlinkSync(BOOKLET_FILE); } catch (e) {}
-  res.json({ ok: true, uploaded: false, undo: { available: true, total: current.students.length, resetAt: backup.resetAt } });
+  try { fs.unlinkSync(BOOKLET_FILE + '.bak'); } catch (e) {}
+  res.json({ ok: true, uploaded: false, undo: { available: true, total: current.students.length, resetAt: backup.resetAt }, doubleAbsent: computeDoubleAbsent(null) });
 });
 // Undo Reset: galti se reset ho gaya ho to backup wali purani booklet
-// bilkul waisi hi wapas aa jati hai. Nayi booklet upload ho chuki ho to
-// undo band hai, taake nayi booklet purani se overwrite na ho.
+// bilkul waisi hi wapas aa jati hai, aur pichli booklet history bhi
+// reset se pehle wali halat par wapas chali jati hai taake booklet ka
+// apne aap se Double Absent comparison na bane. Nayi booklet upload ho
+// chuki ho to undo band hai, taake nayi booklet purani se overwrite na ho.
 app.post('/api/sis-booklet-undo-reset', requirePrincipal, (req, res) => {
   if (loadBooklet()) {
     clearBookletBackup();
@@ -625,7 +790,26 @@ app.post('/api/sis-booklet-undo-reset', requirePrincipal, (req, res) => {
   }
   const backup = loadBookletBackup();
   if (!backup) return res.status(404).json({ error: 'Undo ke liye purani booklet ka backup nahi hai.' });
-  try { saveBooklet(backup.booklet); }
+  try {
+    saveBooklet(backup.booklet);
+    if (Object.prototype.hasOwnProperty.call(backup, 'previousBeforeReset')) {
+      const before = backup.previousBeforeReset;
+      if (before && before.booklet && Array.isArray(before.booklet.students)) {
+        saveJsonAtomic(BOOKLET_PREVIOUS_FILE, before);
+      } else {
+        clearPreviousBooklet();
+      }
+    } else {
+      // Purana backup (is feature se pehle ka): agar pichli history wohi
+      // booklet hai jo wapas aa rahi hai to usay hata do, warna rehne do.
+      const previous = loadPreviousBooklet();
+      if (previous && previous.booklet &&
+          ((backup.booklet.bookletId && previous.booklet.bookletId === backup.booklet.bookletId) ||
+           (backup.booklet.at && previous.booklet.at === backup.booklet.at))) {
+        clearPreviousBooklet();
+      }
+    }
+  }
   catch (e) {
     console.error('Booklet undo restore error:', e);
     return res.status(500).json({ error: 'Purani booklet wapas nahi aa saki. Dobara try karein.' });
