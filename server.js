@@ -1907,12 +1907,52 @@ app.put('/api/result-settings', requirePrincipal, (req, res) => {
 // redeploy/restart par nahi urta.
 const TIMETABLE_FILE = path.join(DATA_DIR, 'timetable.json');
 const TT_MIN_PERIODS = 2, TT_MAX_PERIODS = 10, TT_DEFAULT_PERIODS = 5;
+// Times ab Start/End structured hain {start:'07:20',end:'08:00'} taake
+// app mein auto time chain chale (ek ka End = agle ka Start). Purani
+// saved file mein time text tha jaisay '7:20–8:00' ya '7:00–7:20 AM',
+// woh bhi parse karke structured ban jata hai, data nahi urta.
 const TT_DEFAULT_TIMES = {
-  assembly: '7:00–7:20 AM', p1: '7:20–8:00', p2: '8:00–8:40',
-  p3: '8:40–9:20', break: '9:20–9:50', p4: '9:50–10:30', p5: '10:30–11:10',
-  p6: '11:10–11:50', p7: '11:50–12:30', p8: '12:30–1:10',
-  p9: '1:10–1:50', p10: '1:50–2:30'
+  assembly: { start: '07:00', end: '07:20' }, break: { start: '09:20', end: '09:50' },
+  p1: { start: '07:20', end: '08:00' }, p2: { start: '08:00', end: '08:40' },
+  p3: { start: '08:40', end: '09:20' }, p4: { start: '09:50', end: '10:30' },
+  p5: { start: '10:30', end: '11:10' }, p6: { start: '11:10', end: '11:50' },
+  p7: { start: '11:50', end: '12:30' }, p8: { start: '12:30', end: '13:10' },
+  p9: { start: '13:10', end: '13:50' }, p10: { start: '13:50', end: '14:30' }
 };
+function ttParseClock(v) {
+  const m = String(v === undefined || v === null ? '' : v).trim()
+    .match(/^(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?$/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = m[2] === undefined ? 0 : Number(m[2]);
+  if (min > 59 || h > 23) return null;
+  if (m[3]) {
+    if (h > 12) return null;
+    h = (h % 12) + (/^[Pp]/.test(m[3]) ? 12 : 0);
+  } else if (h >= 1 && h <= 6) {
+    h += 12; // school ke din mein 1-6 dopahar ke baad (PM)
+  }
+  return h * 60 + min;
+}
+function ttHHMM(min) {
+  const t = ((Math.round(min) % 1440) + 1440) % 1440;
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+// Ek time value structured {start,end} mein: naya object bhi, purana
+// text range bhi. Parse na ho to null (default lagega). Ulta time
+// (End, Start se pehle) jaisa bheja waisa mehfooz — app warning deti
+// hai, save nahi rukta.
+function ttParseRange(v) {
+  let s = null, e = null;
+  if (v && typeof v === 'object') {
+    s = ttParseClock(v.start); e = ttParseClock(v.end);
+  } else if (typeof v === 'string' && v.trim()) {
+    const parts = v.split(/\s*(?:–|—|-|\bto\b)\s*/i).filter(x => x.trim() !== '');
+    if (parts.length === 2) { s = ttParseClock(parts[0]); e = ttParseClock(parts[1]); }
+  }
+  if (s === null || e === null) return null;
+  return { start: ttHHMM(s), end: ttHHMM(e) };
+}
 function normalizeTimetable(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const srcRows = (src.rows && typeof src.rows === 'object') ? src.rows : {};
@@ -1935,8 +1975,7 @@ function normalizeTimetable(raw) {
   ['assembly', 'break'].concat(
     Array.from({ length: periodCount }, (_, i) => 'p' + (i + 1))
   ).forEach(k => {
-    const v = typeof srcTimes[k] === 'string' ? srcTimes[k].trim().slice(0, 40) : '';
-    times[k] = v || TT_DEFAULT_TIMES[k] || '';
+    times[k] = ttParseRange(srcTimes[k]) || { ...TT_DEFAULT_TIMES[k] };
   });
   const rows = {};
   CLASSES.forEach(cls => {
