@@ -424,7 +424,7 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
-  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet */
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table */
   #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
   .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
   .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
@@ -438,6 +438,24 @@
   .svcSubjRow .btn{margin-top:0}
   .svcMsg.err{color:#b91c1c;font-weight:800}
   .svcMsg.ok{color:#166534;font-weight:800}
+  /* School Time Table (Services, Principal only) */
+  .svcTtNote{text-align:center;color:#374151;font-size:13.5px;margin:4px 0 10px;line-height:1.55}
+  .svcTtTimes{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:8px 0 12px}
+  .svcTtTimes label{margin:0}
+  .svcTtTimes input{padding:8px;font-size:14px;text-align:center;font-weight:700;color:#14532d}
+  .svcTtTimes .ttBreakTime input{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+  .svcTtWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid #99f6e4;border-radius:12px}
+  .svcTtTable{border-collapse:collapse;min-width:980px;width:100%}
+  .svcTtTable th{background:#065f2e;color:#fff;padding:8px 6px;font-size:14px;text-align:center}
+  .svcTtTable th.ttBreakHead{background:#b45309}
+  .svcTtTable th small{display:block;font-weight:400;font-size:11.5px;opacity:.92}
+  .svcTtTable td{border:1px solid #d1fae5;padding:5px;vertical-align:middle;background:#fff}
+  .svcTtTable tr:nth-child(even) td{background:#f0fdfa}
+  .svcTtTable td.ttClass{font-weight:900;color:#065f2e;text-align:center;white-space:nowrap;background:#e8f5ec}
+  .svcTtTable td.ttBreakCell{background:#fffbeb;color:#b45309;font-weight:900;text-align:center;white-space:nowrap}
+  .svcTtTable input,.svcTtTable select{padding:7px 6px;font-size:13.5px;margin:0}
+  .svcTtTable select{margin-top:5px;color:#374151}
+  .svcTtWarn{display:none;background:#fffbeb;border:2px solid #f59e0b;color:#92400e;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px;font-weight:700;line-height:1.6;text-align:left}
   @media(max-width:560px){.svcSubjRow{grid-template-columns:1fr 84px auto}.svcCard{padding:14px 12px}}
 </style>
 </head>
@@ -891,6 +909,40 @@
     <div class="svcCount" id="resSettingTotal"></div>
     <button class="btn gold small printBtn" id="printResultSheet" type="button">🖨 Print Result Sheet</button>
     <div class="msg svcMsg" id="resMsg"></div>
+  </div>
+
+  <div class="svcCard">
+    <h3>🕐 School Time Table</h3>
+    <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir <b>3 Period</b>, <b>Break 30 minute</b>, phir <b>2 Period</b>.<br>Har time aap khud badal sakte hain. Subject likhein ya list se chunein, teacher Staff list se select karein, phir <b>Save Time Table</b> dabayen.</p>
+    <div class="svcTtTimes">
+      <div><label>Assembly Time</label><input id="ttTimeAssembly" value="7:00–7:20 AM"></div>
+      <div><label>Period 1 Time</label><input id="ttTimeP1" value="7:20–8:00"></div>
+      <div><label>Period 2 Time</label><input id="ttTimeP2" value="8:00–8:40"></div>
+      <div><label>Period 3 Time</label><input id="ttTimeP3" value="8:40–9:20"></div>
+      <div class="ttBreakTime"><label>Break Time (30 Min)</label><input id="ttTimeBreak" value="9:20–9:50"></div>
+      <div><label>Period 4 Time</label><input id="ttTimeP4" value="9:50–10:30"></div>
+      <div><label>Period 5 Time</label><input id="ttTimeP5" value="10:30–11:10"></div>
+    </div>
+    <datalist id="ttSubjects">
+      <option value="English"></option><option value="Urdu"></option><option value="Math"></option>
+      <option value="Science"></option><option value="Islamiyat"></option><option value="Quran"></option>
+      <option value="Computer"></option><option value="Social Studies"></option><option value="Pakistan Studies"></option>
+      <option value="Physics"></option><option value="Chemistry"></option><option value="Biology"></option>
+      <option value="Drawing"></option><option value="Art"></option><option value="Sports"></option>
+      <option value="General Knowledge"></option><option value="Book Reading"></option>
+    </datalist>
+    <div class="svcTtWrap">
+      <table class="svcTtTable">
+        <thead id="ttHead"></thead>
+        <tbody id="ttBody"></tbody>
+      </table>
+    </div>
+    <div class="svcTtWarn" id="ttWarn"></div>
+    <div class="svcBtnRow">
+      <button class="btn small" id="ttSave" type="button">💾 Save Time Table</button>
+      <button class="btn gold small printBtn" id="ttPrint" type="button">🖨 Print Time Table</button>
+    </div>
+    <div class="msg svcMsg" id="ttMsg"></div>
   </div>
 </section>
 <section id="payment">
@@ -4008,6 +4060,215 @@ async function svcSaveSetting(){
     svcMsg('resMsg','Setting save nahi hui: '+e.message,'err');
   }finally{ btn.disabled=false; }
 }
+
+// ---- School Time Table (Services, Principal only) ----
+// Poore school ka ek hi time table: upar Assembly, phir 3 Period,
+// Break 30 minute, phir 2 Period. Nursery se Class 10 har class ki row.
+// Times Principal khud badal sakta hai; poora timetable server par
+// DATA_DIR/timetable.json mein mehfooz hota hai. Staff ko nahi milta.
+const TT_TIME_IDS={assembly:'ttTimeAssembly',p1:'ttTimeP1',p2:'ttTimeP2',p3:'ttTimeP3',break:'ttTimeBreak',p4:'ttTimeP4',p5:'ttTimeP5'};
+const TT_DEFAULT_TIMES={assembly:'7:00–7:20 AM',p1:'7:20–8:00',p2:'8:00–8:40',p3:'8:40–9:20',break:'9:20–9:50',p4:'9:50–10:30',p5:'10:30–11:10'};
+let ttLoaded=false;
+let ttStaffNames=[];
+function ttClassLabel(cls){ return (cls==='Nursery'||cls==='Prep')?cls:'Class '+cls; }
+function ttTimesFromInputs(){
+  const times={};
+  Object.keys(TT_TIME_IDS).forEach(k=>{ const el=$(TT_TIME_IDS[k]); times[k]=el?el.value.trim():TT_DEFAULT_TIMES[k]; });
+  return times;
+}
+function ttApplyTimes(times){
+  Object.keys(TT_TIME_IDS).forEach(k=>{
+    const el=$(TT_TIME_IDS[k]); if(!el) return;
+    el.value=(times && typeof times[k]==='string' && times[k].trim())?times[k]:TT_DEFAULT_TIMES[k];
+  });
+  ttRenderHead();
+}
+function ttRenderHead(){
+  const head=$('ttHead'); if(!head) return;
+  const t=ttTimesFromInputs();
+  const cols=[['Class',''],['Period 1',t.p1],['Period 2',t.p2],['Period 3',t.p3],['BREAK',t.break],['Period 4',t.p4],['Period 5',t.p5]];
+  head.innerHTML='<tr>'+cols.map(c=>'<th'+(c[0]==='BREAK'?' class="ttBreakHead"':'')+'>'+escHtml(c[0])+(c[1]?'<small>'+escHtml(c[1])+'</small>':'')+'</th>').join('')+'</tr>';
+}
+function ttEmptyRows(){
+  const rows={};
+  CLASSES.forEach(cls=>{ rows[cls]=[0,1,2,3,4].map(()=>({subject:'',teacher:''})); });
+  return rows;
+}
+function ttRenderRows(rows){
+  const body=$('ttBody'); if(!body) return;
+  body.innerHTML='';
+  CLASSES.forEach(cls=>{
+    const cells=(rows && Array.isArray(rows[cls]))?rows[cls]:[];
+    const tr=document.createElement('tr');
+    const tdCls=document.createElement('td'); tdCls.className='ttClass'; tdCls.textContent=ttClassLabel(cls);
+    tr.appendChild(tdCls);
+    for(let p=0;p<5;p++){
+      if(p===3){
+        const tdBreak=document.createElement('td'); tdBreak.className='ttBreakCell'; tdBreak.textContent='30 Min';
+        tr.appendChild(tdBreak);
+      }
+      const cell=cells[p]||{};
+      const td=document.createElement('td');
+      const subj=document.createElement('input');
+      subj.className='ttSubject'; subj.placeholder='Subject'; subj.setAttribute('list','ttSubjects');
+      subj.dataset.class=cls; subj.dataset.period=String(p); subj.value=cell.subject||'';
+      const teach=document.createElement('select');
+      teach.className='ttTeacher'; teach.dataset.class=cls; teach.dataset.period=String(p);
+      const blank=document.createElement('option'); blank.value=''; blank.textContent='— Teacher —';
+      teach.appendChild(blank);
+      const names=ttStaffNames.slice();
+      if(cell.teacher && !names.includes(cell.teacher)) names.push(cell.teacher);
+      names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; teach.appendChild(o); });
+      teach.value=cell.teacher||'';
+      td.appendChild(subj); td.appendChild(teach);
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+}
+function ttCollect(){
+  const rows=ttEmptyRows();
+  document.querySelectorAll('#ttBody .ttSubject').forEach(el=>{
+    const cls=el.dataset.class, p=Number(el.dataset.period);
+    if(rows[cls] && rows[cls][p]) rows[cls][p].subject=el.value.trim();
+  });
+  document.querySelectorAll('#ttBody .ttTeacher').forEach(el=>{
+    const cls=el.dataset.class, p=Number(el.dataset.period);
+    if(rows[cls] && rows[cls][p]) rows[cls][p].teacher=el.value.trim();
+  });
+  return {times:ttTimesFromInputs(), rows:rows};
+}
+function ttClashWarnings(rows){
+  const warnings=[];
+  for(let p=0;p<5;p++){
+    const seen={};
+    CLASSES.forEach(cls=>{
+      const teacher=((rows[cls]||[])[p]||{}).teacher||'';
+      if(!teacher) return;
+      if(!seen[teacher]) seen[teacher]=[];
+      seen[teacher].push(ttClassLabel(cls));
+    });
+    Object.keys(seen).forEach(teacher=>{
+      if(seen[teacher].length>1)
+        warnings.push('⚠️ Period '+(p+1)+': '+teacher+' is in '+seen[teacher].join(' and ')+' at the same time.');
+    });
+  }
+  return warnings;
+}
+function ttShowWarnings(warnings){
+  const box=$('ttWarn'); if(!box) return;
+  if(warnings && warnings.length){
+    box.style.display='block';
+    box.innerHTML=warnings.map(w=>escHtml(w)).join('<br>')
+      +'<br>Time Table is saved. Please change one class if this is a mistake.';
+  }else{
+    box.style.display='none'; box.innerHTML='';
+  }
+}
+async function ttEnsureStaff(){
+  if(appRole==='staff') return;
+  let names=(typeof staffMembers!=='undefined' && Array.isArray(staffMembers))
+    ? staffMembers.map(s=>String(s.name||'').trim()).filter(Boolean) : [];
+  if(!names.length){
+    try{
+      const list=await api('/api/staff');
+      if(Array.isArray(list)) names=list.map(s=>String((s&&s.name)||'').trim()).filter(Boolean);
+    }catch(e){ /* staff list na mile to purane naam rehne do */ }
+  }
+  if(names.length) ttStaffNames=names;
+}
+async function ttLoad(){
+  if(appRole==='staff' || !$('ttBody')) return;
+  // Dobara Services khulay to screen par likhi hui (unsaved) tabdeeli
+  // zaya na ho: sirf teacher list taza karo, values waisi hi rakho.
+  const current=ttLoaded?ttCollect():null;
+  await ttEnsureStaff();
+  if(ttLoaded){ ttRenderRows(current.rows); ttRenderHead(); return; }
+  try{
+    const data=await api('/api/timetable');
+    const tt=(data && data.timetable)?data.timetable:{};
+    ttApplyTimes(tt.times||{});
+    ttRenderRows(tt.rows||ttEmptyRows());
+    ttLoaded=true;
+  }catch(e){
+    ttApplyTimes({});
+    ttRenderRows(ttEmptyRows());
+    svcMsg('ttMsg','Saved Time Table load nahi hua: '+e.message,'err');
+  }
+}
+async function ttSave(){
+  if(appRole==='staff') return;
+  const timetable=ttCollect();
+  const warnings=ttClashWarnings(timetable.rows);
+  const btn=$('ttSave'); btn.disabled=true;
+  try{
+    await api('/api/timetable',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({timetable:timetable})});
+    ttLoaded=true;
+    ttShowWarnings(warnings);
+    svcMsg('ttMsg', warnings.length
+      ? '✅ Time Table saved. Please check the teacher warning above.'
+      : '✅ Time Table saved.','ok');
+  }catch(e){
+    svcMsg('ttMsg','Time Table save nahi hua: '+e.message,'err');
+  }finally{ btn.disabled=false; }
+}
+function ttPrintHtml(timetable){
+  const t=timetable.times, rows=timetable.rows;
+  const logo=window.location.origin+'/logo.jpg';
+  const headCols=[['Class',''],['Period 1',t.p1],['Period 2',t.p2],['Period 3',t.p3],['BREAK',t.break],['Period 4',t.p4],['Period 5',t.p5]];
+  const thead='<tr>'+headCols.map(c=>'<th'+(c[0]==='BREAK'?' class="breakHead"':'')+'>'+escHtml(c[0])+(c[1]?'<small>'+escHtml(c[1])+'</small>':'')+'</th>').join('')+'</tr>';
+  const tbody=CLASSES.map(cls=>{
+    const cells=rows[cls]||[];
+    let row='<tr><td class="cls">'+escHtml(ttClassLabel(cls))+'</td>';
+    for(let p=0;p<5;p++){
+      if(p===3) row+='<td class="breakCell">30 Min</td>';
+      const cell=cells[p]||{};
+      row+='<td class="cell">'+(cell.subject?'<b>'+escHtml(cell.subject)+'</b>':'<b>—</b>')
+        +(cell.teacher?'<small>'+escHtml(cell.teacher)+'</small>':'')+'</td>';
+    }
+    return row+'</tr>';
+  }).join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>School Time Table — Madina Public School</title><style>'
+    +svcPrintCss('landscape')
+    +'.head{gap:12px}.logo{width:56px;height:56px}h1{font-size:26px}'
+    +'.ttTitle{text-align:center;font-size:19px;font-weight:bold;color:#a87e0a;margin:2px 0 8px;letter-spacing:.5px}'
+    +'.assembly{background:#fdf8e3;border:2px solid #c9a227;border-radius:8px;text-align:center;font-size:15px;font-weight:bold;color:#92400e;padding:7px 6px;margin-bottom:9px}'
+    +'table{font-size:12px}th{background:#065f2e;color:#fff;padding:6px 4px;font-size:13px}'
+    +'th small{display:block;font-weight:normal;font-size:10.5px}'
+    +'th.breakHead{background:#b45309}'
+    +'td{padding:4px 5px;height:37px;text-align:center}'
+    +'tbody tr:nth-child(even) td{background:#f0fdfa}'
+    +'td.cls{font-weight:bold;color:#065f2e;background:#e8f5ec;white-space:nowrap}'
+    +'td.cell b{font-size:12.5px}td.cell small{display:block;color:#555;font-size:10.5px;margin-top:1px}'
+    +'td.breakCell{background:#fdf8e3;color:#b45309;font-weight:bold;white-space:nowrap}'
+    +'.ttFoot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px}'
+    +'.ttFoot .holiday{font-size:13px;color:#444}'
+    +'.ttFoot .signBox{width:32%;text-align:center;border-top:1.5px solid #333;padding-top:6px}'
+    +'.ttFoot .signBox b{font-size:14px;color:#064e2b}'
+    +'</style></head><body>'
+    +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div><h1>MADINA PUBLIC SCHOOL</h1>'
+    +'<p class="addr">Basti Khokhar Abad, Tehsil Karor, District Layyah &nbsp;|&nbsp; School Code: 11-LYH-0077</p></div></div>'
+    +'<div class="ttTitle">SCHOOL TIME TABLE — ALL CLASSES</div>'
+    +'<div class="assembly">ASSEMBLY TIME: '+escHtml(t.assembly||'')+' &nbsp;(All Classes)</div>'
+    +'<table><thead>'+thead+'</thead><tbody>'+tbody+'</tbody></table>'
+    +'<div class="ttFoot"><div class="holiday">Sunday: Holiday</div>'
+    +'<div class="signBox"><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+function ttPrint(){
+  if(appRole==='staff') return;
+  svcMsg('ttMsg','','');
+  svcOpenPrint(ttPrintHtml(ttCollect()),'ttMsg');
+}
+function ttInit(){
+  if(!$('ttBody')) return;
+  ttApplyTimes({});
+  ttRenderRows(ttEmptyRows());
+  Object.values(TT_TIME_IDS).forEach(id=>{ const el=$(id); if(el) el.addEventListener('input', ttRenderHead); });
+  $('ttSave').addEventListener('click', ttSave);
+  $('ttPrint').addEventListener('click', ttPrint);
+}
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -4038,7 +4299,8 @@ function svcInit(){
       : type+' ke default subjects bhar diye hain. Theek hon to Save Setting dabayen, warna class dobara select karne par purani saved setting wapas aa jayegi.','');
   });
   const navBtn=document.querySelector('nav button[data-tab="services"]');
-  if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff') svcLoadSettings(); });
+  if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff'){ svcLoadSettings(); ttLoad(); } });
+  ttInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }

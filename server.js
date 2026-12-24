@@ -1893,6 +1893,59 @@ app.put('/api/result-settings', requirePrincipal, (req, res) => {
   res.json({ ok: true, class: cls, setting });
 });
 
+
+// ---- School Time Table (Principal only, Services page) ----
+// Poore school ka ek hi time table: Assembly, 3 Period, Break 30 minute,
+// phir 2 Period. Nursery se Class 10 har class ki row, har khane mein
+// subject + teacher. Times Principal khud badal sakta hai. Poora
+// timetable DATA_DIR/timetable.json mein atomic save + .bak backup ke
+// sath mehfooz hota hai, redeploy/restart par nahi urta.
+const TIMETABLE_FILE = path.join(DATA_DIR, 'timetable.json');
+const TT_DEFAULT_TIMES = {
+  assembly: '7:00–7:20 AM', p1: '7:20–8:00', p2: '8:00–8:40',
+  p3: '8:40–9:20', break: '9:20–9:50', p4: '9:50–10:30', p5: '10:30–11:10'
+};
+function normalizeTimetable(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const srcTimes = (src.times && typeof src.times === 'object') ? src.times : {};
+  const times = {};
+  Object.keys(TT_DEFAULT_TIMES).forEach(k => {
+    const v = typeof srcTimes[k] === 'string' ? srcTimes[k].trim().slice(0, 40) : '';
+    times[k] = v || TT_DEFAULT_TIMES[k];
+  });
+  const srcRows = (src.rows && typeof src.rows === 'object') ? src.rows : {};
+  const rows = {};
+  CLASSES.forEach(cls => {
+    const cells = Array.isArray(srcRows[cls]) ? srcRows[cls] : [];
+    rows[cls] = [0, 1, 2, 3, 4].map(p => {
+      const cell = (cells[p] && typeof cells[p] === 'object') ? cells[p] : {};
+      return {
+        subject: String(cell.subject || '').trim().slice(0, 40),
+        teacher: String(cell.teacher || '').trim().slice(0, 80)
+      };
+    });
+  });
+  return { times, rows };
+}
+function loadTimetable() {
+  return normalizeTimetable(loadJsonWithBackup(TIMETABLE_FILE));
+}
+app.get('/api/timetable', requirePrincipal, (req, res) => {
+  res.json({ timetable: loadTimetable() });
+});
+app.put('/api/timetable', requirePrincipal, (req, res) => {
+  const sent = req.body && (req.body.timetable || req.body);
+  if (!sent || typeof sent !== 'object' || Array.isArray(sent))
+    return res.status(400).json({ error: 'Time Table data is not valid.' });
+  const timetable = normalizeTimetable(sent);
+  try {
+    saveJsonAtomic(TIMETABLE_FILE, timetable);
+  } catch (e) {
+    return res.status(500).json({ error: 'Time Table could not be saved. Please try again.' });
+  }
+  res.json({ ok: true, timetable });
+});
+
 app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   const list = req.body && req.body.profiles;
   if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });
