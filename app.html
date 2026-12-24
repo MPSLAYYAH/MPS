@@ -264,6 +264,16 @@
   .aiNoticeActions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
   .aiNoticeActions .btn,.aiNoticeActions .wa{margin-top:0;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 5px 0 #14532d,0 9px 16px #0002}
   .aiNoticeActions .wa{display:inline-block}
+  #aiNoticeCustom{font-size:16px;line-height:1.6;padding:13px;border:2px solid #c4b5fd;border-radius:14px;background:#fff}
+  .aiNoticeTopicWrap{max-width:520px;margin:10px auto 0}
+  .aiNoticeTopicWrap label{font-size:13px;color:#555;text-align:center}
+  .aiNoticeMakeBtn{width:min(560px,100%);font-size:17px!important;padding:15px 18px!important;border-radius:15px!important}
+  .aiVersionStep{text-align:center;font-weight:900;color:#6d28d9;font-size:16px;margin:18px 0 2px}
+  .aiSelectBadge{display:none;margin-inline-start:auto;background:#16a34a;color:#fff;font-size:13px;font-weight:900;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .aiLangCard.selected{border-color:#16a34a;background:#f0fdf4;box-shadow:0 0 0 3px #bbf7d0,0 6px 16px #0001}
+  .aiLangCard.selected .aiSelectBadge{display:inline-block}
+  .aiLangCard.selected .aiLangHead{color:#14532d}
+  #aiNoticeOk{font-size:16px;padding:14px 20px}
   @media(max-width:560px){section{padding:16px 12px;border-radius:16px}header h1{font-size:21px}h2{font-size:21px}h3{font-size:17px}.studentActions .btn{font-size:16px;padding:15px 12px}nav button{padding:8px 11px;font-size:13px}}
   /* Professional look: page title thora bara, baqi normal font, print button chota */
   body{font-size:15px;line-height:1.45}
@@ -647,34 +657,38 @@
 <section id="notice">
   <h2>Notice</h2>
   <div class="aiNoticePanel">
-    <h3>✨ AI Assistant — AI Notice Writer</h3>
-    <p class="aiNote">Upar short message likhein — AI usay Urdu aur English dono mein proper message bana dega. Phir jo version chahiye select karke OK dabayen.</p>
-    <label>Short Message Likhein (Roman Urdu / Urdu / English)</label>
-    <textarea id="aiNoticeCustom" rows="4" placeholder="e.g. Kal barish ki wajah se school band rahe ga. Bachay ghar par parhai karein."></textarea>
-    <label>Ya Topic Select Karein (short message khali ho to)</label>
-    <select id="aiNoticeTopic">
-      <option value="custom">✍️ Apna Short Message</option>
-      <option value="chutti">🏖 Chutti (Holiday)</option>
-      <option value="timing">🕐 Timing Change</option>
-      <option value="event">🎉 Event / Program</option>
-      <option value="test">📝 Test / Exam</option>
-      <option value="admission">🎓 Admission</option>
-    </select>
-    <div class="aiNoticeActions">
-      <button class="btn purple" id="aiNoticeMake" type="button">✨ Urdu + English Message Banayen</button>
-    </div>
-    <div class="aiLangCard selected" id="aiCardUrdu">
-      <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="urdu" checked> 🇵🇰 Urdu Version Select Karein</label>
-      <textarea id="aiNoticeOutputUrdu" rows="7" dir="rtl" placeholder="Urdu message yahan tayyar hoga…"></textarea>
-    </div>
-    <div class="aiLangCard" id="aiCardEnglish">
-      <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="english"> 🇬🇧 English Version Select Karein</label>
-      <textarea id="aiNoticeOutputEnglish" rows="7" dir="ltr" placeholder="English message will be ready here…"></textarea>
+    <h3>✍️ Short Message Khud Likhein</h3>
+    <p class="aiNote">Roman Urdu, Urdu ya English — jaisay marzi short message likhein. AI us ke 2 version tayyar karega: Urdu aur English. Phir aik version select karke aage bhej dein.</p>
+    <textarea id="aiNoticeCustom" rows="4" placeholder="Misaal: kal school band hai, parson khulay ga"></textarea>
+    <div class="aiNoticeTopicWrap">
+      <label>Ya topic select karein (sirf short message khali ho to)</label>
+      <select id="aiNoticeTopic">
+        <option value="custom">✍️ Apna Short Message (upar likha hua)</option>
+        <option value="chutti">🏖 Chutti (Holiday)</option>
+        <option value="timing">🕐 Timing Change</option>
+        <option value="event">🎉 Event / Program</option>
+        <option value="test">📝 Test / Exam</option>
+        <option value="admission">🎓 Admission</option>
+      </select>
     </div>
     <div class="aiNoticeActions">
-      <button class="btn gold" id="aiNoticeCopy" type="button">📋 Copy</button>
-      <a class="wa" id="aiNoticeWa" target="_blank" rel="noopener" href="https://wa.me/?text=">📲 WhatsApp Share</a>
-      <button class="btn" id="aiNoticeOk" type="button">✓ OK</button>
+      <button class="btn purple aiNoticeMakeBtn" id="aiNoticeMake" type="button">✨ AI 2 Version Banaye (Urdu + English)</button>
+    </div>
+    <div id="aiNoticeVersions" style="display:none">
+      <p class="aiVersionStep">👇 Aik Version Select Karein (card par tap karein, edit bhi kar sakte hain)</p>
+      <div class="aiLangCard selected" id="aiCardUrdu">
+        <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="urdu" checked> 🇵🇰 Urdu Version <span class="aiSelectBadge">✓ Select Ho Gaya</span></label>
+        <textarea id="aiNoticeOutputUrdu" rows="7" dir="rtl" placeholder="Urdu message yahan tayyar hoga…"></textarea>
+      </div>
+      <div class="aiLangCard" id="aiCardEnglish">
+        <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="english"> 🇬🇧 English Version <span class="aiSelectBadge">✓ Select Ho Gaya</span></label>
+        <textarea id="aiNoticeOutputEnglish" rows="7" dir="ltr" placeholder="English message will be ready here…"></textarea>
+      </div>
+      <div class="aiNoticeActions">
+        <button class="btn gold" id="aiNoticeCopy" type="button">📋 Copy</button>
+        <a class="wa" id="aiNoticeWa" target="_blank" rel="noopener" href="https://wa.me/?text=">📲 WhatsApp Share</a>
+        <button class="btn" id="aiNoticeOk" type="button">✓ Ye Version Aage Bhejein</button>
+      </div>
     </div>
     <div class="msg" id="aiNoticeMsg" style="text-align:center"></div>
   </div>
@@ -2514,7 +2528,7 @@ const ROMAN_URDU_PHRASES=[
  ['in sha allah','ان شاء اللہ'],['inshallah','ان شاء اللہ'],['masha allah','ماشاء اللہ'],['mashallah','ماشاء اللہ'],
  ['baraye meharbani','براہ کرم'],['baray meharbani','براہ کرم'],['meharbani farma kar','مہربانی فرما کر'],
  ['madina public school','مدینہ پبلک سکول'],['basti khokhar abad','بستی کھوکھر آباد'],
- ['rahe ga','رہے گا'],['rahe gi','رہے گی'],['rahen ge','رہیں گے'],['ho ga','ہوگا'],['ho gi','ہوگی'],
+ ['khulay ga','کھلے گا'],['khule ga','کھلے گا'],['khulay gi','کھلے گی'],['rahe ga','رہے گا'],['rahe gi','رہے گی'],['rahen ge','رہیں گے'],['ho ga','ہوگا'],['ho gi','ہوگی'],
  ['hon ge','ہوں گے'],['aa jayen','آ جائیں'],['aa jaye','آ جائے'],['le kar','لے کر'],['le ayen','لے آئیں'],
  ['ki wajah se','کی وجہ سے'],['ke liye','کے لیے'],['ke sath','کے ساتھ'],['ke baad','کے بعد'],
  ['se pehle','سے پہلے'],['waqt par','وقت پر'],['ghar par','گھر پر'],['hai ke','ہے کہ'],['jati hai','جاتی ہے'],['parents meeting','والدین کی میٹنگ'],['di jati','دی جاتی']
@@ -2526,7 +2540,7 @@ hai:'ہے',hain:'ہیں',tha:'تھا',thi:'تھی',the:'تھے',hoga:'ہوگا',
 jayen:'جائیں',jaye:'جائے',jayega:'جائے گا',jayegi:'جائے گی',ayen:'آئیں',aayen:'آئیں',aye:'آئے',aaya:'آیا',aayi:'آئی',aana:'آنا',jana:'جانا',bhejein:'بھیجیں',bhejen:'بھیجیں',bhej:'بھیج',layen:'لائیں',laayen:'لائیں',le:'لے',den:'دیں',dein:'دیں',diya:'دیا',lena:'لینا',rakhein:'رکھیں',rakhen:'رکھیں',
 school:'سکول',sakool:'سکول',bachay:'بچے',bachche:'بچے',bacha:'بچہ',bachi:'بچی',bachon:'بچوں',talib:'طالب',ilm:'علم',student:'طالب علم',students:'طلبہ',walidain:'والدین',walid:'والد',walida:'والدہ',parents:'والدین',teacher:'استاد',teachers:'اساتذہ',ustad:'استاد',ustani:'استانی',principal:'پرنسپل',staff:'عملہ',class:'جماعت',jamaat:'جماعت',nursery:'نرسری',matric:'میٹرک',
 kal:'کل',aaj:'آج',aj:'آج',parson:'پرسوں',subah:'صبح',sham:'شام',raat:'رات',din:'دن',hafta:'ہفتہ',mahina:'مہینہ',saal:'سال',waqt:'وقت',time:'وقت',baje:'بجے',ghanta:'گھنٹہ',ghantay:'گھنٹے',
-chutti:'چھٹی',chhutti:'چھٹی',band:'بند',khula:'کھلا',khulega:'کھلے گا',khulegi:'کھلے گی',timing:'اوقات',auqat:'اوقات',tabdeel:'تبدیل',tabdeeli:'تبدیلی',naya:'نیا',nayi:'نئی',naye:'نئے',purana:'پرانا',
+chutti:'چھٹی',chhutti:'چھٹی',band:'بند',khula:'کھلا',khulay:'کھلے',khule:'کھلے',khulega:'کھلے گا',khulegi:'کھلے گی',timing:'اوقات',auqat:'اوقات',tabdeel:'تبدیل',tabdeeli:'تبدیلی',naya:'نیا',nayi:'نئی',naye:'نئے',purana:'پرانا',
 barish:'بارش',sardi:'سردی',garmi:'گرمی',mausam:'موسم',wajah:'وجہ',waja:'وجہ',bimari:'بیماری',bimar:'بیمار',sehat:'صحت',
 parhai:'پڑھائی',parhna:'پڑھنا',parhein:'پڑھیں',parhen:'پڑھیں',likhein:'لکھیں',likhna:'لکھنا',kitab:'کتاب',kitabein:'کتابیں',kitabon:'کتابوں',copy:'کاپی',copies:'کاپیاں',pencil:'پنسل',bag:'بستہ',basta:'بستہ',uniform:'یونیفارم',homework:'ہوم ورک',kaam:'کام',kam:'کام',ghar:'گھر',
 test:'ٹیسٹ',exam:'امتحان',imtihan:'امتحان',paper:'پرچہ',papers:'پرچے',result:'نتیجہ',nateeja:'نتیجہ',marks:'نمبر',number:'نمبر',tayyari:'تیاری',taiyari:'تیاری',date:'تاریخ',tareekh:'تاریخ',sheet:'شیٹ',
@@ -2594,7 +2608,7 @@ const ROMAN_TO_EN_PHRASES=[
  ['barish ki wajah se','due to rain'],['sardi ki wajah se','due to cold weather'],['garmi ki wajah se','due to hot weather'],
  ['school band rahe ga','the school will remain closed'],['school band rahega','the school will remain closed'],
  ['school band hai','the school is closed'],['school band ho ga','the school will be closed'],
- ['school khula rahe ga','the school will remain open'],['school khule ga','the school will open'],
+ ['school khula rahe ga','the school will remain open'],['school khulay ga','the school will open'],['school khule ga','the school will open'],['khulay ga','will open'],['khule ga','will open'],
  ['bachay ghar par parhai karein','children should study at home'],['bachay ghar par parhein','children should study at home'],
  ['ghar par parhai karein','please study at home'],
  ['parents meeting hogi','a parents meeting will be held'],['parents meeting ho gi','a parents meeting will be held'],
@@ -2617,7 +2631,7 @@ const ROMAN_TO_EN_PHRASES=[
 const ROMAN_TO_EN_WORDS={
 kal:'tomorrow',aaj:'today',aj:'today',parson:'day after tomorrow',subah:'morning',sham:'evening',raat:'night',din:'day',hafta:'week',mahina:'month',saal:'year',waqt:'time',baje:"o'clock",
 school:'school',bachay:'children',bachche:'children',bacha:'child',bachi:'girl',bachon:'children',students:'students',student:'student',walidain:'parents',parents:'parents',teacher:'teacher',teachers:'teachers',ustad:'teacher',principal:'principal',staff:'staff',class:'class',nursery:'Nursery',matric:'Matric',
-chutti:'holiday',chhutti:'holiday',chuttian:'holidays',chuttiyan:'holidays',band:'closed',khula:'open',khulega:'will open',timing:'timing',tabdeel:'changed',tabdeeli:'change',naya:'new',nayi:'new',naye:'new',
+chutti:'holiday',chhutti:'holiday',chuttian:'holidays',chuttiyan:'holidays',band:'closed',khula:'open',khulay:'open',khule:'open',khulega:'will open',timing:'timing',tabdeel:'changed',tabdeeli:'change',naya:'new',nayi:'new',naye:'new',
 barish:'rain',sardi:'cold',garmi:'heat',mausam:'weather',wajah:'reason',bimari:'illness',sehat:'health',
 parhai:'study',parhein:'study',parhen:'study',likhein:'write',kitab:'book',kitabein:'books',kitabain:'books',copy:'notebook',pencil:'pencil',bag:'bag',uniform:'uniform',homework:'homework',kaam:'work',ghar:'home',
 test:'test',exam:'exam',paper:'paper',papers:'papers',result:'result',marks:'marks',tayyari:'preparation',date:'date',tareekh:'date',sheet:'sheet',
@@ -2753,7 +2767,7 @@ async function copyText(text){
     ta.remove(); return ok;
   }
 }
-// AI Notice Writer: short message -> Urdu + English, select, OK, send list
+// AI Notice Writer: upar short message -> AI 2 version (Urdu+English) -> aik select -> aage bhejein -> send list
 function aiNoticeSelectedLang(){
   const r=document.querySelector('input[name="aiNoticeLang"]:checked');
   return r?r.value:'urdu';
@@ -2772,26 +2786,32 @@ $('aiCardEnglish').addEventListener('click',()=>{ document.querySelector('input[
 $('aiNoticeMake').addEventListener('click',()=>{
   const topic=$('aiNoticeTopic').value;
   const custom=$('aiNoticeCustom').value.trim();
-  if(topic==='custom' && !custom){ $('aiNoticeMsg').textContent='Pehle upar short message likhein, phir "Urdu + English Message Banayen" dabayen.'; $('aiNoticeCustom').focus(); return; }
+  if(!custom && topic==='custom'){ $('aiNoticeMsg').textContent='⚠️ Pehle upar short message likhein, phir "AI 2 Version Banaye" dabayen.'; $('aiNoticeCustom').focus(); return; }
   const both=buildAiNoticeBoth(topic,custom);
   $('aiNoticeOutputUrdu').value=both.urdu;
   $('aiNoticeOutputEnglish').value=both.english;
+  document.querySelector('input[name="aiNoticeLang"][value="urdu"]').checked=true;
+  $('aiNoticeVersions').style.display='block';
   aiNoticeRefreshWa();
   $('noticeSendWrap').style.display='none';
+  $('noticeText').value='';
+  $('noticeMsg').textContent='';
   $('noticeList').innerHTML='';
-  $('aiNoticeMsg').textContent='Urdu aur English dono message tayyar hain ✓ Jo version bhejna hai select karein, phir OK dabayen.';
+  $('aiNoticeMsg').textContent='2 version tayyar hain ✓ Urdu version select hai. Jo version bhejna hai us card par tap karein, phir "✓ Ye Version Aage Bhejein" dabayen.';
+  $('aiNoticeVersions').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('aiNoticeOutputUrdu').addEventListener('input',aiNoticeRefreshWa);
 $('aiNoticeOutputEnglish').addEventListener('input',aiNoticeRefreshWa);
 $('aiNoticeCopy').addEventListener('click',async()=>{
   const text=aiNoticeSelectedText();
-  if(!text){ $('aiNoticeMsg').textContent='Pehle "Urdu + English Message Banayen" dabayen.'; return; }
-  $('aiNoticeMsg').textContent=(await copyText(text))?'Selected message copy ho gaya ✓':'Copy nahi ho saka, text select karke copy karein.';
+  if(!text){ $('aiNoticeMsg').textContent='Pehle upar short message likh kar "AI 2 Version Banaye" dabayen.'; return; }
+  $('aiNoticeMsg').textContent=(await copyText(text))?'Select kiya hua version copy ho gaya ✓':'Copy nahi ho saka, text select karke copy karein.';
 });
 $('aiNoticeOk').addEventListener('click',()=>{
   const text=aiNoticeSelectedText();
-  if(!text){ $('aiNoticeMsg').textContent='Pehle "Urdu + English Message Banayen" dabayen.'; return; }
+  if(!text){ $('aiNoticeMsg').textContent='Pehle upar short message likh kar "AI 2 Version Banaye" dabayen.'; return; }
   $('noticeText').value=text;
+  $('noticeList').innerHTML='';
   $('noticeSendWrap').style.display='block';
   $('noticeClassWrap').style.display=$('noticeTo').value==='class'?'block':'none';
   $('noticeMsg').textContent='Ab select karein message kis ko karna hai: Staff, Parents, All School ya Class. Phir "Make Send List" dabayen.';
