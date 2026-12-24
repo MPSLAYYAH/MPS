@@ -1548,7 +1548,6 @@ function leavingCertHtml(s,cert){
     +'.sign{position:relative;display:flex;justify-content:space-between;margin-top:86px}'
     +'.sign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
     +'.sign b{font-size:16px;color:#064e2b}.sign span{display:block;font-size:13px;color:#555;margin-top:2px}'
-    +'.stampText{position:absolute;right:4%;top:-26px;width:34%;text-align:center;font-size:14px;color:#333}'
     +'</style></head><body><div class="cert"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><div class="inner">'
     +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
     +'<h1>MADINA PUBLIC SCHOOL</h1>'
@@ -1559,9 +1558,9 @@ function leavingCertHtml(s,cert){
     +'<div class="meta"><span>Certificate No: '+escHtml(cert.certNo)+'</span><span>Date: '+escHtml(fmtCertDate(cert.date))+'</span></div>'
     +'<table><tbody>'+rows+'</tbody></table>'
     +'<p class="decl">Certified that the above particulars are correct as per school record.</p>'
-    +'<div class="sign"><span class="stampText">School Stamp</span>'
+    +'<div class="sign">'
     +'<div><b>Class Incharge</b><span>Signature</span></div>'
-    +'<div><b>Principal</b><span>Ghulam Mustafa</span></div></div>'
+    +'<div><b>Principal Sign &amp; Stamp</b></div></div>'
     +'</div></div>'
     +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
 }
@@ -1638,10 +1637,10 @@ function admissionFormPage(s,printDate){
     +'<table><tbody>'+rows+'</tbody></table>'
     +'<h2>Documents Checklist</h2>'
     +'<table class="docs"><tbody>'+docRows+'</tbody></table>'
-    +'<p class="decl">Declaration: Upar di gayi maloomat durust hain.</p>'
-    +'<div class="sign"><span class="stampText">School Stamp</span>'
+    +'<p class="decl">Declaration: The above information is correct to the best of my knowledge.</p>'
+    +'<div class="sign">'
     +'<div><b>Parent / Guardian</b><span>Signature &amp; Name</span></div>'
-    +'<div><b>Principal</b><span>Ghulam Mustafa</span></div></div>'
+    +'<div><b>Principal Sign &amp; Stamp</b></div></div>'
     +'</div></div></div>';
 }
 function admissionFormsHtml(list){
@@ -1675,7 +1674,6 @@ function admissionFormsHtml(list){
     +'.sign{position:relative;display:flex;justify-content:space-between;margin-top:74px}'
     +'.sign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
     +'.sign b{font-size:16px;color:#064e2b}.sign span{display:block;font-size:13px;color:#555;margin-top:2px}'
-    +'.stampText{position:absolute;right:4%;top:-26px;width:34%;text-align:center;font-size:14px;color:#333}'
     +'</style></head><body>'+pages
     +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
 }
