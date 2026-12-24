@@ -279,6 +279,20 @@ function publicStudent(s, role) {
 }
 
 // ---- Students ----
+// Add/Update Student: sirf Student Name, Father Name, Class aur Reg No lazmi hain.
+// Baqi sab optional hain (gender, B-Form, father/mother CNIC, DOB, admission
+// date, WhatsApp; category default Non PEF) taake kam data se bhi save ho jaye.
+function missingRequiredStudentFields(v) {
+  const missing = [];
+  if (!String(v.name || '').trim()) missing.push('Student Name');
+  if (!String(v.fatherName || '').trim()) missing.push('Father Name');
+  if (!String(v.class || '').trim()) missing.push('Class');
+  if (!String(v.registrationNo || '').trim()) missing.push('Reg No');
+  return missing;
+}
+function requiredStudentError(res, missing) {
+  return res.status(400).json({ error: 'Lazmi fields bharein: ' + missing.join(', ') + '. Baqi sab fields optional hain.' });
+}
 app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
@@ -289,7 +303,8 @@ app.get('/api/students', (req, res) => {
 app.post('/api/students', requirePrincipal, (req, res) => {
   const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category } = req.body || {};
   const cat = normalizeCategory(category) || 'Non PEF';
-  if (!name || !cls) return res.status(400).json({ error: 'Name and Class are required.' });
+  const missing = missingRequiredStudentFields({ name, fatherName, class: cls, registrationNo });
+  if (missing.length) return requiredStudentError(res, missing);
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   const data = loadData();
   const student = {
@@ -299,7 +314,7 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     class: cls,
     registrationNo: String(registrationNo || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
-    gender: gender === 'Female' ? 'Female' : 'Male',
+    gender: (gender === 'Female' || gender === 'Male') ? gender : '',
     bFormNo: String(bFormNo || '').trim(),
     fatherCnic: String(fatherCnic || '').trim(),
     dateOfBirth: String(dateOfBirth || '').trim(),
@@ -568,6 +583,14 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
   const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category } = req.body || {};
   const cat = category !== undefined ? (normalizeCategory(category) || 'Non PEF') : inferredCategory(data.students[idx]);
+  const existing = data.students[idx];
+  const missing = missingRequiredStudentFields({
+    name: name !== undefined ? name : existing.name,
+    fatherName: fatherName !== undefined ? fatherName : existing.fatherName,
+    class: cls !== undefined ? cls : existing.class,
+    registrationNo: registrationNo !== undefined ? registrationNo : existing.registrationNo,
+  });
+  if (missing.length) return requiredStudentError(res, missing);
   if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   data.students[idx] = {
     ...data.students[idx],
@@ -577,7 +600,6 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(cls !== undefined ? { class: cls } : {}),
     ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
-    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : 'Male' } : {}),
     ...(bFormNo !== undefined ? { bFormNo: String(bFormNo).trim() } : {}),
     ...(fatherCnic !== undefined ? { fatherCnic: String(fatherCnic).trim() } : {}),
     ...(dateOfBirth !== undefined ? { dateOfBirth: String(dateOfBirth).trim() } : {}),

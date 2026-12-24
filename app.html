@@ -18,6 +18,8 @@
   section.active{display:block}
   h2{margin-top:0;font-size:18px}
   label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
+  .req{color:#dc2626;font-weight:800}
+  .opt{color:#6b7280;font-weight:400;font-size:12px}
   input,select,textarea{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;font-size:15px}
   .btn{background:#166534;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px;margin-top:12px}
   .btn.gold{background:#ca8a04}.btn.red{background:#b91c1c}.btn.small{padding:6px 10px;font-size:13px;margin-top:0}
@@ -395,23 +397,24 @@
   </div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
+  <p style="font-size:13px;color:#444;margin:4px 0 0"><span class="req">*</span> wale sirf 4 fields lazmi hain: Student Name, Father Name, Class aur Reg No. Baqi sab fields optional hain — kam data de kar bhi student save ho jayega.</p>
   <input type="hidden" id="studentId">
-  <label>Name</label><input id="fName" placeholder="Student name">
-  <label>Father Name</label><input id="fFather" placeholder="Father name">
+  <label>Student Name <span class="req">* Lazmi</span></label><input id="fName" placeholder="Student name" required aria-required="true">
+  <label>Father Name <span class="req">* Lazmi</span></label><input id="fFather" placeholder="Father name" required aria-required="true">
   <div class="row">
-    <div><label>Class</label><select id="fClass"></select></div>
-    <div><label>Registration No</label><input id="fReg" placeholder="e.g. 101"></div>
+    <div><label>Class <span class="req">* Lazmi</span></label><select id="fClass" required aria-required="true"></select></div>
+    <div><label>Registration No (Reg No) <span class="req">* Lazmi</span></label><input id="fReg" placeholder="e.g. 101" required aria-required="true"></div>
   </div>
-  <label>Gender</label>
-  <select id="fGender"><option>Male</option><option>Female</option></select>
-  <label>Student Category</label>
+  <label>Gender <span class="opt">(Optional)</span></label>
+  <select id="fGender"><option value="">Select karein (Optional)</option><option>Male</option><option>Female</option></select>
+  <label>Student Category <span class="opt">(Optional — default Non PEF)</span></label>
   <select id="fCategory"><option value="Non PEF">Non PEF Student</option><option value="PEF">PEF Student</option></select>
-  <label>Student B-Form No</label><input id="fBForm" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
-  <label>Father CNIC Number</label><input id="fFatherCnic" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
-  <label>Student Date of Birth</label><input type="date" id="fDob">
-  <label>Admission Date</label><input type="date" id="fAdmissionDate">
-  <label>Mother CNIC Number</label><input id="fMotherCnic" placeholder="e.g. 33202-1234567-2" inputmode="numeric">
-  <label>WhatsApp Number</label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
+  <label>Student B-Form No <span class="opt">(Optional)</span></label><input id="fBForm" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
+  <label>Father CNIC Number <span class="opt">(Optional)</span></label><input id="fFatherCnic" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
+  <label>Student Date of Birth <span class="opt">(Optional)</span></label><input type="date" id="fDob">
+  <label>Admission Date <span class="opt">(Optional)</span></label><input type="date" id="fAdmissionDate">
+  <label>Mother CNIC Number <span class="opt">(Optional)</span></label><input id="fMotherCnic" placeholder="e.g. 33202-1234567-2" inputmode="numeric">
+  <label>WhatsApp Number <span class="opt">(Optional)</span></label><input id="fWa" placeholder="03xxxxxxxxx" inputmode="tel">
   <button class="btn" id="saveStudent">Save Student</button>
   <button class="btn gold" id="cancelEdit">Cancel</button>
   </div>
@@ -561,7 +564,7 @@ function fillClassSelect(el, allLabel){
   el.innerHTML = allLabel ? '<option value="">'+allLabel+'</option>' : '';
   CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; el.appendChild(o); });
 }
-fillClassSelect($('fClass')); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes');
+fillClassSelect($('fClass'),'Class select karein *'); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes');
 fillClassSelect($('absClass'),'All Classes'); fillClassSelect($('noticeClass'),'All Classes'); fillClassSelect($('sClassIncharge'),'None'); fillClassSelect($('repClass'),'All Classes');
 $('attDate').value = today(); $('absDate').value = today();
 function toWa(raw){
@@ -1029,7 +1032,7 @@ function studentCard(s){
     const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
     acts.appendChild(absentWaAction(s,today(),d));
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=s.gender||'Male'; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts);
@@ -1094,9 +1097,17 @@ $('resetSearch').addEventListener('click', ()=>{
   clearSearchResults(true);
   $('studentSearch').focus();
 });
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fCategory').value='Non PEF'; showStudentForm(false); });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fGender').value=''; $('fClass').value=''; $('fCategory').value='Non PEF'; showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
-  const body={ name:$('fName').value, fatherName:$('fFather').value, class:$('fClass').value, registrationNo:$('fReg').value, whatsappNumber:$('fWa').value, gender:$('fGender').value, bFormNo:$('fBForm').value, fatherCnic:$('fFatherCnic').value, dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value, category:$('fCategory').value };
+  // Sirf 4 fields lazmi hain: Student Name, Father Name, Class, Reg No. Baqi sab optional.
+  const requiredFields=[['fName','Student Name'],['fFather','Father Name'],['fClass','Class'],['fReg','Reg No']];
+  const missing=requiredFields.filter(([id])=>!String($(id).value||'').trim());
+  if(missing.length){
+    $('studentMsg').textContent='Lazmi fields bharein: '+missing.map(([,label])=>label).join(', ')+'. Baqi sab fields optional hain.';
+    $(missing[0][0]).focus();
+    return;
+  }
+  const body={ name:$('fName').value.trim(), fatherName:$('fFather').value.trim(), class:$('fClass').value, registrationNo:$('fReg').value.trim(), whatsappNumber:$('fWa').value.trim(), gender:$('fGender').value, bFormNo:$('fBForm').value.trim(), fatherCnic:$('fFatherCnic').value.trim(), dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value.trim(), category:$('fCategory').value||'Non PEF' };
   try{
     const id=$('studentId').value;
     if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
