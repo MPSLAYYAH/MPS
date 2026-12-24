@@ -437,6 +437,19 @@
   .svcSubjRow input{padding:9px;font-size:14px}
   .svcSubjRow .btn{margin-top:0}
   .svcMsg.err{color:#b91c1c;font-weight:800}
+  /* Services home: pehle sirf 4 cards, click par wohi service khulay */
+  .svcHome{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:16px auto}
+  .svcMenuCard{font:inherit;text-align:left;cursor:pointer;border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px 18px;color:#1f2937;width:100%}
+  .svcMenuCard:hover,.svcMenuCard:focus{border-color:#14b8a6;box-shadow:0 5px 0 #14b8a6,0 12px 22px #0002;outline:none}
+  .svcMenuCard:active{transform:translateY(2px);box-shadow:0 3px 0 #14b8a6}
+  .svcMenuCard h3{margin:0 0 8px;color:#115e59;text-align:left;font-size:19px}
+  .svcMenuCard ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#374151}
+  .svcMenuCard .svcOpen{display:inline-block;margin-top:12px;background:#0f766e;color:#fff;font-weight:800;font-size:13.5px;padding:7px 14px;border-radius:999px}
+  #svcBackWrap{display:none;max-width:760px;margin:14px auto 0;text-align:left}
+  #svcBackWrap .btn{margin-top:0}
+  #services .svcPanel{display:none}
+  #services .svcPanel.open{display:block}
+  @media(max-width:560px){.svcHome{grid-template-columns:1fr}}
   .svcMsg.ok{color:#166534;font-weight:800}
   /* School Time Table (Services, Principal only) */
   .svcTtNote{text-align:center;color:#374151;font-size:13.5px;margin:4px 0 10px;line-height:1.55}
@@ -850,7 +863,47 @@
 <section id="services">
   <h2>🛠️ Services</h2>
 
-  <div class="svcCard">
+  <div class="svcHome" id="svcHome">
+    <button class="svcMenuCard" type="button" data-service="letter">
+      <h3>📄 Letter Pad</h3>
+      <ul>
+        <li>Director FAS pehle se likha</li>
+        <li>Subject aur tehreer likh kar A4 print</li>
+        <li>Neeche naam, school code aur number</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
+    <button class="svcMenuCard" type="button" data-service="register">
+      <h3>📒 Attendance Register</h3>
+      <ul>
+        <li>Class aur Month select</li>
+        <li>PEF / Non PEF / Both option</li>
+        <li>Bachon ke naam khud aa kar print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
+    <button class="svcMenuCard" type="button" data-service="result">
+      <h3>📊 Result Sheet</h3>
+      <ul>
+        <li>QAT / PECTA / Board DG Khan setting editable</li>
+        <li>Bachon ke naam khud</li>
+        <li>A4 print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
+    <button class="svcMenuCard" type="button" data-service="timetable">
+      <h3>🕐 School Time Table</h3>
+      <ul>
+        <li>Assembly, period plus/remove</li>
+        <li>Break aage peeche adjust</li>
+        <li>Poora school ek page print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
+  </div>
+  <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
+
+  <div class="svcCard svcPanel" id="svcPanelLetter">
     <h3>📄 Letter Pad</h3>
     <div class="row">
       <div><label>Date</label><input id="lpDate" type="date"></div>
@@ -866,7 +919,7 @@
     <div class="msg svcMsg" id="lpMsg"></div>
   </div>
 
-  <div class="svcCard">
+  <div class="svcCard svcPanel" id="svcPanelRegister">
     <h3>📒 Attendance Register</h3>
     <div class="row">
       <div><label>Class</label><select id="regClass"></select></div>
@@ -883,7 +936,7 @@
     <div class="msg svcMsg" id="regMsg"></div>
   </div>
 
-  <div class="svcCard">
+  <div class="svcCard svcPanel" id="svcPanelResult">
     <h3>📊 Result Sheet</h3>
     <div class="row">
       <div><label>Class</label><select id="resClass"></select></div>
@@ -914,7 +967,7 @@
     <div class="msg svcMsg" id="resMsg"></div>
   </div>
 
-  <div class="svcCard">
+  <div class="svcCard svcPanel" id="svcPanelTimetable">
     <h3>🕐 School Time Table</h3>
     <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir Period, <b>Break 30 minute</b> aur baqi Period.<br>Assembly, har Period aur Break ka time aap khud badal sakte hain, <b>Break Position</b> se Break aage peeche adjust bhi kar sakte hain, aur <b>➕ Add Period / ➖ Remove Period</b> se period ki tadad bhi kam zyada kar sakte hain (2 se 10 period). Subject likhein ya list se chunein, teacher Staff list se select karein, phir <b>Save Time Table</b> dabayen.</p>
     <div class="svcTtTimes">
@@ -3799,6 +3852,22 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
+// Services home par sirf 4 cards; card click par wohi service complete
+// khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
+// render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable'};
+function svcShowHome(){
+  if($('svcHome')) $('svcHome').style.display='';
+  if($('svcBackWrap')) $('svcBackWrap').style.display='none';
+  Object.values(SVC_PANELS).forEach(id=>{ if($(id)) $(id).classList.remove('open'); });
+}
+function svcOpenService(name){
+  if(appRole==='staff' || !SVC_PANELS[name]) return;
+  if($('svcHome')) $('svcHome').style.display='none';
+  if($('svcBackWrap')) $('svcBackWrap').style.display='block';
+  Object.entries(SVC_PANELS).forEach(([key,id])=>{ if($(id)) $(id).classList.toggle('open', key===name); });
+  const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
+}
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
 function svcTypeDefaults(type, cls){
   if(type==='PECTA') return svcSubjects([['English',100],['Urdu',100],['Math',100],['Science',100],['Islamiyat',100],['Social Studies',100]]);
@@ -3882,6 +3951,9 @@ function svcApplySettingForClass(){
 async function svcLoadSettings(){
   if(appRole==='staff') return;
   svcUpdateCounts();
+  // Setting ek dafa load ho jaye to dobara Services khulne par screen
+  // par ki hui unsaved setting edits overwrite na karo.
+  if(svcSavedSettings!==null) return;
   try{
     const data=await api('/api/result-settings');
     svcSavedSettings=(data && data.settings && typeof data.settings==='object')?data.settings:{};
@@ -4463,8 +4535,13 @@ function svcInit(){
       ? 'Custom setting: subjects aur marks apni marzi se set karke Save Setting dabayen.'
       : type+' ke default subjects bhar diye hain. Theek hon to Save Setting dabayen, warna class dobara select karne par purani saved setting wapas aa jayegi.','');
   });
+  document.querySelectorAll('.svcMenuCard').forEach(card=>{
+    card.addEventListener('click', ()=>svcOpenService(card.dataset.service));
+  });
+  if($('svcBack')) $('svcBack').addEventListener('click', svcShowHome);
+  svcShowHome();
   const navBtn=document.querySelector('nav button[data-tab="services"]');
-  if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff'){ svcLoadSettings(); ttLoad(); } });
+  if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff'){ svcShowHome(); svcLoadSettings(); ttLoad(); } });
   ttInit();
   svcApplySettingForClass();
   svcUpdateCounts();
