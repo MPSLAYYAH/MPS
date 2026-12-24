@@ -471,7 +471,7 @@
     <div class="msg" id="pdMsg" style="text-align:center;font-weight:800"></div>
   </div>
   <div class="searchFilters">
-    <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option><option value="Dropped">🚫 Dropped Students</option></select></div>
+    <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option><option value="Dropped">🚫 Dropped Students</option><option value="Pass Out">🎓 Pass Out Students</option></select></div>
     <div><label>Class</label><select id="searchClass"></select></div>
     <div><label>Male / Female</label><select id="searchGender"><option value="">All Male / Female</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
   </div>
@@ -1272,7 +1272,7 @@ function searchTitle(){
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   const parts=[];
   if(cls) parts.push('Class '+cls);
-  if(category) parts.push(category==='Dropped'?'🚫 Dropped':category);
+  if(category) parts.push(category==='Dropped'?'🚫 Dropped':(category==='Pass Out'?'🎓 Pass Out':category));
   if(gender) parts.push(gender);
   if(q) parts.push('Search: '+q);
   return (parts.length?parts.join(' — '):'All')+' Students ('+searchResults.length+')';
@@ -1295,7 +1295,7 @@ function renderStudentSearch(){
     (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
     (!cls || s.class===cls) &&
     (!gender || (s.gender||'Male')===gender) &&
-    (!category || (category==='Dropped' ? isDropped(s) : (s.category||'Non PEF')===category)));
+    (!category || (category==='Dropped' ? isDropped(s) : (category==='Pass Out' ? isPassOut(s) : (s.category||'Non PEF')===category))));
   students=searchResults;
   if($('searchTotal')) $('searchTotal').innerHTML='';
   if(searchResults.length){
