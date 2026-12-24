@@ -1548,7 +1548,7 @@ function leavingCertHtml(s,cert){
     +'.sign{position:relative;display:flex;justify-content:space-between;margin-top:86px}'
     +'.sign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
     +'.sign b{font-size:16px;color:#064e2b}.sign span{display:block;font-size:13px;color:#555;margin-top:2px}'
-    +'.stamp{position:absolute;right:9%;top:-66px;width:94px;height:94px;border:2.5px solid #2e7d4f;border-radius:50%;outline:1.5px solid #2e7d4f;outline-offset:-8px;color:#2e7d4f;font-weight:bold;font-size:13px;text-align:center;line-height:1.35;padding-top:27px;transform:rotate(-8deg);opacity:.8}'
+    +'.stampText{position:absolute;right:4%;top:-26px;width:34%;text-align:center;font-size:14px;color:#333}'
     +'</style></head><body><div class="cert"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><div class="inner">'
     +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
     +'<h1>MADINA PUBLIC SCHOOL</h1>'
@@ -1559,7 +1559,7 @@ function leavingCertHtml(s,cert){
     +'<div class="meta"><span>Certificate No: '+escHtml(cert.certNo)+'</span><span>Date: '+escHtml(fmtCertDate(cert.date))+'</span></div>'
     +'<table><tbody>'+rows+'</tbody></table>'
     +'<p class="decl">Certified that the above particulars are correct as per school record.</p>'
-    +'<div class="sign"><span class="stamp">SCHOOL<br>STAMP</span>'
+    +'<div class="sign"><span class="stampText">School Stamp</span>'
     +'<div><b>Class Incharge</b><span>Signature</span></div>'
     +'<div><b>Principal</b><span>Ghulam Mustafa</span></div></div>'
     +'</div></div>'
@@ -1639,7 +1639,7 @@ function admissionFormPage(s,printDate){
     +'<h2>Documents Checklist</h2>'
     +'<table class="docs"><tbody>'+docRows+'</tbody></table>'
     +'<p class="decl">Declaration: Upar di gayi maloomat durust hain.</p>'
-    +'<div class="sign"><span class="stamp">SCHOOL<br>STAMP</span>'
+    +'<div class="sign"><span class="stampText">School Stamp</span>'
     +'<div><b>Parent / Guardian</b><span>Signature &amp; Name</span></div>'
     +'<div><b>Principal</b><span>Ghulam Mustafa</span></div></div>'
     +'</div></div></div>';
@@ -1675,7 +1675,7 @@ function admissionFormsHtml(list){
     +'.sign{position:relative;display:flex;justify-content:space-between;margin-top:74px}'
     +'.sign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
     +'.sign b{font-size:16px;color:#064e2b}.sign span{display:block;font-size:13px;color:#555;margin-top:2px}'
-    +'.stamp{position:absolute;right:9%;top:-58px;width:88px;height:88px;border:2.5px solid #2e7d4f;border-radius:50%;outline:1.5px solid #2e7d4f;outline-offset:-8px;color:#2e7d4f;font-weight:bold;font-size:12.5px;text-align:center;line-height:1.35;padding-top:25px;transform:rotate(-8deg);opacity:.8}'
+    +'.stampText{position:absolute;right:4%;top:-26px;width:34%;text-align:center;font-size:14px;color:#333}'
     +'</style></head><body>'+pages
     +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
 }
