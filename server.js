@@ -825,7 +825,7 @@ app.get('/api/staff', requirePrincipal, (req, res) => {
   res.json((Array.isArray(data.staff) ? data.staff : []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
 });
 app.post('/api/staff', requirePrincipal, (req, res) => {
-  const { name, gender, role, whatsappNumber, classIncharge } = req.body || {};
+  const { name, gender, role, whatsappNumber, classIncharge, monthlySalary } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Name is required.' });
   const data = loadData();
   if (!Array.isArray(data.staff)) data.staff = [];
@@ -836,6 +836,7 @@ app.post('/api/staff', requirePrincipal, (req, res) => {
     role: String(role || '').trim(),
     whatsappNumber: String(whatsappNumber || '').trim(),
     classIncharge: String(classIncharge || '').trim(),
+    monthlySalary: cleanMoney(monthlySalary),
   };
   data.staff.push(member);
   saveData(data);
@@ -846,7 +847,7 @@ app.put('/api/staff/:id', requirePrincipal, (req, res) => {
   if (!Array.isArray(data.staff)) data.staff = [];
   const idx = data.staff.findIndex(s => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Staff member not found.' });
-  const { name, gender, role, whatsappNumber, classIncharge } = req.body || {};
+  const { name, gender, role, whatsappNumber, classIncharge, monthlySalary } = req.body || {};
   data.staff[idx] = {
     ...data.staff[idx],
     ...(name !== undefined ? { name: String(name).trim() } : {}),
@@ -854,6 +855,7 @@ app.put('/api/staff/:id', requirePrincipal, (req, res) => {
     ...(role !== undefined ? { role: String(role).trim() } : {}),
     ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
     ...(classIncharge !== undefined ? { classIncharge: String(classIncharge).trim() } : {}),
+    ...(monthlySalary !== undefined ? { monthlySalary: cleanMoney(monthlySalary) } : {}),
   };
   saveData(data);
   res.json(data.staff[idx]);
@@ -865,6 +867,182 @@ app.delete('/api/staff/:id', requirePrincipal, (req, res) => {
   data.staff = data.staff.filter(s => s.id !== req.params.id);
   if (data.staff.length === before) return res.status(404).json({ error: 'Staff member not found.' });
   saveData(data);
+  res.json({ ok: true });
+});
+
+// ---- Staff Salary & Hazri (Principal only) ----
+// Per-day scheme: Per Day Salary = Monthly Salary / 30. Mahine mein
+// 2 chuttiyan allowed hain; us se zyada Chutti/Absent par per-day hisab
+// se katoti hoti hai. Sirf mark ki gayi Chutti/Absent gini jati hai --
+// Sunday/holiday par hazri na lage to koi katoti nahi. Data alag file
+// staff-salary.json mein hai taake students/staff data ko haath na lage;
+// monthly salary staff record ke sath data.json mein save hoti hai.
+const STAFF_SALARY_FILE = path.join(DATA_DIR, 'staff-salary.json');
+function cleanMoney(v) {
+  const n = Math.round(Number(v) || 0);
+  return Math.min(10000000, Math.max(0, n));
+}
+function loadStaffSalary() {
+  const empty = { attendance: {}, payments: [] };
+  for (const file of [STAFF_SALARY_FILE, STAFF_SALARY_FILE + '.bak']) {
+    try {
+      const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (d && typeof d === 'object' && !Array.isArray(d)) {
+        if (!d.attendance || typeof d.attendance !== 'object' || Array.isArray(d.attendance)) d.attendance = {};
+        if (!Array.isArray(d.payments)) d.payments = [];
+        return d;
+      }
+    } catch (e) { /* try backup / empty */ }
+  }
+  return empty;
+}
+function saveStaffSalary(d) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = STAFF_SALARY_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(d, null, 2));
+  try { if (fs.existsSync(STAFF_SALARY_FILE)) fs.copyFileSync(STAFF_SALARY_FILE, STAFF_SALARY_FILE + '.bak'); } catch (e) {}
+  fs.renameSync(tmp, STAFF_SALARY_FILE);
+}
+function validDateStr(v) {
+  const s = String(v || '').trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s)) return '';
+  const d = new Date(s + 'T00:00:00Z');
+  return (!isNaN(d) && d.toISOString().slice(0, 10) === s) ? s : '';
+}
+function validMonthStr(v) {
+  const s = String(v || '').trim();
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(s) ? s : '';
+}
+function staffSalarySummary(month) {
+  const data = loadData();
+  const sal = loadStaffSalary();
+  const staff = Array.isArray(data.staff) ? data.staff : [];
+  const monthPayments = sal.payments.filter(pay => pay && String(pay.date || '').slice(0, 7) === month);
+  const rows = staff.map(m => {
+    const salary = cleanMoney(m.monthlySalary);
+    const perDay = Math.round(salary / 30);
+    let present = 0, leave = 0, absent = 0;
+    Object.entries(sal.attendance).forEach(([date, recs]) => {
+      if (date.slice(0, 7) !== month || !recs || typeof recs !== 'object') return;
+      const r = recs[m.id];
+      if (!r) return;
+      if (r.status === 'Present') present++;
+      else if (r.status === 'Leave') leave++;
+      else if (r.status === 'Absent') absent++;
+    });
+    const chuttiyan = leave + absent; // Absent bhi chutti mein gina jata hai
+    const allowed = 2;
+    const extra = Math.max(0, chuttiyan - allowed);
+    const katoti = extra * perDay;
+    const netPay = salary - katoti;
+    const paid = monthPayments
+      .filter(pay => pay.staffId === m.id)
+      .reduce((sum, pay) => sum + cleanMoney(pay.amount), 0);
+    return {
+      staffId: m.id, name: m.name, role: m.role || '',
+      salary, perDay, present, leave, absent, chuttiyan, allowed, extra,
+      katoti, netPay, paid, baqi: netPay - paid
+    };
+  });
+  const totals = rows.reduce((t, r) => ({
+    salary: t.salary + r.salary, present: t.present + r.present,
+    chuttiyan: t.chuttiyan + r.chuttiyan, extra: t.extra + r.extra,
+    katoti: t.katoti + r.katoti, netPay: t.netPay + r.netPay,
+    paid: t.paid + r.paid, baqi: t.baqi + r.baqi
+  }), { salary: 0, present: 0, chuttiyan: 0, extra: 0, katoti: 0, netPay: 0, paid: 0, baqi: 0 });
+  const payments = monthPayments
+    .slice()
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map(pay => ({
+      id: pay.id, staffId: pay.staffId,
+      staffName: pay.staffName || (staff.find(m => m.id === pay.staffId) || {}).name || '',
+      date: pay.date, amount: cleanMoney(pay.amount), note: String(pay.note || '')
+    }));
+  return { month, rows, totals, payments };
+}
+
+// GET /api/staff-salary?month=YYYY-MM  (mahina summary + entries)
+app.get('/api/staff-salary', requirePrincipal, (req, res) => {
+  const month = validMonthStr(req.query.month) || new Date().toISOString().slice(0, 7);
+  res.set('Cache-Control', 'no-store');
+  res.json(staffSalarySummary(month));
+});
+
+// PUT /api/staff-salary/salary { staffId, monthlySalary }
+app.put('/api/staff-salary/salary', requirePrincipal, (req, res) => {
+  const { staffId, monthlySalary } = req.body || {};
+  const data = loadData();
+  if (!Array.isArray(data.staff)) data.staff = [];
+  const idx = data.staff.findIndex(m => m.id === staffId);
+  if (idx === -1) return res.status(404).json({ error: 'Staff member not found.' });
+  data.staff[idx] = { ...data.staff[idx], monthlySalary: cleanMoney(monthlySalary) };
+  saveData(data);
+  res.json({ ok: true, staffId, monthlySalary: data.staff[idx].monthlySalary });
+});
+
+// GET /api/staff-salary/attendance?date=YYYY-MM-DD
+app.get('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
+  const date = validDateStr(req.query.date);
+  if (!date) return res.status(400).json({ error: 'Please select a valid date.' });
+  const sal = loadStaffSalary();
+  res.set('Cache-Control', 'no-store');
+  res.json({ date, records: sal.attendance[date] || {} });
+});
+
+// POST /api/staff-salary/attendance { date, records: { staffId: {status, time} } }
+// status: Present | Leave | Absent | '' (khali = us din ka record hata do,
+// taake galat hazri theek ki ja sakay). Dobara save karne se wohi din update hota hai.
+app.post('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
+  const date = validDateStr(req.body && req.body.date);
+  const records = req.body && req.body.records;
+  if (!date || !records || typeof records !== 'object' || Array.isArray(records)) {
+    return res.status(400).json({ error: 'Date aur hazri records lazmi hain.' });
+  }
+  const data = loadData();
+  const knownIds = new Set((Array.isArray(data.staff) ? data.staff : []).map(m => m.id));
+  const sal = loadStaffSalary();
+  if (!sal.attendance[date] || typeof sal.attendance[date] !== 'object') sal.attendance[date] = {};
+  for (const [staffId, rec] of Object.entries(records)) {
+    if (!knownIds.has(staffId)) continue;
+    const status = rec && ['Present', 'Leave', 'Absent'].includes(rec.status) ? rec.status : '';
+    if (!status) { delete sal.attendance[date][staffId]; continue; }
+    const timeRaw = String((rec && rec.time) || '').trim();
+    const time = status === 'Present' && /^([01]\d|2[0-3]):[0-5]\d$/.test(timeRaw) ? timeRaw : '';
+    sal.attendance[date][staffId] = { status, time };
+  }
+  if (!Object.keys(sal.attendance[date]).length) delete sal.attendance[date];
+  saveStaffSalary(sal);
+  res.json({ ok: true, date, records: sal.attendance[date] || {} });
+});
+
+// POST /api/staff-salary/payments { staffId, date, amount, note }
+app.post('/api/staff-salary/payments', requirePrincipal, (req, res) => {
+  const { staffId, amount, note } = req.body || {};
+  const date = validDateStr(req.body && req.body.date);
+  const amt = cleanMoney(amount);
+  if (!date) return res.status(400).json({ error: 'Please select a valid date.' });
+  if (!amt) return res.status(400).json({ error: 'Rakam likhein (0 se zyada).' });
+  const data = loadData();
+  const member = (Array.isArray(data.staff) ? data.staff : []).find(m => m.id === staffId);
+  if (!member) return res.status(404).json({ error: 'Staff member not found.' });
+  const sal = loadStaffSalary();
+  const entry = {
+    id: crypto.randomUUID(), staffId, staffName: member.name, date,
+    amount: amt, note: String(note || '').trim().slice(0, 200),
+    createdAt: new Date().toISOString()
+  };
+  sal.payments.push(entry);
+  saveStaffSalary(sal);
+  res.status(201).json(entry);
+});
+
+// DELETE /api/staff-salary/payments/:id  (sirf galat entry hat-ti hai)
+app.delete('/api/staff-salary/payments/:id', requirePrincipal, (req, res) => {
+  const sal = loadStaffSalary();
+  const before = sal.payments.length;
+  sal.payments = sal.payments.filter(pay => pay.id !== req.params.id);
+  if (sal.payments.length === before) return res.status(404).json({ error: 'Payment entry not found.' });
+  saveStaffSalary(sal);
   res.json({ ok: true });
 });
 

@@ -286,6 +286,36 @@
   .payRecordMonth,.payRecordTotal{font-size:16px}
   .aiLangHead{font-size:15px}
   #aiNoticeOutputUrdu,#aiNoticeOutputEnglish{font-size:15px}
+  /* Staff Salary & Hazri (Principal only) */
+  .salPanel{border:2px solid #facc15;background:linear-gradient(180deg,#fffbeb,#fef9c3);border-radius:18px;padding:16px 14px;margin:26px auto 4px;box-shadow:0 6px 0 #fde68a,0 12px 22px #0001}
+  .salPanel>h2{color:#92400e;text-shadow:0 2px 0 #fde68a,0 4px 8px #0002}
+  .salPanel h3{text-align:center;color:#92400e;margin:22px 0 4px}
+  .salNote{text-align:center;font-size:13px;color:#555;margin:6px auto;max-width:680px}
+  .salControls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:end;margin:10px auto}
+  .salControls>div{min-width:180px}
+  .salControls label{margin-top:0;text-align:center}
+  .salControls input{text-align:center;font-weight:800}
+  .salControls .btn{margin-top:0}
+  .salHazriList{max-width:760px;margin:10px auto;display:flex;flex-direction:column;gap:8px}
+  .salHazriRow{display:grid;grid-template-columns:1fr 150px 120px;gap:8px;align-items:center;background:#fff;border:1px solid #fde68a;border-radius:12px;padding:8px 10px}
+  .salHazriRow b{font-size:14px;color:#14532d}
+  .salHazriRow small{display:block;color:#666;font-weight:400}
+  .salHazriRow select,.salHazriRow input{padding:8px;font-size:14px}
+  .salHazriRow select.selPresent{border-color:#16a34a;background:#dcfce7;font-weight:800}
+  .salHazriRow select.selLeave{border-color:#d97706;background:#fef3c7;font-weight:800}
+  .salHazriRow select.selAbsent{border-color:#dc2626;background:#fee2e2;font-weight:800}
+  table.salTable td.salName{text-align:left;font-weight:800;color:#14532d;min-width:120px}
+  table.salTable td.salName small{display:block;color:#666;font-weight:400}
+  table.salTable input.salSalaryInput{width:96px}
+  table.salTable .btn.small{padding:5px 8px;font-size:12px}
+  .salNeg{color:#b91c1c;font-weight:900}
+  .salPayForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:760px;margin:10px auto;align-items:end}
+  .salPayForm label{margin-top:0}
+  .salPayForm .btn{margin-top:0;width:100%}
+  .salEntryList{max-width:760px;margin:10px auto;display:flex;flex-direction:column;gap:8px}
+  .salEntry{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #fde68a;border-radius:12px;padding:9px 12px;font-size:14px}
+  .salEntry .btn.small{padding:5px 10px;font-size:12px}
+  @media(max-width:560px){.salHazriRow{grid-template-columns:1fr 128px}.salHazriRow input[type=time]{grid-column:2}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
 </style>
 </head>
@@ -555,11 +585,51 @@
   <label>Designation / Class / Subject</label><input id="sRole" placeholder="e.g. Teacher — Class 5, Peon, Security Guard">
   <label>Class Incharge</label><select id="sClassIncharge"><option value="">None</option></select>
   <label>WhatsApp Number</label><input id="sWa" placeholder="03xxxxxxxxx" inputmode="tel">
+  <label>Monthly Salary (Rs.) <span class="opt">(Optional — sirf Principal ko show hoti hai)</span></label><input id="sSalary" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 30000">
   <button class="btn" id="saveStaff">Save Staff</button>
   <button class="btn gold" id="cancelStaffEdit" style="display:none">Cancel Edit</button>
   <div class="msg" id="staffMsg"></div>
   </div>
   <div id="staffList" style="margin-top:16px"></div>
+  <div class="salPanel" id="staffSalaryWrap" style="display:none">
+    <h2>💰 Staff Salary &amp; Hazri</h2>
+    <p class="salNote">Sirf Principal ke liye hai. <b>Per Day Salary = Monthly Salary ÷ 30.</b> Mahine mein <b>2 chuttiyan allowed</b> hain, us se zyada chutti par per-day hisab se katoti hogi. <b>Absent bhi chutti mein gina jata hai</b> (2 allowed ke baad katoti mein shamil). Sunday/holiday par hazri na lage to koi katoti nahi — sirf mark ki gayi Chutti/Absent gini jati hai.</p>
+    <h3>📅 Roz Staff Hazri</h3>
+    <div class="salControls">
+      <div><label>Date</label><input type="date" id="salAttDate"></div>
+      <button class="btn gold" id="salLoadAtt" type="button">Load Hazri</button>
+    </div>
+    <div class="salHazriList" id="salHazriList"></div>
+    <div class="payActions">
+      <button class="btn" id="salSaveAtt" type="button">💾 Save Hazri</button>
+    </div>
+    <div class="msg" id="salAttMsg" style="text-align:center"></div>
+    <h3>🗓 Mahina Salary Summary</h3>
+    <div class="salControls">
+      <div><label>Select Month</label><input type="month" id="salMonth"></div>
+      <button class="btn gold printBtn" id="salPrint" type="button">🖨 Print Salary Sheet</button>
+    </div>
+    <div class="payTableWrap">
+      <table class="payTable salTable">
+        <thead><tr><th>Staff</th><th>Monthly Salary (Rs.)</th><th>Per Day (Rs.)</th><th>Hazir Din</th><th>Chuttiyan</th><th>Extra</th><th>Katoti (Rs.)</th><th>Net Pay (Rs.)</th><th>Li Hui (Rs.)</th><th>Baqi (Rs.)</th></tr></thead>
+        <tbody id="salRows"></tbody>
+      </table>
+    </div>
+    <p class="salNote">Chuttiyan = Chutti (Leave) + Absent. Extra = 2 allowed se zyada chuttiyan. Katoti = Extra × Per Day. Net Pay = Salary − Katoti. Baqi = Net Pay − Li Hui Rakam.</p>
+    <div class="msg" id="salMsg" style="text-align:center"></div>
+    <h3>💵 Payment / Advance Entry</h3>
+    <p class="salNote">Staff jitni rakam le le, yahan date ke sath entry kar dein. Mahina summary mein Li Hui aur Baqi khud update ho jayega.</p>
+    <div class="salPayForm">
+      <div><label>Staff</label><select id="salPayStaff"></select></div>
+      <div><label>Date</label><input type="date" id="salPayDate"></div>
+      <div><label>Rakam (Rs.)</label><input type="number" id="salPayAmount" min="1" step="1" inputmode="numeric" placeholder="e.g. 10000"></div>
+      <div><label>Note <span class="opt">(Optional)</span></label><input id="salPayNote" placeholder="e.g. Advance"></div>
+      <button class="btn" id="salAddPay" type="button">➕ Add Entry</button>
+    </div>
+    <div class="msg" id="salPayMsg" style="text-align:center"></div>
+    <h3>🧾 Is Mahine Ki Entries</h3>
+    <div class="salEntryList" id="salEntryList"></div>
+  </div>
 </section>
 <section id="payment">
   <h2>PEF Monthly Payment</h2>
@@ -659,6 +729,7 @@ function showApp(){
     b.style.display = (staffOnly && b.dataset.tab !== 'attendance') ? 'none' : '';
   });
   if($('promotePanel')) $('promotePanel').style.display = staffOnly ? 'none' : '';
+  if($('staffSalaryWrap')) $('staffSalaryWrap').style.display = staffOnly ? 'none' : 'block';
   if(staffOnly){ goTab('attendance'); } else { goTab('home'); loadStaff(); }
 }
 async function api(url, opts){
@@ -1417,23 +1488,234 @@ async function loadStaff(){
       acts.appendChild(a);
     }
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sGender').value=s.gender||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data form mein aa gaya hai — change karke Save Staff dabayen.'; showStaffForm(true); $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
+    eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sGender').value=s.gender||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('sSalary').value=s.monthlySalary||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data form mein aa gaya hai — change karke Save Staff dabayen.'; showStaffForm(true); $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Resign';
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
     acts.appendChild(eb); acts.appendChild(db); d.appendChild(acts); grid.appendChild(d);
   });
 }
-$('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });
+$('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa','sSalary'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
-  const body={ name:$('sName').value, gender:$('sGender').value, role:$('sRole').value, whatsappNumber:$('sWa').value, classIncharge:$('sClassIncharge').value };
+  const body={ name:$('sName').value, gender:$('sGender').value, role:$('sRole').value, whatsappNumber:$('sWa').value, classIncharge:$('sClassIncharge').value, monthlySalary:Math.max(0,Math.round(Number($('sSalary').value)||0)) };
   try{
     const id=$('staffId').value;
     if(id) await api('/api/staff/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     else await api('/api/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    $('staffMsg').textContent='Saved — staff update ho gaya.'; $('cancelStaffEdit').click(); loadStaff();
+    $('staffMsg').textContent='Saved — staff update ho gaya.'; $('cancelStaffEdit').click(); loadStaff().then(()=>loadStaffSalary());
   }catch(e){ $('staffMsg').textContent=e.message; }
 });
-document.querySelector('nav button[data-tab="staff"]').addEventListener('click', ()=>{ showStaffView('list'); loadStaff(); });
+document.querySelector('nav button[data-tab="staff"]').addEventListener('click', ()=>{ showStaffView('list'); loadStaff().then(()=>loadStaffSalary()); });
+// ---- Staff Salary & Hazri (sirf Principal) ----
+// Per Day = Monthly Salary / 30. 2 chuttiyan allowed, extra par katoti.
+// Absent bhi chutti mein gina jata hai. Hisab server par hota hai.
+let salSummary = null;
+function salLocalToday(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+function salNowTime(){ const n=new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+function salNum(n){ return Number(n||0).toLocaleString('en-PK'); }
+async function loadStaffSalary(){
+  if(appRole==='staff' || !$('staffSalaryWrap')) return;
+  if(!$('salAttDate').value) $('salAttDate').value = salLocalToday();
+  if(!$('salPayDate').value) $('salPayDate').value = salLocalToday();
+  if(!$('salMonth').value) $('salMonth').value = salLocalToday().slice(0,7);
+  await Promise.all([loadSalHazri(), loadSalSummary()]);
+}
+async function loadSalHazri(){
+  if(appRole==='staff') return;
+  const date=$('salAttDate').value || salLocalToday();
+  let records={};
+  try{ const d=await api('/api/staff-salary/attendance?date='+encodeURIComponent(date)); records=d.records||{}; }
+  catch(e){ $('salAttMsg').textContent='Hazri load nahi ho saki: '+e.message; }
+  renderSalHazri(records);
+}
+function renderSalHazri(records){
+  const box=$('salHazriList'); box.innerHTML='';
+  if(!staffMembers.length){
+    const p=document.createElement('p'); p.className='salNote';
+    p.textContent='Staff list khali hai. Pehle Add Staff se staff add karein.';
+    box.appendChild(p); return;
+  }
+  staffMembers.forEach(m=>{
+    const rec=records[m.id]||{};
+    const row=document.createElement('div'); row.className='salHazriRow';
+    const nameBox=document.createElement('div');
+    const nm=document.createElement('b'); nm.textContent=m.name;
+    const rl=document.createElement('small'); rl.textContent=m.role||'';
+    nameBox.append(nm,rl);
+    const sel=document.createElement('select');
+    sel.dataset.staffId=m.id; sel.className='salStatus';
+    sel.setAttribute('aria-label',m.name+' hazri');
+    [['','— Select —'],['Present','✅ Present'],['Leave','🏖 Chutti'],['Absent','❌ Absent']].forEach(([v,t])=>{
+      const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o);
+    });
+    sel.value=['Present','Leave','Absent'].includes(rec.status)?rec.status:'';
+    const time=document.createElement('input');
+    time.type='time'; time.className='salTime'; time.dataset.staffId=m.id;
+    time.value=rec.time||'';
+    time.setAttribute('aria-label',m.name+' aane ka time');
+    const sync=()=>{
+      sel.className='salStatus'+(sel.value==='Present'?' selPresent':sel.value==='Leave'?' selLeave':sel.value==='Absent'?' selAbsent':'');
+      time.disabled = sel.value!=='Present';
+      if(sel.value==='Present' && !time.value) time.value=salNowTime();
+    };
+    sel.addEventListener('change',sync); sync();
+    row.append(nameBox,sel,time);
+    box.appendChild(row);
+  });
+}
+async function saveSalHazri(){
+  const date=$('salAttDate').value;
+  if(!date){ $('salAttMsg').textContent='Pehle date select karein.'; return; }
+  const records={};
+  document.querySelectorAll('#salHazriList .salStatus').forEach(sel=>{
+    const time=document.querySelector('#salHazriList .salTime[data-staff-id="'+sel.dataset.staffId+'"]');
+    records[sel.dataset.staffId]={ status:sel.value, time: sel.value==='Present' && time ? time.value : '' };
+  });
+  const btn=$('salSaveAtt'); btn.disabled=true; btn.textContent='Saving…';
+  try{
+    await api('/api/staff-salary/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date,records})});
+    $('salAttMsg').textContent='Hazri save ho gayi: '+date+'. Dobara khol kar theek bhi ki ja sakti hai.';
+    $('salMonth').value=date.slice(0,7);
+    await loadSalSummary();
+  }catch(e){ $('salAttMsg').textContent='Hazri save nahi ho saki: '+e.message; }
+  finally{ btn.disabled=false; btn.textContent='💾 Save Hazri'; }
+}
+async function loadSalSummary(){
+  if(appRole==='staff') return;
+  const month=$('salMonth').value || salLocalToday().slice(0,7);
+  try{ salSummary=await api('/api/staff-salary?month='+encodeURIComponent(month)); }
+  catch(e){ salSummary=null; $('salMsg').textContent='Salary summary load nahi ho saki: '+e.message; }
+  renderSalSummary();
+}
+function renderSalSummary(){
+  const tbody=$('salRows'); if(!tbody) return;
+  tbody.innerHTML='';
+  const rows=(salSummary && salSummary.rows)||[];
+  if(!rows.length){
+    const tr=document.createElement('tr'); const td=document.createElement('td');
+    td.colSpan=10; td.textContent='Staff list khali hai.';
+    tr.appendChild(td); tbody.appendChild(tr);
+  }
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    const tdName=document.createElement('td'); tdName.className='salName';
+    tdName.textContent=r.name;
+    if(r.role){ const sm=document.createElement('small'); sm.textContent=r.role; tdName.appendChild(sm); }
+    const tdSalary=document.createElement('td');
+    const inp=document.createElement('input');
+    inp.type='number'; inp.min='0'; inp.step='1'; inp.inputMode='numeric';
+    inp.className='salSalaryInput'; inp.value=r.salary||'';
+    inp.placeholder='0'; inp.setAttribute('aria-label',r.name+' monthly salary');
+    const saveBtn=document.createElement('button');
+    saveBtn.type='button'; saveBtn.className='btn small gold'; saveBtn.textContent='💾 Save';
+    saveBtn.addEventListener('click',async()=>{
+      saveBtn.disabled=true;
+      try{
+        await api('/api/staff-salary/salary',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({staffId:r.staffId,monthlySalary:Math.max(0,Math.round(Number(inp.value)||0))})});
+        $('salMsg').textContent=r.name+' ki salary save ho gayi.';
+        await loadStaff(); await loadSalSummary();
+      }catch(e){ $('salMsg').textContent='Salary save nahi ho saki: '+e.message; saveBtn.disabled=false; }
+    });
+    tdSalary.append(inp,document.createElement('br'),saveBtn);
+    const cells=[salNum(r.perDay), r.present,
+      r.chuttiyan+(r.leave||r.absent ? ' (Chutti '+r.leave+' + Absent '+r.absent+')' : ''),
+      r.extra, salNum(r.katoti), salNum(r.netPay), salNum(r.paid)];
+    tr.append(tdName,tdSalary);
+    cells.forEach(v=>{ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+    const tdBaqi=document.createElement('td');
+    if(r.baqi<0){ tdBaqi.className='salNeg'; tdBaqi.textContent=salNum(r.baqi)+' (zyada le li)'; }
+    else tdBaqi.textContent=salNum(r.baqi);
+    tr.appendChild(tdBaqi);
+    tbody.appendChild(tr);
+  });
+  if(rows.length && salSummary.totals){
+    const t=salSummary.totals;
+    const tr=document.createElement('tr'); tr.className='payBand';
+    const vals=['Total',salNum(t.salary),'—',t.present,t.chuttiyan,t.extra,salNum(t.katoti),salNum(t.netPay),salNum(t.paid)];
+    vals.forEach(v=>{ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+    const tdBaqi=document.createElement('td');
+    if(t.baqi<0) tdBaqi.className='salNeg';
+    tdBaqi.textContent=salNum(t.baqi);
+    tr.appendChild(tdBaqi);
+    tbody.appendChild(tr);
+  }
+  // Payment form staff select (selection preserve)
+  const sel=$('salPayStaff'); const prev=sel.value;
+  sel.innerHTML='';
+  staffMembers.forEach(m=>{
+    const o=document.createElement('option'); o.value=m.id; o.textContent=m.name+(m.role?' — '+m.role:'');
+    sel.appendChild(o);
+  });
+  if(prev && staffMembers.some(m=>m.id===prev)) sel.value=prev;
+  // Is mahine ki entries
+  const box=$('salEntryList'); box.innerHTML='';
+  const entries=(salSummary && salSummary.payments)||[];
+  if(!entries.length){
+    const p=document.createElement('p'); p.className='salNote';
+    p.textContent='Is mahine ki koi payment entry nahi hai.';
+    box.appendChild(p);
+  }
+  entries.forEach(en=>{
+    const d=document.createElement('div'); d.className='salEntry';
+    const info=document.createElement('span');
+    info.textContent=en.date+' — '+en.staffName+': '+fmtRs(en.amount)+(en.note?' ('+en.note+')':'');
+    const del=document.createElement('button');
+    del.type='button'; del.className='btn small red'; del.textContent='🗑 Delete';
+    del.addEventListener('click',async()=>{
+      if(!confirm(en.staffName+' ki '+fmtRs(en.amount)+' wali entry ('+en.date+') delete kar dein?')) return;
+      try{
+        await api('/api/staff-salary/payments/'+encodeURIComponent(en.id),{method:'DELETE'});
+        $('salPayMsg').textContent='Entry delete ho gayi.';
+        await loadSalSummary();
+      }catch(e){ $('salPayMsg').textContent=e.message; }
+    });
+    d.append(info,del);
+    box.appendChild(d);
+  });
+}
+async function addSalPayment(){
+  const staffId=$('salPayStaff').value;
+  const date=$('salPayDate').value;
+  const amount=Math.round(Number($('salPayAmount').value)||0);
+  const note=$('salPayNote').value.trim();
+  if(!staffId){ $('salPayMsg').textContent='Pehle staff select karein.'; return; }
+  if(!date){ $('salPayMsg').textContent='Date select karein.'; return; }
+  if(amount<=0){ $('salPayMsg').textContent='Rakam likhein (0 se zyada).'; return; }
+  const btn=$('salAddPay'); btn.disabled=true;
+  try{
+    await api('/api/staff-salary/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({staffId,date,amount,note})});
+    $('salPayAmount').value=''; $('salPayNote').value='';
+    $('salMonth').value=date.slice(0,7);
+    $('salPayMsg').textContent='Entry save ho gayi: '+fmtRs(amount)+' ('+date+').';
+    await loadSalSummary();
+  }catch(e){ $('salPayMsg').textContent='Entry save nahi ho saki: '+e.message; }
+  finally{ btn.disabled=false; }
+}
+function printSalSheet(){
+  if(!salSummary || !salSummary.rows.length){ $('salMsg').textContent='Pehle salary summary load karein, phir print karein.'; return; }
+  const monthLabel=payMonthLabel(salSummary.month);
+  const rows=salSummary.rows.map(r=>'<tr><td class="name">'+escHtml(r.name)+(r.role?'<br><small>'+escHtml(r.role)+'</small>':'')+'</td><td>'+salNum(r.salary)+'</td><td>'+salNum(r.perDay)+'</td><td>'+r.present+'</td><td>'+r.chuttiyan+'</td><td>'+r.extra+'</td><td>'+salNum(r.katoti)+'</td><td>'+salNum(r.netPay)+'</td><td>'+salNum(r.paid)+'</td><td'+(r.baqi<0?' class="neg"':'')+'>'+salNum(r.baqi)+(r.baqi<0?' (zyada le li)':'')+'</td></tr>').join('');
+  const t=salSummary.totals;
+  const w=window.open('','_blank');
+  if(!w){ alert('Print window was blocked. Please allow pop-ups.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Staff Salary Sheet — '+escHtml(monthLabel)+'</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111}h1{text-align:center;margin:0;font-size:25px}.sub{text-align:center;margin:3px 0}.title{text-align:center;font-size:19px;font-weight:bold;margin:14px 0 4px}.meta{display:flex;justify-content:space-between;margin:10px 0;font-weight:bold}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #444;padding:6px;text-align:center}th{background:#fef9c3}td.name{text-align:left;font-weight:bold}.totalRow td{background:#fef9c3;font-weight:bold;font-size:14px}.neg{color:#b91c1c;font-weight:bold}.note{font-size:12px;color:#333;margin-top:10px}.sign{display:flex;justify-content:flex-end;margin-top:55px}</style></head><body>'
+    +'<h1>Madina Public School</h1><p class="sub">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<div class="title">Staff Salary Sheet — '+escHtml(monthLabel)+'</div>'
+    +'<div class="meta"><span>Total Staff: '+salSummary.rows.length+'</span><span>Date &amp; Time: '+printDateTime()+'</span></div>'
+    +'<table><thead><tr><th>Staff</th><th>Salary (Rs.)</th><th>Per Day (Rs.)</th><th>Hazir</th><th>Chuttiyan</th><th>Extra</th><th>Katoti (Rs.)</th><th>Net Pay (Rs.)</th><th>Li Hui (Rs.)</th><th>Baqi (Rs.)</th></tr></thead><tbody>'
+    +rows
+    +'<tr class="totalRow"><td class="name">Total</td><td>'+salNum(t.salary)+'</td><td>-</td><td>'+t.present+'</td><td>'+t.chuttiyan+'</td><td>'+t.extra+'</td><td>'+salNum(t.katoti)+'</td><td>'+salNum(t.netPay)+'</td><td>'+salNum(t.paid)+'</td><td'+(t.baqi<0?' class="neg"':'')+'>'+salNum(t.baqi)+'</td></tr>'
+    +'</tbody></table>'
+    +'<p class="note">Per Day Salary = Monthly Salary / 30. Mahine mein 2 chuttiyan allowed hain; extra chutti par per-day katoti. Absent bhi chutti mein gina gaya hai. Baqi = Net Pay - Li Hui Rakam.</p>'
+    +'<div class="sign"><span>Principal Signature: ___________</span></div>'
+    +'<script>window.onload=function(){window.print();}<\/script></body></html>');
+  w.document.close();
+}
+$('salLoadAtt').addEventListener('click', loadSalHazri);
+$('salAttDate').addEventListener('change', loadSalHazri);
+$('salSaveAtt').addEventListener('click', saveSalHazri);
+$('salMonth').addEventListener('change', loadSalSummary);
+$('salAddPay').addEventListener('click', addSalPayment);
+$('salPrint').addEventListener('click', printSalSheet);
 document.getElementById('forgotPin').addEventListener('click', e=>{
   e.preventDefault();
   const b=document.getElementById('forgotBox');
