@@ -835,8 +835,8 @@
       <div><label>Date</label><input id="lpDate" type="date"></div>
       <div><label>Ref No <span class="opt">(Optional)</span></label><input id="lpRef" placeholder="e.g. MPS/2026/001"></div>
     </div>
-    <label>To <span class="opt">(Optional)</span></label>
-    <input id="lpTo" placeholder="e.g. The District Manager, PEF Layyah">
+    <label>To</label>
+    <input id="lpTo" value="The Director FAS, Punjab Education Foundation (PEF)" placeholder="The Director FAS, Punjab Education Foundation (PEF)">
     <label>Subject</label>
     <input id="lpSubject" placeholder="Letter ka subject likhein">
     <label>Letter</label>
@@ -3894,6 +3894,7 @@ function svcLetterHtml(){
     +'.letter p{margin:0 0 12px;text-align:justify}'
     +'.to{font-size:16px;margin:14px 0 4px}.subject{font-size:17px;font-weight:bold;color:#064e2b;margin:10px 0 4px}'
     +'.sign{justify-content:flex-end;margin-top:92px}.sign div{width:38%}'
+    +'.sign .lpLine{display:block;font-size:14px;color:#1c2b21;margin-top:3px}'
     +'</style></head><body>'
     +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
     +'<h1>MADINA PUBLIC SCHOOL</h1>'
@@ -3905,7 +3906,10 @@ function svcLetterHtml(){
     +(to?'<p class="to" dir="auto">To,<br>'+escHtml(to).replace(/\n/g,'<br>')+'</p>':'')
     +(subject?'<p class="subject" dir="auto">Subject: '+escHtml(subject)+'</p>':'')
     +'<div class="letter">'+paragraphs+'</div>'
-    +'<div class="sign"><div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<div class="sign"><div><b>Principal Sign &amp; Stamp</b>'
+    +'<span class="lpLine">Ghulam Mustafa</span>'
+    +'<span class="lpLine">Principal, Madina Public School</span>'
+    +'<span class="lpLine">School Code: 11-LYH-0077</span></div></div>'
     +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
 }
 function svcPrintLetterPad(){
