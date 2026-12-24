@@ -424,7 +424,7 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
-  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table */
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards */
   #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
   .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
   .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
@@ -437,7 +437,7 @@
   .svcSubjRow input{padding:9px;font-size:14px}
   .svcSubjRow .btn{margin-top:0}
   .svcMsg.err{color:#b91c1c;font-weight:800}
-  /* Services home: pehle sirf 4 cards, click par wohi service khulay */
+  /* Services home: pehle sirf 5 cards, click par wohi service khulay */
   .svcHome{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:16px auto}
   .svcMenuCard{font:inherit;text-align:left;cursor:pointer;border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px 18px;color:#1f2937;width:100%}
   .svcMenuCard:hover,.svcMenuCard:focus{border-color:#14b8a6;box-shadow:0 5px 0 #14b8a6,0 12px 22px #0002;outline:none}
@@ -934,6 +934,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="idcards">
+      <h3>🪪 ID Cards</h3>
+      <ul>
+        <li>Student Name, Father, Class, Reg No</li>
+        <li>Photo upload + QR Code</li>
+        <li>Staff Card aur A4 print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
   </div>
   <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
 
@@ -1049,6 +1058,38 @@
       <button class="btn gold small printBtn" id="ttPrint" type="button">🖨 Print Time Table</button>
     </div>
     <div class="msg svcMsg" id="ttMsg"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelIdCards">
+    <h3>🪪 ID Cards</h3>
+    <div class="pa idKindRow">
+      <button type="button" id="idKindStudent" class="selP">🎓 Student Card</button>
+      <button type="button" id="idKindStaff">👩‍🏫 Staff Card</button>
+    </div>
+    <div id="idStudentBox">
+      <div class="row">
+        <div><label>Class</label><select id="idStuClass"></select></div>
+        <div><label>Search (Name / Reg No)</label><input id="idStuSearch" placeholder="Name ya Reg No likhein"></div>
+      </div>
+      <label>Student</label>
+      <select id="idStuSelect"></select>
+      <div class="svcCount" id="idStuCount"></div>
+    </div>
+    <div id="idStaffBox" style="display:none">
+      <label>Staff</label>
+      <select id="idStaffSelect"></select>
+      <div class="svcCount" id="idStaffCount"></div>
+    </div>
+    <div id="idPreview"></div>
+    <div class="svcBtnRow" style="justify-content:center">
+      <button class="btn small" id="idPhotoBtn" type="button">📷 Photo Upload</button>
+      <button class="btn grey small" id="idPhotoRemove" type="button" style="display:none">✕ Photo Hatayen</button>
+      <button class="btn gold small printBtn" id="idPrintOne" type="button">🖨 Print This Card</button>
+      <button class="btn gold small printBtn" id="idPrintAll" type="button">🖨 Print Class Cards</button>
+    </div>
+    <input type="file" id="idPhotoFile" accept="image/*" style="display:none">
+    <p class="svcTtNote">Photo is session mein yaad rahe gi, class/all print mein lagi hui photo aa jaye gi. Card A4 par asal ID card size (54×86mm) mein print hota hai, ek page par 9 card dashed cut line ke sath.</p>
+    <div class="msg svcMsg" id="idMsg"></div>
   </div>
 </section>
 <section id="payment">
@@ -1600,6 +1641,7 @@ async function loadStudents(){
   // add ho to tadad barh jati hai.
   try{ renderBformMsg(); }catch(e){}
   try{ svcUpdateCounts(); }catch(e){}
+  try{ if($('svcPanelIdCards')&&$('svcPanelIdCards').classList.contains('open')) idRefresh(); }catch(e){}
   // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
   try{ loadTodayGraph(); }catch(e){}
@@ -2595,6 +2637,7 @@ async function loadStaff(){
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
     acts.appendChild(eb); acts.appendChild(db); d.appendChild(acts); grid.appendChild(d);
   });
+  try{ if($('svcPanelIdCards')&&$('svcPanelIdCards').classList.contains('open')) idRefresh(); }catch(e){}
 }
 $('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa','sSalary'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
@@ -3900,10 +3943,10 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
-// Services home par sirf 4 cards; card click par wohi service complete
+// Services home par sirf 5 cards; card click par wohi service complete
 // khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
 // render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -3914,6 +3957,7 @@ function svcOpenService(name){
   if($('svcHome')) $('svcHome').style.display='none';
   if($('svcBackWrap')) $('svcBackWrap').style.display='block';
   Object.entries(SVC_PANELS).forEach(([key,id])=>{ if($(id)) $(id).classList.toggle('open', key===name); });
+  if(name==='idcards' && typeof idRefresh==='function') idRefresh();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
@@ -4975,6 +5019,574 @@ function ttInit(){
   $('ttSave').addEventListener('click', ttSave);
   $('ttPrint').addEventListener('click', ttPrint);
 }
+// ---- ID Cards (Services, Principal only) ----
+// Student Card par sirf: Student Name, Father Name, Class,
+// Registration No, Photo, QR Code aur neeche Class Incharge Sign.
+// Staff Card par: Photo, QR Code, Name, Designation, Incharge class
+// aur neeche Principal Sign. School Code card/preview/print/QR kahin
+// nahi aata (PRINCIPAL SAB ki shart). Photo upload session mein
+// student/staff id ke sath yaad rehti hai (server par save nahi),
+// taake class/all print mein lagi hui photo aa jaye. QR Code asal
+// scan honay wala hai aur QR banane ka code yahin app ke andar hai,
+// kisi bahar ki website/CDN par bharosa nahi.
+let idKind='student';           // 'student' ya 'staff'
+let idSelStudentId='';
+let idSelStaffId='';
+const idPhotos={student:{},staff:{}};
+
+// Reg No card par MPS- ke sath: sirf number ho to MPS- lag jaye,
+// "MPS-101" waisa hi rahe, koi aur format ho to waisa hi likha jaye,
+// dobara MPS- na lage.
+function idRegDisplay(reg){
+  const t=String(reg==null?'':reg).trim();
+  if(!t) return '—';
+  if(/^\d+$/.test(t)) return 'MPS-'+t;
+  return t;
+}
+function idClassDisplay(cls){
+  const t=String(cls==null?'':cls).trim();
+  if(!t) return '';
+  return /^class\s/i.test(t)?t:'Class '+t;
+}
+// QR scan par yehi maloomat aye gi. B-Form/CNIC/WhatsApp/salary aur
+// School Code QR mein bilkul nahi.
+function idStudentQrText(s){
+  return 'MADINA PUBLIC SCHOOL\nStudent Name: '+(s.name||'')
+    +'\nFather Name: '+(s.fatherName||'')
+    +'\nClass: '+(s.class||'')
+    +'\nReg No: '+idRegDisplay(s.registrationNo);
+}
+function idStaffQrText(s){
+  let t='MADINA PUBLIC SCHOOL\nStaff Name: '+(s.name||'')
+    +'\nDesignation: '+(s.role||'Teacher');
+  if(s.classIncharge) t+='\nIncharge: '+idClassDisplay(s.classIncharge);
+  return t;
+}
+
+// ---- QR Code generator (byte mode, EC level M, version 1-10) ----
+// Chota sa apna encoder: GF(256) Reed-Solomon, mask penalty se best
+// mask chunta hai. Koi library/CDN nahi.
+const QR_TOTAL_CW=[26,44,70,100,134,172,196,242,292,346];
+const QR_EC_PER_BLOCK=[10,16,26,18,24,16,18,22,22,26];
+const QR_NUM_BLOCKS=[1,1,1,2,2,4,4,4,5,5];
+const QR_ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+const QR_REMAINDER=[0,7,7,7,7,7,0,0,0,0];
+const QR_GF_EXP=new Array(512), QR_GF_LOG=new Array(256);
+(function(){
+  let x=1;
+  for(let i=0;i<255;i++){ QR_GF_EXP[i]=x; QR_GF_LOG[x]=i; x<<=1; if(x&0x100) x^=0x11D; }
+  for(let i=255;i<512;i++) QR_GF_EXP[i]=QR_GF_EXP[i-255];
+})();
+function qrGfMul(a,b){ return (a&&b)?QR_GF_EXP[QR_GF_LOG[a]+QR_GF_LOG[b]]:0; }
+function qrRsDivisor(deg){
+  const res=new Array(deg).fill(0); res[deg-1]=1;
+  let root=1;
+  for(let i=0;i<deg;i++){
+    for(let j=0;j<res.length;j++){
+      res[j]=qrGfMul(res[j],root);
+      if(j+1<res.length) res[j]^=res[j+1];
+    }
+    root=qrGfMul(root,0x02);
+  }
+  return res;
+}
+function qrRsRemainder(data,div){
+  const res=new Array(div.length).fill(0);
+  for(const b of data){
+    const factor=b^res.shift(); res.push(0);
+    for(let i=0;i<div.length;i++) res[i]^=qrGfMul(div[i],factor);
+  }
+  return res;
+}
+function qrUtf8Bytes(text){
+  const bytes=[];
+  for(const ch of String(text)){
+    const cp=ch.codePointAt(0);
+    if(cp<0x80) bytes.push(cp);
+    else if(cp<0x800) bytes.push(0xC0|(cp>>6),0x80|(cp&0x3F));
+    else if(cp<0x10000) bytes.push(0xE0|(cp>>12),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
+    else bytes.push(0xF0|(cp>>18),0x80|((cp>>12)&0x3F),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
+  }
+  return bytes;
+}
+function qrDataCodewords(bytes,version){
+  const total=QR_TOTAL_CW[version-1], ec=QR_EC_PER_BLOCK[version-1], blocks=QR_NUM_BLOCKS[version-1];
+  const dataCw=total-ec*blocks;
+  const bits=[];
+  const push=(val,len)=>{ for(let i=len-1;i>=0;i--) bits.push((val>>>i)&1); };
+  push(0x4,4);                       // byte mode
+  push(bytes.length,version>=10?16:8);
+  bytes.forEach(b=>push(b,8));
+  const cap=dataCw*8;
+  for(let i=0;i<4&&bits.length<cap;i++) bits.push(0);   // terminator
+  while(bits.length%8) bits.push(0);
+  const out=[];
+  for(let i=0;i<bits.length;i+=8){
+    let v=0; for(let j=0;j<8;j++) v=(v<<1)|bits[i+j];
+    out.push(v);
+  }
+  for(let pad=0xEC;out.length<dataCw;pad^=0xEC^0x11) out.push(pad);
+  return out;
+}
+function qrInterleaved(bytes,version){
+  const total=QR_TOTAL_CW[version-1], ecLen=QR_EC_PER_BLOCK[version-1], numBlocks=QR_NUM_BLOCKS[version-1];
+  const data=qrDataCodewords(bytes,version);
+  const shortLen=Math.floor(total/numBlocks);
+  const longBlocks=total%numBlocks;
+  const blocks=[]; let k=0;
+  const div=qrRsDivisor(ecLen);
+  for(let i=0;i<numBlocks;i++){
+    const datLen=shortLen-ecLen+(i>=numBlocks-longBlocks?1:0);
+    const block=data.slice(k,k+datLen); k+=datLen;
+    blocks.push({data:block,ec:qrRsRemainder(block,div)});
+  }
+  const out=[];
+  const maxDat=Math.max.apply(null,blocks.map(b=>b.data.length));
+  for(let i=0;i<maxDat;i++) blocks.forEach(b=>{ if(i<b.data.length) out.push(b.data[i]); });
+  for(let i=0;i<ecLen;i++) blocks.forEach(b=>out.push(b.ec[i]));
+  return out;
+}
+function qrFormatBits(mask){
+  const data=mask; // EC level M format bits 00, phir 3-bit mask
+  let rem=data;
+  for(let i=0;i<10;i++) rem=(rem<<1)^(((rem>>>9)&1)*0x537);
+  return ((data<<10)|rem)^0x5412;
+}
+function qrVersionBits(version){
+  let rem=version;
+  for(let i=0;i<12;i++) rem=(rem<<1)^(((rem>>>11)&1)*0x1F25);
+  return (version<<12)|rem;
+}
+function qrMaskBit(mask,r,c){
+  switch(mask){
+    case 0: return (r+c)%2===0;
+    case 1: return r%2===0;
+    case 2: return c%3===0;
+    case 3: return (r+c)%3===0;
+    case 4: return (Math.floor(r/2)+Math.floor(c/3))%2===0;
+    case 5: return (r*c)%2+(r*c)%3===0;
+    case 6: return ((r*c)%2+(r*c)%3)%2===0;
+    default: return ((r+c)%2+(r*c)%3)%2===0;
+  }
+}
+function qrBuildMatrix(bytes,version){
+  const size=version*4+17;
+  const mod=[], fn=[];
+  for(let r=0;r<size;r++){ mod.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+  const setFn=(r,c,v)=>{ if(r>=0&&r<size&&c>=0&&c<size){ mod[r][c]=!!v; fn[r][c]=true; } };
+  // Timing patterns
+  for(let i=0;i<size;i++){ setFn(6,i,i%2===0); setFn(i,6,i%2===0); }
+  // Finder patterns + separators
+  const finder=(top,left)=>{
+    for(let dr=-1;dr<=7;dr++) for(let dc=-1;dc<=7;dc++){
+      const dist=Math.max(Math.abs(dr-3),Math.abs(dc-3));
+      setFn(top+dr,left+dc,dist!==2&&dist!==4);
+    }
+  };
+  finder(0,0); finder(0,size-7); finder(size-7,0);
+  // Alignment patterns
+  const align=QR_ALIGN[version-1];
+  for(const r of align) for(const c of align){
+    if((r===align[0]&&c===align[0])||(r===align[0]&&c===align[align.length-1])||(r===align[align.length-1]&&c===align[0])) continue;
+    for(let dr=-2;dr<=2;dr++) for(let dc=-2;dc<=2;dc++)
+      setFn(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1);
+  }
+  // Format info ki jagah reserve (value mask ke baad), dark module
+  for(let i=0;i<6;i++){ setFn(8,i,false); setFn(i,8,false); }
+  setFn(8,7,false); setFn(8,8,false); setFn(7,8,false);
+  for(let i=0;i<8;i++){ setFn(8,size-1-i,false); setFn(size-1-i,8,false); }
+  setFn(size-8,8,true);
+  // Version info (version 7+)
+  if(version>=7){
+    const bits=qrVersionBits(version);
+    for(let i=0;i<18;i++){
+      const v=((bits>>>i)&1)===1;
+      setFn(Math.floor(i/3),size-11+(i%3),v);
+      setFn(size-11+(i%3),Math.floor(i/3),v);
+    }
+  }
+  // Data bits zigzag, neeche daayein se, column 6 skip
+  const codewords=qrInterleaved(bytes,version);
+  const bits=[];
+  codewords.forEach(b=>{ for(let i=7;i>=0;i--) bits.push((b>>>i)&1); });
+  for(let i=0;i<QR_REMAINDER[version-1];i++) bits.push(0);
+  let bi=0, upward=true;
+  for(let right=size-1;right>=1;right-=2){
+    if(right===6) right=5;
+    for(let vert=0;vert<size;vert++){
+      const r=upward?size-1-vert:vert;
+      for(let j=0;j<2;j++){
+        const c=right-j;
+        if(!fn[r][c]) mod[r][c]=bi<bits.length&&bits[bi++]===1;
+      }
+    }
+    upward=!upward;
+  }
+  return {mod:mod,fn:fn,size:size};
+}
+function qrDrawFormat(mod,mask){
+  const size=mod.length, bits=qrFormatBits(mask);
+  const get=i=>((bits>>>i)&1)===1;
+  for(let i=0;i<=5;i++) mod[8][i]=get(i);
+  mod[8][7]=get(6); mod[8][8]=get(7); mod[7][8]=get(8);
+  for(let i=9;i<15;i++) mod[14-i][8]=get(i);
+  for(let i=0;i<8;i++) mod[size-1-i][8]=get(i);
+  for(let i=8;i<15;i++) mod[8][size-15+i]=get(i);
+  mod[size-8][8]=true;
+}
+function qrPenalty(mod){
+  const size=mod.length; let score=0;
+  const lines=[];
+  for(let r=0;r<size;r++) lines.push(mod[r]);
+  for(let c=0;c<size;c++){ const col=[]; for(let r=0;r<size;r++) col.push(mod[r][c]); lines.push(col); }
+  // Rule 1: ek rang ki lambi line
+  for(const line of lines){
+    let run=1;
+    for(let i=1;i<=size;i++){
+      if(i<size&&line[i]===line[i-1]) run++;
+      else{ if(run>=5) score+=3+(run-5); run=1; }
+    }
+  }
+  // Rule 2: 2x2 ek rang block
+  for(let r=0;r<size-1;r++) for(let c=0;c<size-1;c++)
+    if(mod[r][c]===mod[r][c+1]&&mod[r][c]===mod[r+1][c]&&mod[r][c]===mod[r+1][c+1]) score+=3;
+  // Rule 3: finder jaisa pattern, sath 4 safed module
+  for(const line of lines){
+    for(let i=0;i+7<=size;i++){
+      const pat=[1,0,1,1,1,0,1].every((v,j)=>(line[i+j]?1:0)===v);
+      if(!pat) continue;
+      const before=i>=4&&[1,2,3,4].every(j=>!line[i-j]);
+      const after=i+11<=size&&[7,8,9,10].every(j=>!line[i+j]);
+      if(before||after) score+=40;
+    }
+  }
+  // Rule 4: kaale module ka tanasub
+  let dark=0; mod.forEach(row=>row.forEach(v=>{ if(v) dark++; }));
+  const total=size*size;
+  const k=Math.ceil(Math.abs(dark*20-total*10)/total)-1;
+  score+=Math.max(0,k)*10;
+  return score;
+}
+// Text ka QR matrix (true=kaala module). Lambaa text ho to version
+// 10 tak khud barhta hai; us se bhi lambaa ho to aakhir se kaat kar
+// fit karta hai taake card kabhi khali QR na de.
+function idQrMatrix(text){
+  let bytes=qrUtf8Bytes(text);
+  let version=0;
+  for(let v=1;v<=10;v++){
+    const dataCw=QR_TOTAL_CW[v-1]-QR_EC_PER_BLOCK[v-1]*QR_NUM_BLOCKS[v-1];
+    const needBits=4+(v>=10?16:8)+bytes.length*8;
+    if(needBits<=dataCw*8){ version=v; break; }
+  }
+  if(!version){
+    version=10;
+    const dataCw=QR_TOTAL_CW[9]-QR_EC_PER_BLOCK[9]*QR_NUM_BLOCKS[9];
+    bytes=bytes.slice(0,Math.floor((dataCw*8-20)/8));
+  }
+  const base=qrBuildMatrix(bytes,version);
+  let best=null,bestScore=Infinity;
+  for(let mask=0;mask<8;mask++){
+    const mod=base.mod.map(row=>row.slice());
+    for(let r=0;r<base.size;r++) for(let c=0;c<base.size;c++)
+      if(!base.fn[r][c]&&qrMaskBit(mask,r,c)) mod[r][c]=!mod[r][c];
+    qrDrawFormat(mod,mask);
+    const score=qrPenalty(mod);
+    if(score<bestScore){ bestScore=score; best=mod; }
+  }
+  return best;
+}
+function idQrSvg(text){
+  const mod=idQrMatrix(text), size=mod.length, quiet=4, dim=size+quiet*2;
+  let d='';
+  for(let r=0;r<size;r++){
+    let c=0;
+    while(c<size){
+      if(mod[r][c]){
+        let end=c;
+        while(end+1<size&&mod[r][end+1]) end++;
+        d+='M'+(c+quiet)+' '+(r+quiet)+'h'+(end-c+1)+'v1h-'+(end-c+1)+'z';
+        c=end+1;
+      }else c++;
+    }
+  }
+  return '<svg class="idQrSvg" viewBox="0 0 '+dim+' '+dim+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR Code">'
+    +'<rect width="'+dim+'" height="'+dim+'" fill="#fff"/><path d="'+d+'" fill="#111"/></svg>';
+}
+
+// ---- Card design (sample v3 jaisa, --cw se size badalta hai) ----
+const ID_CARD_CSS=
+'.idCard{--cw:320px;width:var(--cw);height:calc(var(--cw)*1.593);background:#fff;border:1.5px solid #b4c3b9;border-radius:calc(var(--cw)*.075);overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#141414;display:flex;flex-direction:column;box-shadow:0 4px 14px #0002;margin:0 auto;text-align:left}'
++'.idCardHead{background:#0b5e2e;color:#fff;display:flex;align-items:center;gap:calc(var(--cw)*.035);padding:calc(var(--cw)*.045) calc(var(--cw)*.05) calc(var(--cw)*.075);border-bottom:calc(var(--cw)*.018) solid #d4af37;position:relative}'
++'.idCardLogo{width:calc(var(--cw)*.25);height:calc(var(--cw)*.25);border-radius:50%;object-fit:cover;border:calc(var(--cw)*.008) solid #be9119;background:#fff;flex:0 0 auto}'
++'.idCardSchool{font-family:Georgia,"Times New Roman",serif;font-weight:bold;line-height:1.12}'
++'.idCardSchool .l1{font-size:calc(var(--cw)*.092)}'
++'.idCardSchool .l2{font-size:calc(var(--cw)*.062)}'
++'.idCardSchool .l3{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:calc(var(--cw)*.051);color:#ffe8a0;margin-top:calc(var(--cw)*.012)}'
++'.idCardRibbon{align-self:center;background:#be9119;color:#fff;font-weight:bold;font-size:calc(var(--cw)*.065);letter-spacing:.06em;padding:calc(var(--cw)*.018) calc(var(--cw)*.12);border-radius:999px;margin-top:calc(var(--cw)*-.052);position:relative;z-index:1}'
++'.idCardMid{display:flex;justify-content:space-between;padding:calc(var(--cw)*.055) calc(var(--cw)*.09) 0}'
++'.idPhotoBox{width:calc(var(--cw)*.378);text-align:center}'
++'.idPhoto{width:calc(var(--cw)*.378);height:calc(var(--cw)*.44);border:calc(var(--cw)*.009) solid #0b5e2e;border-radius:calc(var(--cw)*.038);background:#e8f0ea;object-fit:cover;display:block}'
++'.idPhotoEmpty{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}'
++'.idPhotoEmpty svg{width:82%;height:88%}'
++'.idQrBox{width:calc(var(--cw)*.362);text-align:center}'
++'.idQrSvg{width:calc(var(--cw)*.362);height:calc(var(--cw)*.362);border:calc(var(--cw)*.009) solid #111;border-radius:calc(var(--cw)*.027);display:block;background:#fff}'
++'.idCap{font-size:calc(var(--cw)*.046);font-weight:bold;color:#555;margin-top:calc(var(--cw)*.014);letter-spacing:.05em}'
++'.idCardName{text-align:center;font-size:calc(var(--cw)*.08);font-weight:bold;color:#074220;margin:calc(var(--cw)*.035) calc(var(--cw)*.04) calc(var(--cw)*.015);line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
++'.idCardRows{padding:0 calc(var(--cw)*.11)}'
++'.idCardRow{display:flex;gap:calc(var(--cw)*.03);font-size:calc(var(--cw)*.055);line-height:1.5}'
++'.idCardRow .k{color:#555;width:calc(var(--cw)*.36);flex:0 0 auto}'
++'.idCardRow .v{font-weight:bold;overflow-wrap:anywhere}'
++'.idCardSign{margin-top:auto;padding:0 calc(var(--cw)*.09) calc(var(--cw)*.055);text-align:right}'
++'.idCardSign .line{border-top:1.5px solid #141414;width:56%;margin-left:auto}'
++'.idCardSign .who{font-size:calc(var(--cw)*.051);font-weight:bold;color:#0b5e2e;margin-top:calc(var(--cw)*.02)}';
+function idSilhouetteSvg(){
+  return '<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    +'<circle cx="50" cy="36" r="24" fill="#96af9e"/>'
+    +'<path d="M8 110c4-26 22-38 42-38s38 12 42 38z" fill="#96af9e"/></svg>';
+}
+// Ek card ka HTML, preview aur print dono ke liye. rows=[[label,value]]
+function idCardHtml(kind,name,rows,qrText,photoUrl,logoSrc){
+  const ribbon=kind==='staff'?'STAFF':'STUDENT';
+  const sign=kind==='staff'?'Principal Sign':'Class Incharge Sign';
+  const photo=photoUrl
+    ? '<img class="idPhoto" src="'+photoUrl+'" alt="Photo">'
+    : '<div class="idPhoto idPhotoEmpty">'+idSilhouetteSvg()+'</div>';
+  const rowsHtml=rows.map(r=>'<div class="idCardRow"><span class="k">'+escHtml(r[0])+'</span><span class="v">'+escHtml(r[1])+'</span></div>').join('');
+  return '<div class="idCard">'
+    +'<div class="idCardHead"><img class="idCardLogo" src="'+logoSrc+'" alt="Madina Public School Logo">'
+    +'<div class="idCardSchool"><div class="l1">MADINA</div><div class="l2">PUBLIC SCHOOL</div>'
+    +'<div class="l3">Basti Khokhar Abad</div></div></div>'
+    +'<div class="idCardRibbon">'+ribbon+'</div>'
+    +'<div class="idCardMid"><div class="idPhotoBox">'+photo+'<div class="idCap">PHOTO</div></div>'
+    +'<div class="idQrBox">'+idQrSvg(qrText)+'<div class="idCap">QR CODE</div></div></div>'
+    +'<div class="idCardName">'+escHtml(name||'')+'</div>'
+    +'<div class="idCardRows">'+rowsHtml+'</div>'
+    +'<div class="idCardSign"><div class="line"></div><div class="who">'+sign+'</div></div>'
+    +'</div>';
+}
+function idStudentCardHtml(s,logoSrc){
+  return idCardHtml('student',s.name||'',
+    [['Father:',s.fatherName||'—'],['Class:',s.class||'—'],['Reg No:',idRegDisplay(s.registrationNo)]],
+    idStudentQrText(s),idPhotos.student[s.id]||'',logoSrc);
+}
+function idStaffCardHtml(s,logoSrc){
+  const rows=[['Designation:',s.role||'Teacher']];
+  if(s.classIncharge) rows.push(['Incharge:',idClassDisplay(s.classIncharge)]);
+  return idCardHtml('staff',s.name||'',rows,idStaffQrText(s),idPhotos.staff[s.id]||'',logoSrc);
+}
+
+// ---- List / select / preview ----
+function idStudentList(){
+  if(appRole==='staff') return [];
+  const cls=$('idStuClass')?$('idStuClass').value:'';
+  const q=($('idStuSearch')?$('idStuSearch').value:'').trim().toLowerCase();
+  return activeStudents()
+    .filter(s=>!cls||String(s.class)===String(cls))
+    .filter(s=>!q||[s.name,s.fatherName,s.registrationNo,idRegDisplay(s.registrationNo)]
+      .some(v=>String(v||'').toLowerCase().includes(q)))
+    .sort((a,b)=>(CLASSES.indexOf(a.class)-CLASSES.indexOf(b.class))
+      ||String(a.name||'').localeCompare(String(b.name||'')));
+}
+function idSelectedStudent(){
+  return activeStudents().find(s=>String(s.id)===String(idSelStudentId))||null;
+}
+function idSelectedStaff(){
+  return (staffMembers||[]).find(s=>String(s.id)===String(idSelStaffId))||null;
+}
+function idRenderStudentOptions(){
+  const sel=$('idStuSelect'); if(!sel) return;
+  const list=idStudentList();
+  sel.innerHTML='';
+  list.forEach(s=>{
+    const o=document.createElement('option');
+    o.value=s.id;
+    o.textContent=(s.name||'')+' — Father: '+(s.fatherName||'—')+' — Class '+(s.class||'')+' — '+idRegDisplay(s.registrationNo);
+    sel.appendChild(o);
+  });
+  if(list.some(s=>String(s.id)===String(idSelStudentId))) sel.value=idSelStudentId;
+  else if(list.length){ sel.value=list[0].id; idSelStudentId=String(list[0].id); }
+  else idSelStudentId='';
+  if($('idStuCount')) $('idStuCount').textContent='👥 Students: '+list.length;
+}
+function idRenderStaffOptions(){
+  const sel=$('idStaffSelect'); if(!sel) return;
+  const list=(staffMembers||[]).filter(s=>s&&String(s.name||'').trim());
+  sel.innerHTML='';
+  list.forEach(s=>{
+    const o=document.createElement('option');
+    o.value=s.id;
+    o.textContent=(s.name||'')+(s.role?' — '+s.role:'')+(s.classIncharge?' — Incharge: '+idClassDisplay(s.classIncharge):'');
+    sel.appendChild(o);
+  });
+  if(list.some(s=>String(s.id)===String(idSelStaffId))) sel.value=idSelStaffId;
+  else if(list.length){ sel.value=list[0].id; idSelStaffId=String(list[0].id); }
+  else idSelStaffId='';
+  if($('idStaffCount')) $('idStaffCount').textContent='👥 Staff: '+list.length;
+}
+function idRenderPreview(){
+  const box=$('idPreview'); if(!box) return;
+  const removeBtn=$('idPhotoRemove');
+  if(appRole==='staff'){ box.innerHTML=''; return; }
+  if(idKind==='student'){
+    const s=idSelectedStudent();
+    box.innerHTML=s?idStudentCardHtml(s,'/logo.jpg')
+      :'<p class="svcTtNote">Koi student nahi mila. Class ya search badal kar dekhein.</p>';
+    if(removeBtn) removeBtn.style.display=(s&&idPhotos.student[s.id])?'':'none';
+    if($('idPrintAll')) $('idPrintAll').textContent='🖨 Print Class Cards';
+  }else{
+    const s=idSelectedStaff();
+    box.innerHTML=s?idStaffCardHtml(s,'/logo.jpg')
+      :'<p class="svcTtNote">Staff list khali hai. Pehle Staff page se staff add karein.</p>';
+    if(removeBtn) removeBtn.style.display=(s&&idPhotos.staff[s.id])?'':'none';
+    if($('idPrintAll')) $('idPrintAll').textContent='🖨 Print All Staff Cards';
+  }
+}
+function idSetKind(kind){
+  idKind=kind==='staff'?'staff':'student';
+  if($('idKindStudent')) $('idKindStudent').classList.toggle('selP',idKind==='student');
+  if($('idKindStaff')) $('idKindStaff').classList.toggle('selP',idKind==='staff');
+  if($('idStudentBox')) $('idStudentBox').style.display=idKind==='student'?'':'none';
+  if($('idStaffBox')) $('idStaffBox').style.display=idKind==='staff'?'':'none';
+  svcMsg('idMsg','','');
+  idRenderPreview();
+}
+async function idEnsureStaff(){
+  if(appRole==='staff') return;
+  if(staffMembers&&staffMembers.length) return;
+  try{
+    const list=await api('/api/staff');
+    if(Array.isArray(list)) staffMembers=list.filter(s=>s&&String(s.name||'').trim());
+  }catch(e){ /* staff na mile to khali list ka message preview mein hai */ }
+}
+// Services se ID Cards khulne par list taza karo (students/staff
+// login ke baad load hote hain), selection aur lagi photo barqarar.
+async function idRefresh(){
+  if(appRole==='staff') return;
+  await idEnsureStaff();
+  idRenderStudentOptions();
+  idRenderStaffOptions();
+  idRenderPreview();
+}
+function idSetPhoto(kind,id,dataUrl){
+  if(dataUrl) idPhotos[kind][id]=dataUrl;
+  else delete idPhotos[kind][id];
+  idRenderPreview();
+}
+function idPhotoChosen(file){
+  const target=idKind==='student'?idSelectedStudent():idSelectedStaff();
+  if(!target){ svcMsg('idMsg','Pehle '+(idKind==='student'?'student':'staff')+' select karein, phir photo lagayen.','err'); return; }
+  if(!file) return;
+  if(!/^image\//.test(file.type||'')){ svcMsg('idMsg','Photo file select karein (JPG/PNG).','err'); return; }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const raw=String(reader.result||'');
+    // Bari photo ko chota karke rakho taake print halka rahe.
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const max=600, scale=Math.min(1,max/Math.max(img.width,img.height));
+        if(scale<1){
+          const cv=document.createElement('canvas');
+          cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+          cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+          idSetPhoto(idKind,target.id,cv.toDataURL('image/jpeg',0.88));
+        }else idSetPhoto(idKind,target.id,raw);
+      }catch(e){ idSetPhoto(idKind,target.id,raw); }
+      svcMsg('idMsg','✅ Photo lag gayi hai — preview aur print mein aye gi.','ok');
+    };
+    img.onerror=()=>{ idSetPhoto(idKind,target.id,raw); svcMsg('idMsg','✅ Photo lag gayi hai.','ok'); };
+    img.src=raw;
+  };
+  reader.onerror=()=>svcMsg('idMsg','Photo parhi nahi gayi. Dobara try karein.','err');
+  reader.readAsDataURL(file);
+}
+
+// ---- Print: asal ID card size 54x86mm, A4 par 3x3=9, dashed cut line ----
+function idPrintHtml(cardsHtml,title){
+  const pages=svcChunkPages(cardsHtml,9).map(page=>
+    '<div class="sheet">'+page.map(c=>'<div class="cut">'+c+'</div>').join('')+'</div>').join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>'
+    +'@page{size:A4 portrait;margin:8mm}'
+    +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#fff}'
+    +'.sheet{display:grid;grid-template-columns:repeat(3,auto);gap:4mm;justify-content:center;page-break-after:always;break-after:page}'
+    +'.sheet:last-child{page-break-after:auto;break-after:auto}'
+    +'.cut{border:1.5px dashed #9ca3af;padding:1.2mm;width:fit-content}'
+    +'.cut .idCard{--cw:54mm;box-shadow:none}'
+    +ID_CARD_CSS
+    +'</style></head><body>'+pages
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+function idPrintCards(cardsHtml,title){
+  if(!cardsHtml.length){ svcMsg('idMsg','Print ke liye koi card nahi hai.','err'); return; }
+  svcMsg('idMsg','','');
+  svcOpenPrint(idPrintHtml(cardsHtml,title),'idMsg');
+}
+function idPrintOne(){
+  if(appRole==='staff') return;
+  const logo=window.location.origin+'/logo.jpg';
+  if(idKind==='student'){
+    const s=idSelectedStudent();
+    if(!s){ svcMsg('idMsg','Pehle student select karein.','err'); return; }
+    idPrintCards([idStudentCardHtml(s,logo)],'Student ID Card — '+(s.name||''));
+  }else{
+    const s=idSelectedStaff();
+    if(!s){ svcMsg('idMsg','Pehle staff select karein.','err'); return; }
+    idPrintCards([idStaffCardHtml(s,logo)],'Staff ID Card — '+(s.name||''));
+  }
+}
+function idPrintAll(){
+  if(appRole==='staff') return;
+  const logo=window.location.origin+'/logo.jpg';
+  if(idKind==='student'){
+    const cls=$('idStuClass').value;
+    if(!cls){ svcMsg('idMsg','Class Cards print ke liye pehle ek Class select karein (All Classes par nahi hoga).','err'); return; }
+    const list=svcStudents(cls,'Both');
+    if(!list.length){ svcMsg('idMsg','Class '+cls+' mein koi Active student nahi hai. Khali cards print nahi hon ge.','err'); return; }
+    idPrintCards(list.map(s=>idStudentCardHtml(s,logo)),'Student ID Cards — Class '+cls);
+  }else{
+    const list=(staffMembers||[]).filter(s=>s&&String(s.name||'').trim());
+    if(!list.length){ svcMsg('idMsg','Staff list khali hai. Khali cards print nahi hon ge.','err'); return; }
+    idPrintCards(list.map(s=>idStaffCardHtml(s,logo)),'Staff ID Cards');
+  }
+}
+function idInit(){
+  if(!$('svcPanelIdCards')) return;
+  if(!document.getElementById('idCardStyle')){
+    const st=document.createElement('style');
+    st.id='idCardStyle';
+    st.textContent=ID_CARD_CSS
+      +'#idPreview{margin:14px auto;max-width:100%;overflow:hidden}'
+      +'#idPreview .idCard{--cw:min(330px,88vw)}'
+      +'.idKindRow{justify-content:center;margin:4px 0 8px}'
+      +'.idKindRow button{font-weight:800;font-size:15px;padding:10px 18px}';
+    document.head.appendChild(st);
+  }
+  fillClassSelect($('idStuClass'),'All Classes');
+  $('idKindStudent').addEventListener('click',()=>idSetKind('student'));
+  $('idKindStaff').addEventListener('click',()=>idSetKind('staff'));
+  $('idStuClass').addEventListener('change',()=>{ idRenderStudentOptions(); idRenderPreview(); });
+  $('idStuSearch').addEventListener('input',()=>{ idRenderStudentOptions(); idRenderPreview(); });
+  $('idStuSelect').addEventListener('change',()=>{ idSelStudentId=$('idStuSelect').value; idRenderPreview(); });
+  $('idStaffSelect').addEventListener('change',()=>{ idSelStaffId=$('idStaffSelect').value; idRenderPreview(); });
+  $('idPhotoBtn').addEventListener('click',()=>{
+    const target=idKind==='student'?idSelectedStudent():idSelectedStaff();
+    if(!target){ svcMsg('idMsg','Pehle '+(idKind==='student'?'student':'staff')+' select karein, phir photo lagayen.','err'); return; }
+    $('idPhotoFile').click();
+  });
+  $('idPhotoFile').addEventListener('change',e=>{
+    idPhotoChosen(e.target.files&&e.target.files[0]);
+    e.target.value='';
+  });
+  $('idPhotoRemove').addEventListener('click',()=>{
+    const target=idKind==='student'?idSelectedStudent():idSelectedStaff();
+    if(target){ idSetPhoto(idKind,target.id,''); svcMsg('idMsg','Photo hata di hai.',''); }
+  });
+  $('idPrintOne').addEventListener('click',idPrintOne);
+  $('idPrintAll').addEventListener('click',idPrintAll);
+  idSetKind('student');
+}
+
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -5012,6 +5624,7 @@ function svcInit(){
   const navBtn=document.querySelector('nav button[data-tab="services"]');
   if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff'){ svcShowHome(); svcLoadSettings(); ttLoad(); } });
   ttInit();
+  idInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }
