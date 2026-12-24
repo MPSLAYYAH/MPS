@@ -652,7 +652,8 @@ app.delete('/api/students/:id', requirePrincipal, (req, res) => {
 });
 
 // ---- Promote / Detain (Principal only) ----
-// One by one, class wise, ya all school (new session). Promote = agli
+// One by one (student card), ya all school new session promote bas.
+// Class wise promote/detain band hai. Promote = agli
 // class (Nursery->Prep->1->...->10); Class 10 promote = Pass Out (data
 // delete nahi hota). Detain = wohi class repeat + detainedCount barhta
 // hai taake card par nishan rahe. Har batch se pehle snapshot
@@ -675,10 +676,11 @@ app.get('/api/students/promote/last', requirePrincipal, (req, res) => {
     : { canUndo: false });
 });
 app.post('/api/students/promote', requirePrincipal, (req, res) => {
-  const { mode, action, id, class: cls } = req.body || {};
-  if (!['one', 'class', 'all'].includes(mode)) return res.status(400).json({ error: 'Invalid promote mode.' });
+  const { mode, action, id } = req.body || {};
+  if (mode === 'class') return res.status(400).json({ error: 'Class wise promote/detain band hai. One by one student card se, ya New Session par All School Promote karein.' });
+  if (!['one', 'all'].includes(mode)) return res.status(400).json({ error: 'Invalid promote mode.' });
   if (!['promote', 'detain'].includes(action)) return res.status(400).json({ error: 'Invalid action.' });
-  if (mode === 'all' && action === 'detain') return res.status(400).json({ error: 'All school detain nahi hota. Class select karke detain karein.' });
+  if (mode === 'all' && action === 'detain') return res.status(400).json({ error: 'All school detain nahi hota. Detain one by one student card se karein.' });
   const data = loadData();
   let targets = [];
   if (mode === 'one') {
@@ -686,10 +688,6 @@ app.post('/api/students/promote', requirePrincipal, (req, res) => {
     if (!s) return res.status(404).json({ error: 'Student not found.' });
     if (!isActiveStudent(s)) return res.status(400).json({ error: s.name + ' pehle se Pass Out hai.' });
     targets = [s];
-  } else if (mode === 'class') {
-    if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
-    targets = data.students.filter((s) => isActiveStudent(s) && s.class === cls);
-    if (!targets.length) return res.status(400).json({ error: 'Class ' + cls + ' mein koi active student nahi hai.' });
   } else {
     targets = data.students.filter(isActiveStudent);
     if (!targets.length) return res.status(400).json({ error: 'School mein koi active student nahi hai.' });
@@ -726,9 +724,7 @@ app.post('/api/students/promote', requirePrincipal, (req, res) => {
   const verb = action === 'detain' ? 'Detain' : 'Promote';
   const label = mode === 'one'
     ? verb + ': ' + targets[0].name + ' (' + changes[0].prevClass + ' -> ' + (action === 'detain' ? changes[0].prevClass + ' Detained' : (studentStatus(targets[0]) === 'Pass Out' ? 'Pass Out' : targets[0].class)) + ')'
-    : mode === 'class'
-      ? verb + ' Class ' + cls + ' (' + targets.length + ' students)'
-      : 'Promote All School — New Session (' + targets.length + ' students)';
+    : 'Promote All School — New Session (' + targets.length + ' students)';
   const hist = promoteHistory(data);
   hist.push({ id: crypto.randomUUID(), at: now, mode, action, label, changes });
   if (hist.length > 20) hist.splice(0, hist.length - 20);

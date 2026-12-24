@@ -400,14 +400,8 @@
   </div>
   <div id="studentSearchWrap">
   <div class="pdPanel" id="promotePanel">
-    <h3>🎓 New Session Promote / Detain</h3>
-    <p>One by one har student card par Promote / Detain button hai. Yahan poori class ya all school ko new session promote karein. Class 10 promote = Pass Out (data delete nahi hota). Galti ho jaye to Undo se akhri action wapas ho jayega.</p>
-    <label>Class select karein</label>
-    <select id="pdClass"></select>
-    <div class="pdBtns">
-      <button class="btn" id="promoteClassBtn" type="button">⬆ Promote This Class</button>
-      <button class="btn red" id="detainClassBtn" type="button">⏸ Detain This Class</button>
-    </div>
+    <h3>🎓 New Session</h3>
+    <p>Promote / Detain one by one har student card par hai. New session par yahan se sirf All School Promote hoga. Class 10 promote = Pass Out (data delete nahi hota). Galti ho jaye to Undo se akhri action wapas ho jayega.</p>
     <div class="pdBtns">
       <button class="btn purple" id="promoteAllBtn" type="button">🎓 Promote All School (New Session)</button>
       <button class="btn grey" id="undoPromoteBtn" type="button" style="display:none">↩ Undo Last Promote/Detain</button>
@@ -607,7 +601,7 @@ function fillClassSelect(el, allLabel){
   el.innerHTML = allLabel ? '<option value="">'+allLabel+'</option>' : '';
   CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; el.appendChild(o); });
 }
-fillClassSelect($('fClass'),'Class select karein *'); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes'); fillClassSelect($('pdClass'));
+fillClassSelect($('fClass'),'Class select karein *'); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes');
 fillClassSelect($('absClass'),'All Classes'); fillClassSelect($('noticeClass'),'All Classes'); fillClassSelect($('sClassIncharge'),'None'); fillClassSelect($('repClass'),'All Classes');
 $('attDate').value = today(); $('absDate').value = today();
 function toWa(raw){
@@ -1172,11 +1166,11 @@ function renderStudentSearch(){
   if(searchResults.length) $('printSearchList').style.display='block';
 }
 function renderStudents(){ renderStudentSearch(); }
-// ---- Promote / Detain (one by one, class wise, all school) ----
+// ---- Promote / Detain (one by one card par; All School sirf New Session Promote) ----
 let pdBusy=false;
 function pdSetBusy(busy){
   pdBusy=busy;
-  ['promoteClassBtn','detainClassBtn','promoteAllBtn','undoPromoteBtn'].forEach(id=>{ const el=$(id); if(el) el.disabled=busy; });
+  ['promoteAllBtn','undoPromoteBtn'].forEach(id=>{ const el=$(id); if(el) el.disabled=busy; });
 }
 async function refreshUndoBtn(){
   const btn=$('undoPromoteBtn'); if(!btn || appRole==='staff') return;
@@ -1206,17 +1200,6 @@ function promoteOne(s,action,btn){
   if(!confirm(msg)) return;
   doPromote({mode:'one',action:action,id:s.id},btn);
 }
-function promoteClass(action){
-  const cls=$('pdClass').value;
-  const list=activeStudents().filter(s=>s.class===cls);
-  if(!list.length){ $('pdMsg').textContent='Class '+cls+' mein koi active student nahi hai.'; return; }
-  const dest = action==='detain' ? ('Class '+cls+' hi repeat (Detained)') : (cls==='10' ? 'Pass Out' : 'Class '+nextClassOf(cls));
-  const msg = action==='detain'
-    ? 'Detain This Class?\nClass '+cls+' ke '+list.length+' students → '+dest+'\nSab par Detained nishan lag jayega.'
-    : 'Promote This Class?\nClass '+cls+' ke '+list.length+' students → '+dest+(cls==='10'?'\nData delete nahi hoga, sab Pass Out ho jayenge.':'');
-  if(!confirm(msg)) return;
-  doPromote({mode:'class',action:action,class:cls},action==='detain'?$('detainClassBtn'):$('promoteClassBtn'));
-}
 function promoteAllSchool(){
   const active=activeStudents();
   if(!active.length){ $('pdMsg').textContent='School mein koi active student nahi hai.'; return; }
@@ -1230,8 +1213,6 @@ function promoteAllSchool(){
   if(!confirm('Pakka confirm karein?\nTamam '+active.length+' students promote ho jayenge.\nGalti ho jaye to ↩ Undo Last Promote/Detain se wapas ho sakta hai.')) return;
   doPromote({mode:'all',action:'promote'},$('promoteAllBtn'));
 }
-$('promoteClassBtn').addEventListener('click',()=>promoteClass('promote'));
-$('detainClassBtn').addEventListener('click',()=>promoteClass('detain'));
 $('promoteAllBtn').addEventListener('click',promoteAllSchool);
 $('undoPromoteBtn').addEventListener('click',async()=>{
   if(pdBusy) return;
