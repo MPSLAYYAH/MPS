@@ -70,6 +70,12 @@
   .modalCard p{margin:6px 0;color:#444;font-size:14px;word-break:break-word}
   .modalBtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
   .modalBtns .btn{margin-top:0;min-width:130px}
+  .slcCard{max-width:520px;text-align:left;max-height:92vh;overflow-y:auto}
+  .slcCard h3{text-align:center}
+  .slcForm label{display:block;font-size:13px;font-weight:700;color:#14532d;margin:12px 0 4px}
+  .slcForm input,.slcForm select,.slcForm textarea{padding:9px;font-size:14px}
+  .slcIssued{background:#fef9c3;border:1px solid #fde68a;color:#854d0e;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;text-align:center;margin-top:8px}
+  .statusBadge.slc{background:#fef9c3;color:#854d0e;border:1px solid #facc15}
   .btn.grey{background:#e5e7eb;color:#374151}
   .btn:disabled{opacity:.55;cursor:not-allowed}
   .spinner{width:58px;height:58px;border-radius:50%;border:6px solid #bbf7d0;border-top-color:#166534;margin:6px auto 14px;animation:spin .8s linear infinite}
@@ -414,6 +420,50 @@
       <div class="sisStats" id="sisStats"></div>
       <div id="sisReport"></div>
       <div class="modalBtns"><button class="btn" id="sisCloseBtn" type="button">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modalOverlay" id="slcModal" role="dialog" aria-modal="true" aria-labelledby="slcModalTitle">
+  <div class="modalCard slcCard">
+    <div class="modalIcon">🎓</div>
+    <h3 id="slcModalTitle">School Leaving Certificate</h3>
+    <p id="slcStudentInfo" style="text-align:center"></p>
+    <div class="slcIssued" id="slcIssuedInfo" style="display:none"></div>
+    <div class="slcForm">
+      <label for="slcConduct">Conduct</label>
+      <select id="slcConduct">
+        <option>Good</option>
+        <option>Very Good</option>
+        <option>Excellent</option>
+      </select>
+      <label for="slcReason">Reason for Leaving</label>
+      <select id="slcReason">
+        <option>Parent Request</option>
+        <option>Migration</option>
+        <option>Admission in Other School</option>
+        <option>Other</option>
+      </select>
+      <input id="slcReasonOther" type="text" placeholder="Reason likh dein" style="display:none;margin-top:8px">
+      <div class="row">
+        <div>
+          <label for="slcClassLeaving">Class Leaving</label>
+          <select id="slcClassLeaving"></select>
+        </div>
+        <div>
+          <label for="slcClassAdmitted">Class Admitted (agar maloom ho)</label>
+          <select id="slcClassAdmitted"></select>
+        </div>
+      </div>
+      <label for="slcDate">Certificate Date</label>
+      <input id="slcDate" type="date">
+      <label for="slcRemarks">Remarks (optional)</label>
+      <textarea id="slcRemarks" rows="2" placeholder="Maslan: No dues pending."></textarea>
+    </div>
+    <p class="msg" id="slcMsg" style="text-align:center"></p>
+    <div class="modalBtns">
+      <button class="btn grey" id="slcCancelBtn" type="button">Cancel</button>
+      <button class="btn" id="slcPrintBtn" type="button">🖨 Print Certificate</button>
     </div>
   </div>
 </div>
@@ -1216,6 +1266,152 @@ function printBookletList(list,title){
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
 }
+// ---- School Leaving Certificate (sirf Dropped student, Principal) ----
+// Sample design jaisa green/golden A4 portrait certificate print hota
+// hai; sample watermark/laal sample line asli certificate par nahi hai.
+// Certificate No server se auto milta hai (MPS-001...), reprint par wohi
+// number rehta hai. Jo data app mein na ho wahan blank line aati hai.
+let slcStudent=null;
+function fmtCertDate(v){
+  const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (m[3]+'-'+m[2]+'-'+m[1]) : String(v||'');
+}
+function certClassLabel(cls){
+  const words={'1':'One','2':'Two','3':'Three','4':'Four','5':'Five','6':'Six','7':'Seven','8':'Eight','9':'Nine','10':'Ten'};
+  if(!cls) return '';
+  return words[cls] ? 'Class '+words[cls] : cls;
+}
+function slcLocalToday(){
+  const n=new Date();
+  return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+}
+function slcFillClassSelect(el,selected,allowBlank){
+  el.innerHTML='';
+  if(allowBlank){ const o=document.createElement('option'); o.value=''; o.textContent='— Maloom nahi (blank line) —'; el.appendChild(o); }
+  CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; el.appendChild(o); });
+  el.value=(selected && CLASSES.includes(selected)) ? selected : (allowBlank?'':CLASSES[0]);
+}
+function openLeavingCert(s){
+  if(appRole==='staff' || !isDropped(s)) return;
+  slcStudent=s;
+  const cert=(s.leavingCertificate&&s.leavingCertificate.certNo)?s.leavingCertificate:null;
+  $('slcStudentInfo').textContent=s.name+' — Class '+s.class+' | Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-');
+  const issued=$('slcIssuedInfo');
+  if(cert){ issued.style.display='block'; issued.textContent='🎓 Certificate Issued: '+cert.certNo+', '+fmtCertDate(cert.date)+' — Reprint par wohi number ayega.'; }
+  else issued.style.display='none';
+  $('slcConduct').value=cert&&['Good','Very Good','Excellent'].includes(cert.conduct)?cert.conduct:'Good';
+  const reasons=['Parent Request','Migration','Admission in Other School','Other'];
+  if(cert&&cert.reason&&!reasons.includes(cert.reason)){ $('slcReason').value='Other'; $('slcReasonOther').value=cert.reason; }
+  else { $('slcReason').value=cert&&reasons.includes(cert.reason)?cert.reason:'Parent Request'; $('slcReasonOther').value=''; }
+  $('slcReasonOther').style.display=$('slcReason').value==='Other'?'block':'none';
+  slcFillClassSelect($('slcClassLeaving'),cert?cert.classLeaving:s.class,false);
+  slcFillClassSelect($('slcClassAdmitted'),cert?cert.classAdmitted:'',true);
+  $('slcDate').value=cert&&cert.date?cert.date:slcLocalToday();
+  $('slcRemarks').value=cert?(cert.remarks||''):'';
+  $('slcMsg').textContent='';
+  $('slcPrintBtn').textContent=cert?'🖨 Reprint Certificate':'🖨 Print Certificate';
+  $('slcModal').classList.add('show');
+}
+function closeLeavingCert(){ $('slcModal').classList.remove('show'); slcStudent=null; }
+function leavingCertHtml(s,cert){
+  const blank='<span class="blank"></span>';
+  const val=v=>{ const t=String(v==null?'':v).trim(); return t?escHtml(t):blank; };
+  const rows=[
+    ['Student Name',val(s.name)],
+    ['Father Name',val(s.fatherName)],
+    ['Date of Birth',val(fmtCertDate(s.dateOfBirth))],
+    ['B-Form No',val(s.bFormNo)],
+    ['Registration No',val(s.registrationNo)],
+    ['Admission Date',val(fmtCertDate(s.admissionDate))],
+    ['Class Admitted',val(certClassLabel(cert.classAdmitted))],
+    ['Class Leaving',val(certClassLabel(cert.classLeaving))],
+    ['Last Class Passed / Studying',val('Studying in '+certClassLabel(cert.classLeaving))],
+    ['Conduct',val(cert.conduct)],
+    ['Reason for Leaving',val(cert.reason)],
+    ['Remarks',val(cert.remarks)]
+  ].map(r=>'<tr><td class="k">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  const logo=window.location.origin+'/logo.jpg';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>School Leaving Certificate — '+escHtml(s.name)+' ('+escHtml(cert.certNo)+')</title><style>'
+    +'@page{size:A4 portrait;margin:10mm}'
+    +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:Arial,Helvetica,sans-serif;color:#1c2b21;margin:0;background:#fff}'
+    +'.cert{border:4px solid #065f2e;padding:6px;position:relative;background:#fffdf4}'
+    +'.inner{border:1.5px solid #c9a227;padding:20px 34px 26px;position:relative}'
+    +'.corner{position:absolute;width:16px;height:16px;background:#c9a227;border:2px solid #065f2e;transform:rotate(45deg)}'
+    +'.c1{top:-11px;left:-11px}.c2{top:-11px;right:-11px}.c3{bottom:-11px;left:-11px}.c4{bottom:-11px;right:-11px}'
+    +'.head{text-align:center}'
+    +'.logo{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #c9a227}'
+    +'h1{font-family:Georgia,serif;font-size:31px;letter-spacing:2px;color:#064e2b;margin:8px 0 2px}'
+    +'.addr{font-size:15px;color:#444;margin:2px 0}'
+    +'.motto{font-family:Georgia,serif;font-style:italic;font-size:16px;color:#a87e0a;margin:3px 0}'
+    +'.contact{font-size:14px;color:#333;margin:3px 0 0}'
+    +'.rule{border:0;border-top:2px solid #c9a227;margin:12px 0 14px}'
+    +'.title{background:#065f2e;color:#fff;text-align:center;font-family:Georgia,serif;font-size:21px;font-weight:bold;letter-spacing:2px;padding:11px 6px;border-radius:10px}'
+    +'.meta{display:flex;justify-content:space-between;font-size:16px;font-weight:bold;color:#064e2b;padding:13px 2px 10px;border-bottom:2px solid #c9a227;margin-bottom:14px}'
+    +'table{width:100%;border-collapse:collapse;font-size:15px}'
+    +'td{border:1px solid #b9d2c0;padding:8.5px 13px;text-align:left;vertical-align:middle}'
+    +'td.k{width:42%;font-weight:bold;color:#064e2b}'
+    +'tr:nth-child(odd) td{background:#eef6f0}'
+    +'.blank{display:inline-block;min-width:230px;border-bottom:1.5px solid #666;height:19px;vertical-align:bottom}'
+    +'.decl{text-align:center;font-family:Georgia,serif;font-size:15.5px;color:#064e2b;margin:18px 0 0}'
+    +'.sign{position:relative;display:flex;justify-content:space-between;margin-top:86px}'
+    +'.sign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
+    +'.sign b{font-size:16px;color:#064e2b}.sign span{display:block;font-size:13px;color:#555;margin-top:2px}'
+    +'.stamp{position:absolute;right:9%;top:-66px;width:94px;height:94px;border:2.5px solid #2e7d4f;border-radius:50%;outline:1.5px solid #2e7d4f;outline-offset:-8px;color:#2e7d4f;font-weight:bold;font-size:13px;text-align:center;line-height:1.35;padding-top:27px;transform:rotate(-8deg);opacity:.8}'
+    +'</style></head><body><div class="cert"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><div class="inner">'
+    +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
+    +'<h1>MADINA PUBLIC SCHOOL</h1>'
+    +'<p class="addr">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<p class="motto">&quot;Building Nation With Quality Education&quot;</p>'
+    +'<p class="contact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</p></div>'
+    +'<hr class="rule"><div class="title">SCHOOL LEAVING CERTIFICATE</div>'
+    +'<div class="meta"><span>Certificate No: '+escHtml(cert.certNo)+'</span><span>Date: '+escHtml(fmtCertDate(cert.date))+'</span></div>'
+    +'<table><tbody>'+rows+'</tbody></table>'
+    +'<p class="decl">Certified that the above particulars are correct as per school record.</p>'
+    +'<div class="sign"><span class="stamp">SCHOOL<br>STAMP</span>'
+    +'<div><b>Class Incharge</b><span>Signature</span></div>'
+    +'<div><b>Principal</b><span>Ghulam Mustafa</span></div></div>'
+    +'</div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+async function printLeavingCert(){
+  const s=slcStudent; if(!s) return;
+  const reason=$('slcReason').value;
+  const reasonOther=$('slcReasonOther').value.trim();
+  if(reason==='Other' && !reasonOther){ $('slcMsg').textContent='Other reason likh dein.'; $('slcReasonOther').focus(); return; }
+  if(!$('slcDate').value){ $('slcMsg').textContent='Certificate ki date choose karein.'; return; }
+  // Print window pehle kholo taake browser pop-up block na kare aur
+  // baghair print ke certificate number issue na ho.
+  const w=window.open('','_blank');
+  if(!w){ alert('Print window was blocked. Please allow pop-ups, phir dobara Print dabayen.'); return; }
+  w.document.write('<!DOCTYPE html><html><body style="font-family:Arial;text-align:center;padding:40px">Certificate tayyar ho raha hai…</body></html>');
+  const btn=$('slcPrintBtn'); btn.disabled=true; $('slcMsg').textContent='Certificate issue ho raha hai…';
+  try{
+    const r=await api('/api/students/'+s.id+'/leaving-certificate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      conduct:$('slcConduct').value,
+      reason:reason,
+      reasonOther:reasonOther,
+      classLeaving:$('slcClassLeaving').value,
+      classAdmitted:$('slcClassAdmitted').value,
+      date:$('slcDate').value,
+      remarks:$('slcRemarks').value.trim()
+    })});
+    s.leavingCertificate=r.certificate;
+    const target=allStudents.find(x=>x.id===s.id); if(target) target.leavingCertificate=r.certificate;
+    w.document.open();
+    w.document.write(leavingCertHtml(r.student||s,r.certificate));
+    w.document.close();
+    closeLeavingCert();
+    renderStudentSearch();
+  }catch(e){
+    try{ w.close(); }catch(_){}
+    $('slcMsg').textContent=e.message;
+  }finally{ btn.disabled=false; }
+}
+if($('slcReason')) $('slcReason').addEventListener('change',()=>{ $('slcReasonOther').style.display=$('slcReason').value==='Other'?'block':'none'; if($('slcReason').value==='Other') $('slcReasonOther').focus(); });
+if($('slcCancelBtn')) $('slcCancelBtn').addEventListener('click',closeLeavingCert);
+if($('slcPrintBtn')) $('slcPrintBtn').addEventListener('click',printLeavingCert);
+if($('slcModal')) $('slcModal').addEventListener('click',e=>{ if(e.target===$('slcModal')) closeLeavingCert(); });
 function renderClassGraph(){
   const box=$('classGraph'); if(!box) return; box.innerHTML='';
   const palette=['#16a34a','#d97706','#2563eb','#db2777','#7c3aed','#0891b2','#dc2626','#65a30d','#ea580c','#4f46e5','#0d9488','#b45309'];
@@ -1247,9 +1443,10 @@ function studentCard(s){
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
-    if(isPassOut(s) || isDropped(s) || (s.detainedCount||0)>0){
+    if(isPassOut(s) || isDropped(s) || (s.detainedCount||0)>0 || (s.leavingCertificate&&s.leavingCertificate.certNo)){
       const sb=document.createElement('div');
       if(isDropped(s)){ const b=document.createElement('span'); b.className='statusBadge dropped'; b.textContent='🚫 Dropped'+(s.droppedAt?(' — '+fmtDropDate(s.droppedAt)):''); sb.appendChild(b); }
+      if(s.leavingCertificate&&s.leavingCertificate.certNo){ const b=document.createElement('span'); b.className='statusBadge slc'; b.textContent='🎓 Certificate Issued: '+s.leavingCertificate.certNo+(s.leavingCertificate.date?(', '+fmtCertDate(s.leavingCertificate.date)):''); sb.appendChild(b); }
       if(isPassOut(s)){ const b=document.createElement('span'); b.className='statusBadge passout'; b.textContent='🎓 Pass Out'; sb.appendChild(b); }
       if((s.detainedCount||0)>0){ const b=document.createElement('span'); b.className='statusBadge detained'; b.textContent='⏸ Detained'+(s.detainedCount>1?(' ×'+s.detainedCount):''); sb.appendChild(b); }
       d.querySelector('.info').appendChild(sb);
@@ -1295,6 +1492,12 @@ function studentCard(s){
         }
       };
       acts.append(cs,rb);
+      // School Leaving Certificate: sirf Dropped student, sirf Principal.
+      if(appRole!=='staff'){
+        const cb=document.createElement('button'); cb.className='btn small gold'; cb.textContent='🎓 Leaving Certificate';
+        cb.onclick=()=>openLeavingCert(s);
+        acts.appendChild(cb);
+      }
     } else {
       const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
       db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein Dropped Students list mein naam/father/reg se check kar sakte hain aur wahan class choose karke Reactive bhi kar sakte hain.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };

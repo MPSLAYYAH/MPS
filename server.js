@@ -317,7 +317,7 @@ function publicStudent(s, role) {
   const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
     docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true,
     status: studentStatus(s), detainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0) };
-  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; delete out.droppedAt; delete out.statusBeforeDrop; delete out.lastDroppedAt; delete out.reactivatedAt; delete out.dropHistory; }
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; delete out.droppedAt; delete out.statusBeforeDrop; delete out.lastDroppedAt; delete out.reactivatedAt; delete out.dropHistory; delete out.leavingCertificate; }
   return out;
 }
 
@@ -752,6 +752,65 @@ app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
   delete s.statusBeforeDrop;
   saveData(data);
   res.json({ ok: true, student: publicStudent(s, 'principal') });
+});
+
+// ---- School Leaving Certificate (sirf Dropped student, Principal only) ----
+// Dropped student card se certificate issue/print hota hai. Certificate
+// No auto barhta hai (MPS-001, MPS-002...) aur issued record student ke
+// sath save rehta hai, taake dobara print (reprint) par wohi number aye,
+// naya number na bane. Certificate dene se student Dropped hi rehta hai
+// -- reactive/delete bilkul nahi hota, koi data delete nahi hota.
+const SLC_CONDUCTS = ['Good', 'Very Good', 'Excellent'];
+const SLC_REASONS = ['Parent Request', 'Migration', 'Admission in Other School', 'Other'];
+function slcDateOk(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(v + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === v;
+}
+app.post('/api/students/:id/leaving-certificate', requirePrincipal, (req, res) => {
+  const data = loadData();
+  const s = data.students.find((x) => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'Student not found.' });
+  if (studentStatus(s) !== 'Dropped') {
+    return res.status(400).json({ error: 'School Leaving Certificate sirf Dropped student ka banta hai. Pehle student ko Drop karein, phir Dropped list se certificate print karein.' });
+  }
+  const body = req.body || {};
+  const conduct = String(body.conduct || 'Good').trim();
+  if (!SLC_CONDUCTS.includes(conduct)) return res.status(400).json({ error: 'Conduct Good, Very Good ya Excellent choose karein.' });
+  let reason = String(body.reason || 'Parent Request').trim();
+  if (!SLC_REASONS.includes(reason)) return res.status(400).json({ error: 'Reason sahi choose karein.' });
+  if (reason === 'Other') {
+    const other = String(body.reasonOther || '').trim().slice(0, 200);
+    if (!other) return res.status(400).json({ error: 'Other reason likh dein.' });
+    reason = other;
+  }
+  const classLeaving = String(body.classLeaving || s.class || '').trim();
+  if (!CLASSES.includes(classLeaving)) return res.status(400).json({ error: 'Class Leaving Nursery se Class 10 tak ki class choose karein.' });
+  const classAdmitted = String(body.classAdmitted || '').trim();
+  if (classAdmitted && !CLASSES.includes(classAdmitted)) return res.status(400).json({ error: 'Class Admitted Nursery se Class 10 tak ki class choose karein, ya khali chhor dein.' });
+  const date = String(body.date || '').trim() || new Date().toISOString().slice(0, 10);
+  if (!slcDateOk(date)) return res.status(400).json({ error: 'Certificate ki date sahi likhein.' });
+  const remarks = String(body.remarks || '').trim().slice(0, 500);
+  const existing = (s.leavingCertificate && s.leavingCertificate.certNo) ? s.leavingCertificate : null;
+  let cert;
+  if (existing) {
+    // Reprint: wohi Certificate No, form ki tafseel update ho sakti hai.
+    cert = { ...existing, date, conduct, reason, remarks, classLeaving, classAdmitted, reprintedAt: new Date().toISOString() };
+  } else {
+    const maxSeq = data.students.reduce((m, x) => Math.max(m, parseInt(x.leavingCertificate && x.leavingCertificate.certSeq, 10) || 0), parseInt(data.leavingCertificateCounter, 10) || 0);
+    const seq = maxSeq + 1;
+    data.leavingCertificateCounter = seq;
+    cert = {
+      certNo: 'MPS-' + String(seq).padStart(3, '0'),
+      certSeq: seq,
+      studentId: s.id,
+      date, conduct, reason, remarks, classLeaving, classAdmitted,
+      issuedAt: new Date().toISOString()
+    };
+  }
+  s.leavingCertificate = cert;
+  saveData(data);
+  res.json({ ok: true, reprint: Boolean(existing), certificate: cert, student: publicStudent(s, 'principal') });
 });
 
 // ---- Promote / Detain (Principal only) ----
