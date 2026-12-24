@@ -265,15 +265,32 @@
   .aiNoticeActions .btn,.aiNoticeActions .wa{margin-top:0;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 5px 0 #14532d,0 9px 16px #0002}
   .aiNoticeActions .wa{display:inline-block}
   #aiNoticeCustom{font-size:16px;line-height:1.6;padding:13px;border:2px solid #c4b5fd;border-radius:14px;background:#fff}
-  .aiNoticeTopicWrap{max-width:520px;margin:10px auto 0}
-  .aiNoticeTopicWrap label{font-size:13px;color:#555;text-align:center}
   .aiNoticeMakeBtn{width:min(560px,100%);font-size:17px!important;padding:15px 18px!important;border-radius:15px!important}
   .aiVersionStep{text-align:center;font-weight:900;color:#6d28d9;font-size:16px;margin:18px 0 2px}
+  /* Left English, Right Urdu — dono box side by side */
+  .aiNoticeCols{display:grid;grid-template-columns:1fr 1fr;gap:12px;direction:ltr;align-items:stretch}
+  .aiNoticeCols .aiLangCard{margin-top:12px;min-width:0}
+  .aiNoticeCols .aiLangHead{flex-wrap:wrap}
+  .aiNoticeCols textarea{height:calc(100% - 34px);min-height:190px;resize:vertical}
   .aiSelectBadge{display:none;margin-inline-start:auto;background:#16a34a;color:#fff;font-size:13px;font-weight:900;padding:4px 10px;border-radius:999px;white-space:nowrap}
   .aiLangCard.selected{border-color:#16a34a;background:#f0fdf4;box-shadow:0 0 0 3px #bbf7d0,0 6px 16px #0001}
   .aiLangCard.selected .aiSelectBadge{display:inline-block}
   .aiLangCard.selected .aiLangHead{color:#14532d}
-  #aiNoticeOk{font-size:16px;padding:14px 20px}
+  #noticeSendWrap{max-width:760px;margin:0 auto}
+  #noticeSendWrap h3{text-align:center;color:#14532d;margin:4px 0 8px}
+  @media(max-width:560px){
+    .aiNoticePanel{padding:14px 10px}
+    .aiNoticeCols{gap:8px}
+    .aiNoticeCols .aiLangCard{padding:8px}
+    .aiNoticeCols .aiLangHead{font-size:13px;gap:6px}
+    .aiNoticeCols .aiSelectBadge{font-size:11px;padding:3px 7px}
+    .aiNoticeCols textarea{font-size:13.5px!important;padding:8px;min-height:210px}
+    #aiNoticeOutputUrdu{line-height:1.9}
+  }
+  @media(max-width:340px){
+    .aiNoticeCols{grid-template-columns:1fr}
+    #aiCardUrdu{order:-1}
+  }
   @media(max-width:560px){section{padding:16px 12px;border-radius:16px}header h1{font-size:21px}h2{font-size:21px}h3{font-size:17px}.studentActions .btn{font-size:16px;padding:15px 12px}nav button{padding:8px 11px;font-size:13px}}
   /* Professional look: page title thora bara, baqi normal font, print button chota */
   body{font-size:15px;line-height:1.45}
@@ -658,43 +675,28 @@
   <h2>Notice</h2>
   <div class="aiNoticePanel">
     <h3>✍️ Short Message Khud Likhein</h3>
-    <p class="aiNote">Roman Urdu, Urdu ya English — jaisay marzi short message likhein. AI us ke 2 version tayyar karega: Urdu aur English. Phir aik version select karke aage bhej dein.</p>
+    <p class="aiNote">Roman Urdu, Urdu ya English mein short message likhein. AI left box mein English aur right box mein Urdu version banayega. Aik select karein ya changes kar lein, phir neeche se send karein.</p>
     <textarea id="aiNoticeCustom" rows="4" placeholder="Misaal: kal school band hai, parson khulay ga"></textarea>
-    <div class="aiNoticeTopicWrap">
-      <label>Ya topic select karein (sirf short message khali ho to)</label>
-      <select id="aiNoticeTopic">
-        <option value="custom">✍️ Apna Short Message (upar likha hua)</option>
-        <option value="chutti">🏖 Chutti (Holiday)</option>
-        <option value="timing">🕐 Timing Change</option>
-        <option value="event">🎉 Event / Program</option>
-        <option value="test">📝 Test / Exam</option>
-        <option value="admission">🎓 Admission</option>
-      </select>
-    </div>
     <div class="aiNoticeActions">
-      <button class="btn purple aiNoticeMakeBtn" id="aiNoticeMake" type="button">✨ AI 2 Version Banaye (Urdu + English)</button>
+      <button class="btn purple aiNoticeMakeBtn" id="aiNoticeMake" type="button">✨ AI Urdu + English Banaye</button>
     </div>
     <div id="aiNoticeVersions" style="display:none">
-      <p class="aiVersionStep">👇 Aik Version Select Karein (card par tap karein, edit bhi kar sakte hain)</p>
-      <div class="aiLangCard selected" id="aiCardUrdu">
-        <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="urdu" checked> 🇵🇰 Urdu Version <span class="aiSelectBadge">✓ Select Ho Gaya</span></label>
-        <textarea id="aiNoticeOutputUrdu" rows="7" dir="rtl" placeholder="Urdu message yahan tayyar hoga…"></textarea>
-      </div>
-      <div class="aiLangCard" id="aiCardEnglish">
-        <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="english"> 🇬🇧 English Version <span class="aiSelectBadge">✓ Select Ho Gaya</span></label>
-        <textarea id="aiNoticeOutputEnglish" rows="7" dir="ltr" placeholder="English message will be ready here…"></textarea>
-      </div>
-      <div class="aiNoticeActions">
-        <button class="btn gold" id="aiNoticeCopy" type="button">📋 Copy</button>
-        <a class="wa" id="aiNoticeWa" target="_blank" rel="noopener" href="https://wa.me/?text=">📲 WhatsApp Share</a>
-        <button class="btn" id="aiNoticeOk" type="button">✓ Ye Version Aage Bhejein</button>
+      <p class="aiVersionStep">👇 Left English, Right Urdu — aik select karein, changes bhi kar sakte hain</p>
+      <div class="aiNoticeCols">
+        <div class="aiLangCard" id="aiCardEnglish">
+          <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="english"> 🇬🇧 English Version <span class="aiSelectBadge">✓ Select Ho Gaya</span></label>
+          <textarea id="aiNoticeOutputEnglish" rows="9" dir="ltr" placeholder="English message will be ready here…"></textarea>
+        </div>
+        <div class="aiLangCard selected" id="aiCardUrdu">
+          <label class="aiLangHead"><input type="radio" name="aiNoticeLang" value="urdu" checked> 🇵🇰 Urdu Version <span class="aiSelectBadge">✓ Select Ho Gaya</span></label>
+          <textarea id="aiNoticeOutputUrdu" rows="9" dir="rtl" placeholder="Urdu message yahan tayyar hoga…"></textarea>
+        </div>
       </div>
     </div>
     <div class="msg" id="aiNoticeMsg" style="text-align:center"></div>
   </div>
   <div id="noticeSendWrap" style="display:none">
-  <label>Message</label>
-  <textarea id="noticeText" rows="4" placeholder="Notice yahan aye ga"></textarea>
+  <h3>📲 Send Karein</h3>
   <label>Message Kis Ko Karna Hai?</label>
   <select id="noticeTo"><option value="staff">Staff</option><option value="parents">Parents</option><option value="all">All School (Staff+Parents)</option><option value="class">Class</option></select>
   <div id="noticeClassWrap" style="display:none">
@@ -1914,11 +1916,12 @@ $('loadAbs').addEventListener('click', async()=>{
     box.appendChild(d);
   });
 });
-$('noticeTo').addEventListener('change',()=>{ $('noticeClassWrap').style.display=$('noticeTo').value==='class'?'block':'none'; });
+$('noticeTo').addEventListener('change',()=>{ $('noticeClassWrap').style.display=$('noticeTo').value==='class'?'block':'none'; aiNoticeClearSendList('Send list purani ho gayi hai. Dobara "Make Send List" dabayen.'); });
+$('noticeClass').addEventListener('change',()=>aiNoticeClearSendList('Send list purani ho gayi hai. Dobara "Make Send List" dabayen.'));
 $('noticeClassWrap').style.display='none';
 $('buildNotice').addEventListener('click', async()=>{
-  const text=$('noticeText').value.trim();
-  if(!text){ $('noticeMsg').textContent='Please type a message first.'; return; }
+  const text=aiNoticeSelectedText();
+  if(!text){ $('noticeMsg').textContent='Pehle upar short message likh kar "AI Urdu + English Banaye" dabayen.'; return; }
   const to=$('noticeTo').value, cls=$('noticeClass').value;
   const box=$('noticeList'); box.innerHTML='';
   let count=0;
@@ -2544,7 +2547,7 @@ chutti:'چھٹی',chhutti:'چھٹی',band:'بند',khula:'کھلا',khulay:'کھ
 barish:'بارش',sardi:'سردی',garmi:'گرمی',mausam:'موسم',wajah:'وجہ',waja:'وجہ',bimari:'بیماری',bimar:'بیمار',sehat:'صحت',
 parhai:'پڑھائی',parhna:'پڑھنا',parhein:'پڑھیں',parhen:'پڑھیں',likhein:'لکھیں',likhna:'لکھنا',kitab:'کتاب',kitabein:'کتابیں',kitabon:'کتابوں',copy:'کاپی',copies:'کاپیاں',pencil:'پنسل',bag:'بستہ',basta:'بستہ',uniform:'یونیفارم',homework:'ہوم ورک',kaam:'کام',kam:'کام',ghar:'گھر',
 test:'ٹیسٹ',exam:'امتحان',imtihan:'امتحان',paper:'پرچہ',papers:'پرچے',result:'نتیجہ',nateeja:'نتیجہ',marks:'نمبر',number:'نمبر',tayyari:'تیاری',taiyari:'تیاری',date:'تاریخ',tareekh:'تاریخ',sheet:'شیٹ',
-admission:'داخلہ',dakhla:'داخلہ',dakhilay:'داخلے',dakhle:'داخلے',fees:'فیس',fee:'فیس',muft:'مفت',free:'مفت',kitabain:'کتابیں',form:'فارم',bform:'بے فارم',cnic:'شناختی کارڈ',shanakhti:'شناختی',card:'کارڈ',tasveer:'تصویر',photo:'تصویر',documents:'دستاویزات',dastavezat:'دستاویزات',
+admission:'داخلہ',dakhla:'داخلہ',dakhilay:'داخلے',dakhle:'داخلے',fees:'فیس',fee:'فیس',zero:'صفر',muft:'مفت',free:'مفت',kitabain:'کتابیں',form:'فارم',bform:'بے فارم',cnic:'شناختی کارڈ',shanakhti:'شناختی',card:'کارڈ',tasveer:'تصویر',photo:'تصویر',documents:'دستاویزات',dastavezat:'دستاویزات',
 event:'پروگرام',program:'پروگرام',function:'تقریب',taqreeb:'تقریب',sports:'کھیل',khel:'کھیل',match:'میچ',muqabla:'مقابلہ',inaam:'انعام',inam:'انعام',shirkat:'شرکت',shareek:'شریک',mehman:'مہمان',
 notice:'اطلاع',ittila:'اطلاع',elaan:'اعلان',ailan:'اعلان',khabar:'خبر',zaroori:'ضروری',zaruri:'ضروری',aham:'اہم',khas:'خاص',khaas:'خاص',
 shukriya:'شکریہ',meharbani:'مہربانی',taawun:'تعاون',madad:'مدد',darkhwast:'درخواست',guzarish:'گزارش',tawajjo:'توجہ',dhyaan:'دھیان',khayal:'خیال',
@@ -2736,38 +2739,21 @@ function isEnglishMessage(t){
   const romanHits=words.filter(w=>ROMAN_URDU_WORDS[w] && EN_TO_URDU_WORDS[w]===undefined).length;
   return enHits>romanHits;
 }
-const AI_NOTICE_PRESETS={
- chutti:{urdu:'محترم والدین کو اطلاع دی جاتی ہے کہ سکول میں چھٹی ہوگی۔ بچے اس دن سکول نہ آئیں۔ اگلے دن معمول کے مطابق سکول کھلے گا، ان شاء اللہ۔',english:'Respected parents are informed that the school will remain closed for a holiday. Children should not come to school on that day. The school will reopen as usual the next day, In Sha Allah.'},
- timing:{urdu:'محترم والدین کو اطلاع دی جاتی ہے کہ سکول کے اوقات تبدیل کر دیے گئے ہیں۔ براہ کرم بچوں کو نئے وقت کے مطابق سکول بھیجیں۔',english:'Respected parents are informed that the school timing has been changed. Please send your children to school according to the new timing.'},
- event:{urdu:'خوشخبری! سکول میں ایک پروگرام کا انعقاد کیا جا رہا ہے۔ تمام بچے بھرپور شرکت کریں اور والدین سے بھی شرکت کی درخواست ہے۔',english:'Good news! A program is being arranged at the school. All children should participate fully, and parents are also requested to join.'},
- test:{urdu:'محترم والدین کو اطلاع دی جاتی ہے کہ بچوں کا ٹیسٹ لیا جائے گا۔ براہ کرم بچوں کو گھر پر تیاری کروائیں اور ٹیسٹ والے دن وقت پر سکول بھیجیں۔',english:'Respected parents are informed that a test of the children will be taken. Please help your children prepare at home and send them to school on time on the test day.'},
- admission:{urdu:'مدینہ پبلک سکول میں نرسری تا میٹرک داخلے جاری ہیں۔ تعلیم 100% مفت ہے: داخلہ مفت، کتابیں مفت اور ماہانہ فیس Rs. 0۔ داخلے کے لیے بچے کا بے فارم، والد اور والدہ کے شناختی کارڈ کی کاپی اور بچے کی تصویر لے کر سکول آئیں۔',english:'Admissions are open at Madina Public School from Nursery to Matric. Education is 100% free: free admission, free books and monthly fee Rs. 0. For admission, please bring the child B-Form, copies of father and mother CNIC, and the child photo to the school.'}
-};
-function buildAiNoticeBoth(topic, custom){
+function buildAiNoticeBoth(custom){
   let urduBody='', englishBody='';
   const short=String(custom||'').trim();
-  if(short){
-    if(isUrduScript(short)){ urduBody=short.replace(/\.$/,'۔'); if(!/[۔؟!]$/.test(urduBody)) urduBody+='۔'; englishBody=urduScriptToEnglish(short); }
-    else if(isEnglishMessage(short)){ englishBody=cleanEnglish(short); urduBody=englishToUrdu(short); }
-    else { urduBody=romanUrduToUrdu(short); englishBody=romanUrduToEnglish(short); }
-  }else{
-    const preset=AI_NOTICE_PRESETS[topic]||AI_NOTICE_PRESETS.chutti;
-    urduBody=preset.urdu; englishBody=preset.english;
-  }
+  if(isUrduScript(short)){ urduBody=short.replace(/\.$/,'۔'); if(!/[۔؟!]$/.test(urduBody)) urduBody+='۔'; englishBody=urduScriptToEnglish(short); }
+  else if(isEnglishMessage(short)){ englishBody=cleanEnglish(short); urduBody=englishToUrdu(short); }
+  else { urduBody=romanUrduToUrdu(short); englishBody=romanUrduToEnglish(short); }
+  // Fee hamesha Rs. 0 likhi jaye, PKR 0 ya fee zero nahi
+  englishBody=englishBody.replace(/\bPKR\s*0\b/gi,'Rs. 0').replace(/\bfee\s+zero\b/gi,'fee Rs. 0').replace(/\bzero\s+fee\b/gi,'Rs. 0 fee');
+  urduBody=urduBody.replace(/\bPKR\s*0\b/gi,'Rs. 0').replace(/فیس\s+(صفر|zero)/gi,'فیس Rs. 0').replace(/(صفر|zero)\s+فیس/gi,'Rs. 0 فیس');
   const urdu='📢 اطلاع برائے والدین\nمدینہ پبلک سکول، بستی کھوکھر آباد\n\nالسلام علیکم ورحمۃ اللہ!\n'+urduBody+'\n\nآپ کے تعاون کا شکریہ۔\n— غلام مصطفیٰ، پرنسپل\nمدینہ پبلک سکول، بستی کھوکھر آباد، تحصیل کروڑ، ضلع لیہ\nرابطہ: 03052604160';
   const english='📢 Notice for Parents\nMadina Public School, Basti Khokhar Abad\n\nAssalam-o-Alaikum!\n'+englishBody+'\n\nThank you for your cooperation.\n— Ghulam Mustafa, Principal\nMadina Public School, Basti Khokhar Abad, Tehsil Karor, District Layyah\nContact: 03052604160';
   return {urdu,english};
 }
-async function copyText(text){
-  try{ await navigator.clipboard.writeText(text); return true; }
-  catch(e){
-    const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.select();
-    let ok=false; try{ ok=document.execCommand('copy'); }catch(err){}
-    ta.remove(); return ok;
-  }
-}
-// AI Notice Writer: upar short message -> AI 2 version (Urdu+English) -> aik select -> aage bhejein -> send list
+// AI Notice Writer: upar short message khud likhein -> AI left English +
+// right Urdu box banaye -> aik select/changes -> neeche sirf Send option
 function aiNoticeSelectedLang(){
   const r=document.querySelector('input[name="aiNoticeLang"]:checked');
   return r?r.value:'urdu';
@@ -2775,47 +2761,52 @@ function aiNoticeSelectedLang(){
 function aiNoticeSelectedText(){
   return (aiNoticeSelectedLang()==='english'?$('aiNoticeOutputEnglish'):$('aiNoticeOutputUrdu')).value.trim();
 }
-function aiNoticeRefreshWa(){
-  $('aiNoticeWa').href='https://wa.me/?text='+encodeURIComponent(aiNoticeSelectedText());
+// Send list purane text par na jaye: select ya selected text change ho to
+// bani hui list saaf ho jati hai, dobara "Make Send List" dabana parega
+function aiNoticeClearSendList(msg){
+  const list=$('noticeList');
+  if(list && list.children.length){
+    list.innerHTML='';
+    if(msg) $('noticeMsg').textContent=msg;
+  }
+}
+function aiNoticeRefreshSelection(){
   $('aiCardUrdu').classList.toggle('selected',aiNoticeSelectedLang()==='urdu');
   $('aiCardEnglish').classList.toggle('selected',aiNoticeSelectedLang()==='english');
 }
-document.querySelectorAll('input[name="aiNoticeLang"]').forEach(r=>r.addEventListener('change',aiNoticeRefreshWa));
-$('aiCardUrdu').addEventListener('click',()=>{ document.querySelector('input[name="aiNoticeLang"][value="urdu"]').checked=true; aiNoticeRefreshWa(); });
-$('aiCardEnglish').addEventListener('click',()=>{ document.querySelector('input[name="aiNoticeLang"][value="english"]').checked=true; aiNoticeRefreshWa(); });
+function aiNoticeSelect(lang){
+  const changed=aiNoticeSelectedLang()!==lang;
+  document.querySelector('input[name="aiNoticeLang"][value="'+lang+'"]').checked=true;
+  aiNoticeRefreshSelection();
+  if(changed) aiNoticeClearSendList('Version change ho gaya hai. Dobara "Make Send List" dabayen taake select wala version jaye.');
+}
+document.querySelectorAll('input[name="aiNoticeLang"]').forEach(r=>r.addEventListener('change',()=>{
+  aiNoticeRefreshSelection();
+  aiNoticeClearSendList('Version change ho gaya hai. Dobara "Make Send List" dabayen taake select wala version jaye.');
+}));
+$('aiCardUrdu').addEventListener('click',()=>aiNoticeSelect('urdu'));
+$('aiCardEnglish').addEventListener('click',()=>aiNoticeSelect('english'));
+$('aiNoticeOutputUrdu').addEventListener('input',()=>{
+  if(aiNoticeSelectedLang()==='urdu') aiNoticeClearSendList('Message mein changes ho gaye hain. Dobara "Make Send List" dabayen taake naya text jaye.');
+});
+$('aiNoticeOutputEnglish').addEventListener('input',()=>{
+  if(aiNoticeSelectedLang()==='english') aiNoticeClearSendList('Message mein changes ho gaye hain. Dobara "Make Send List" dabayen taake naya text jaye.');
+});
 $('aiNoticeMake').addEventListener('click',()=>{
-  const topic=$('aiNoticeTopic').value;
   const custom=$('aiNoticeCustom').value.trim();
-  if(!custom && topic==='custom'){ $('aiNoticeMsg').textContent='⚠️ Pehle upar short message likhein, phir "AI 2 Version Banaye" dabayen.'; $('aiNoticeCustom').focus(); return; }
-  const both=buildAiNoticeBoth(topic,custom);
-  $('aiNoticeOutputUrdu').value=both.urdu;
+  if(!custom){ $('aiNoticeMsg').textContent='⚠️ Pehle upar short message likhein.'; $('aiNoticeCustom').focus(); return; }
+  const both=buildAiNoticeBoth(custom);
   $('aiNoticeOutputEnglish').value=both.english;
+  $('aiNoticeOutputUrdu').value=both.urdu;
   document.querySelector('input[name="aiNoticeLang"][value="urdu"]').checked=true;
+  aiNoticeRefreshSelection();
   $('aiNoticeVersions').style.display='block';
-  aiNoticeRefreshWa();
-  $('noticeSendWrap').style.display='none';
-  $('noticeText').value='';
-  $('noticeMsg').textContent='';
-  $('noticeList').innerHTML='';
-  $('aiNoticeMsg').textContent='2 version tayyar hain ✓ Urdu version select hai. Jo version bhejna hai us card par tap karein, phir "✓ Ye Version Aage Bhejein" dabayen.';
-  $('aiNoticeVersions').scrollIntoView({behavior:'smooth',block:'start'});
-});
-$('aiNoticeOutputUrdu').addEventListener('input',aiNoticeRefreshWa);
-$('aiNoticeOutputEnglish').addEventListener('input',aiNoticeRefreshWa);
-$('aiNoticeCopy').addEventListener('click',async()=>{
-  const text=aiNoticeSelectedText();
-  if(!text){ $('aiNoticeMsg').textContent='Pehle upar short message likh kar "AI 2 Version Banaye" dabayen.'; return; }
-  $('aiNoticeMsg').textContent=(await copyText(text))?'Select kiya hua version copy ho gaya ✓':'Copy nahi ho saka, text select karke copy karein.';
-});
-$('aiNoticeOk').addEventListener('click',()=>{
-  const text=aiNoticeSelectedText();
-  if(!text){ $('aiNoticeMsg').textContent='Pehle upar short message likh kar "AI 2 Version Banaye" dabayen.'; return; }
-  $('noticeText').value=text;
-  $('noticeList').innerHTML='';
   $('noticeSendWrap').style.display='block';
   $('noticeClassWrap').style.display=$('noticeTo').value==='class'?'block':'none';
+  $('noticeList').innerHTML='';
   $('noticeMsg').textContent='Ab select karein message kis ko karna hai: Staff, Parents, All School ya Class. Phir "Make Send List" dabayen.';
-  $('noticeSendWrap').scrollIntoView({behavior:'smooth',block:'start'});
+  $('aiNoticeMsg').textContent='2 version tayyar hain ✓ Left English, right Urdu. Urdu version select hai — jo bhejna hai woh select karein ya changes kar lein, phir neeche se send karein.';
+  $('aiNoticeVersions').scrollIntoView({behavior:'smooth',block:'start'});
 });
 
 // ---- AI Assistant cards (har page) ----
