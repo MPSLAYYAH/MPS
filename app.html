@@ -424,7 +424,7 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
-  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards */
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates */
   #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
   .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
   .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
@@ -437,7 +437,7 @@
   .svcSubjRow input{padding:9px;font-size:14px}
   .svcSubjRow .btn{margin-top:0}
   .svcMsg.err{color:#b91c1c;font-weight:800}
-  /* Services home: pehle sirf 5 cards, click par wohi service khulay */
+  /* Services home: pehle sirf 6 cards, click par wohi service khulay */
   .svcHome{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:16px auto}
   .svcMenuCard{font:inherit;text-align:left;cursor:pointer;border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px 18px;color:#1f2937;width:100%}
   .svcMenuCard:hover,.svcMenuCard:focus{border-color:#14b8a6;box-shadow:0 5px 0 #14b8a6,0 12px 22px #0002;outline:none}
@@ -507,6 +507,36 @@
   .svcTtTable select{margin-top:5px;color:#374151}
   .svcTtWarn{display:none;background:#fffbeb;border:2px solid #f59e0b;color:#92400e;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px;font-weight:700;line-height:1.6;text-align:left}
   @media(max-width:560px){.svcSubjRow{grid-template-columns:1fr 84px auto}.svcCard{padding:14px 12px}}
+  /* Certificates (Services, Principal only): Character + Experience,
+     sample v4 design, neeche live Preview A4 jaisa screen-fit */
+  .certWarn{display:none;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c;border-radius:10px;padding:8px 11px;margin-top:8px;font-size:13.5px;font-weight:700}
+  .certIssuedList{max-height:300px;overflow-y:auto;margin-top:8px}
+  .certIssuedRow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border:1.5px solid #99f6e4;border-radius:12px;padding:9px 12px;margin-top:8px;background:#fff;text-align:left}
+  .certIssuedRow b{color:#14532d}
+  .certIssuedRow small{display:block;color:#6b7280}
+  .certIssuedRow .btn{margin-top:0}
+  .certPreview{margin-top:14px}
+  .certPreview h4{margin:0 0 8px;text-align:center;color:#115e59;font-size:16px}
+  .certPage{background:#fff;border:3px solid #0b5e2e;outline:1.5px solid #d4af37;outline-offset:-9px;aspect-ratio:210/297;width:100%;max-width:640px;margin:0 auto;padding:5.5% 6.5% 4%;box-sizing:border-box;position:relative;color:#191919;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;overflow:hidden}
+  .certHead{display:flex;gap:12px;align-items:center}
+  .certHead img{width:17%;max-width:84px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:2px solid #be9119}
+  .certHeadTxt{flex:1;text-align:center;min-width:0}
+  .certSchool{font-size:clamp(15px,4.6vw,27px);font-weight:900;color:#074220;letter-spacing:.4px;line-height:1.15}
+  .certAddr{font-family:Arial,sans-serif;font-size:clamp(9px,2.5vw,14px);color:#555;margin-top:2px}
+  .certMotto{font-size:clamp(9.5px,2.7vw,15px);color:#be9119;margin-top:2px}
+  .certRule{border-top:4px solid #0b5e2e;border-bottom:1.5px solid #d4af37;height:3px;margin:10px 0 6px}
+  .certContact{font-family:Arial,sans-serif;text-align:center;font-size:clamp(8.5px,2.4vw,13px);color:#555}
+  .certSerialRow{display:flex;justify-content:space-between;gap:10px;font-family:Arial,sans-serif;font-weight:800;font-size:clamp(9px,2.6vw,14px);margin:12px 0 4px}
+  .certTitle{align-self:center;background:#0b5e2e;color:#fff;font-weight:900;letter-spacing:.5px;border-radius:12px;padding:7px 22px;font-size:clamp(13px,4vw,23px);margin:8px 0 4px;text-align:center}
+  .certToWhom{text-align:center;color:#be9119;font-family:Arial,sans-serif;font-weight:900;letter-spacing:1px;font-size:clamp(9px,2.7vw,15px);margin:8px 0 4px}
+  .certBody{font-size:clamp(11px,3.15vw,17.5px);line-height:1.72;text-align:justify}
+  .certBody p{margin:10px 0}
+  .certSign{margin-top:auto;align-self:flex-end;text-align:right;font-family:Arial,sans-serif}
+  .certSignLine{border-top:2px solid #191919;width:210px;max-width:52vw;margin:26px 0 6px auto}
+  .certIssuing{color:#be9119;font-weight:900;font-size:clamp(9px,2.5vw,13.5px)}
+  .certSignName{color:#074220;font-weight:900;font-size:clamp(12px,3.4vw,19px)}
+  .certSignSmall{font-size:clamp(9.5px,2.7vw,14.5px);line-height:1.5}
+  .certFooter{background:#0b5e2e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:clamp(8px,2.3vw,12.5px);padding:8px 6px;margin:14px -2% -1%}
 </style>
 </head>
 <body>
@@ -943,6 +973,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="certificates">
+      <h3>📜 Certificates</h3>
+      <ul>
+        <li>Student Character Certificate</li>
+        <li>Teacher Experience Certificate</li>
+        <li>Professional tehreer khud generate</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
   </div>
   <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
 
@@ -1090,6 +1129,85 @@
     <input type="file" id="idPhotoFile" accept="image/*" style="display:none">
     <p class="svcTtNote">Photo is session mein yaad rahe gi, class/all print mein lagi hui photo aa jaye gi. Card A4 par asal ID card size (54×86mm) mein print hota hai, ek page par 9 card dashed cut line ke sath.</p>
     <div class="msg svcMsg" id="idMsg"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelCertificates">
+    <h3>📜 Certificates</h3>
+    <div class="pa">
+      <button type="button" id="certKindCharacter" class="selP">🎓 Character Certificate</button>
+      <button type="button" id="certKindExperience">👩‍🏫 Experience Certificate</button>
+    </div>
+
+    <div id="certCharacterBox">
+      <label>Student list se select karein <span class="opt">(Optional — khane khud bhar jayen ge, warna khud likhein)</span></label>
+      <select id="certStuSelect"><option value="">— Khud likhein (Manual) —</option></select>
+      <div class="row">
+        <div><label>Student Name *</label><input id="certStuName" placeholder="Student ka naam"></div>
+        <div><label>Father Name *</label><input id="certFatherName" placeholder="Father ka naam"></div>
+      </div>
+      <div class="row">
+        <div><label>Registration No</label><input id="certRegNo" placeholder="e.g. MPS-101"></div>
+        <div><label>Class *</label><input id="certClass" list="certClassList" placeholder="e.g. 5"></div>
+      </div>
+      <datalist id="certClassList"></datalist>
+      <div class="row">
+        <div><label>Boy / Girl</label>
+          <select id="certStuGender"><option value="Boy">Boy</option><option value="Girl">Girl</option></select></div>
+        <div><label>Conduct</label>
+          <select id="certConduct"><option>Good</option><option selected>Very Good</option><option>Excellent</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>From (Month / Year)</label><input id="certFromMonth" type="month"></div>
+        <div><label>To (Month / Year)</label><input id="certToMonth" type="month"></div>
+      </div>
+      <label>Purpose <span class="opt">(Optional — e.g. admission to college)</span></label>
+      <input id="certPurpose" placeholder="Purpose likhein, khali bhi chhor sakte hain">
+    </div>
+
+    <div id="certExperienceBox" style="display:none">
+      <label>Staff list se select karein <span class="opt">(Optional — naam/designation khud bhar jaye ga, warna khud likhein)</span></label>
+      <select id="certStaffSelect"><option value="">— Khud likhein (Manual) —</option></select>
+      <div class="row">
+        <div><label>Teacher Name *</label><input id="certTeacherName" placeholder="Teacher ka naam"></div>
+        <div><label>CNIC</label><input id="certTeacherCnic" inputmode="numeric" placeholder="00000-0000000-0"></div>
+      </div>
+      <div class="certWarn" id="certCnicWarn"></div>
+      <div class="row">
+        <div><label>Designation</label>
+          <select id="certDesignation"><option>Teacher</option><option>Head Teacher</option></select></div>
+        <div><label>Male / Female</label>
+          <select id="certTeacherGender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>From Date *</label><input id="certFromDate" type="date"></div>
+        <div><label>To Date</label><input id="certToDate" type="date"></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="certTillDate" style="width:auto;margin:0"> Till Date (abhi bhi parha rahe hain)</label>
+      <label>Performance</label>
+      <select id="certPerformance"><option>Good</option><option selected>Very Good</option><option>Excellent</option></select>
+    </div>
+
+    <div class="row">
+      <div><label>Certificate Date</label><input id="certDate" type="date"></div>
+      <div><label>Issuing Authority CNIC <span class="opt">(Principal ka CNIC, ek dafa Save karein)</span></label>
+        <input id="certIssuingCnic" inputmode="numeric" placeholder="00000-0000000-0"></div>
+    </div>
+    <div class="certWarn" id="certIssuingWarn"></div>
+    <div class="svcBtnRow">
+      <button class="btn grey small" id="certSaveIssuing" type="button">💾 Save Issuing CNIC</button>
+      <button class="btn gold small printBtn" id="certIssuePrint" type="button">🖨 Issue &amp; Print</button>
+    </div>
+    <p class="svcTtNote">Preview mein agla Serial No show hota hai — <b>Issue &amp; Print</b> dabane par hi serial pakka assign hokar record mehfooz hota hai. Issuing CNIC na likha ho to certificate par khali CNIC line print hogi.</p>
+    <div class="msg svcMsg" id="certMsg"></div>
+
+    <div class="certPreview">
+      <h4>👁 Preview</h4>
+      <div id="certPreview"></div>
+    </div>
+
+    <h4 class="svcSubHead">📚 Issued Certificates</h4>
+    <p class="svcTtNote" style="text-align:left">Dobara wohi certificate chahiye to <b>Reprint</b> dabayen — wohi purana Serial No ayega, naya serial zaya nahi hoga.</p>
+    <div class="certIssuedList" id="certIssuedList"></div>
   </div>
 </section>
 <section id="payment">
@@ -1642,6 +1760,7 @@ async function loadStudents(){
   try{ renderBformMsg(); }catch(e){}
   try{ svcUpdateCounts(); }catch(e){}
   try{ if($('svcPanelIdCards')&&$('svcPanelIdCards').classList.contains('open')) idRefresh(); }catch(e){}
+  try{ if($('svcPanelCertificates')&&$('svcPanelCertificates').classList.contains('open')) certRefreshLists(); }catch(e){}
   // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
   try{ loadTodayGraph(); }catch(e){}
@@ -2638,6 +2757,7 @@ async function loadStaff(){
     acts.appendChild(eb); acts.appendChild(db); d.appendChild(acts); grid.appendChild(d);
   });
   try{ if($('svcPanelIdCards')&&$('svcPanelIdCards').classList.contains('open')) idRefresh(); }catch(e){}
+  try{ if($('svcPanelCertificates')&&$('svcPanelCertificates').classList.contains('open')) certRefreshLists(); }catch(e){}
 }
 $('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa','sSalary'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
@@ -3943,10 +4063,10 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
-// Services home par sirf 5 cards; card click par wohi service complete
+// Services home par sirf 6 cards; card click par wohi service complete
 // khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
 // render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -3958,6 +4078,7 @@ function svcOpenService(name){
   if($('svcBackWrap')) $('svcBackWrap').style.display='block';
   Object.entries(SVC_PANELS).forEach(([key,id])=>{ if($(id)) $(id).classList.toggle('open', key===name); });
   if(name==='idcards' && typeof idRefresh==='function') idRefresh();
+  if(name==='certificates' && typeof certOpen==='function') certOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
@@ -5587,6 +5708,420 @@ function idInit(){
   idSetKind('student');
 }
 
+// ---- Certificates (Services, Principal only) ----
+// Student Character Certificate: Student Name, Father Name,
+// Registration No aur Class Principal khud add karta hai (student
+// list se select karne par ye khane khud bhar jate hain, manual
+// likh kar kisi bhi student ka ban sakta hai), baqi professional
+// tehreer khud generate hoti hai. Teacher Experience Certificate:
+// Teacher Name, CNIC, Teacher/Head Teacher option, From-To/Till
+// Date, tehreer khud professional. Neeche Issuing Authority block:
+// Ghulam Mustafa, Principal, contact aur CNIC (ek dafa Save karne
+// par server mehfooz, sirf Principal ko milta hai). Serial har type
+// aur saal alag (MPS-CC-001-26 / MPS-EC-001-26); Preview se serial
+// zaya nahi hota, Issue & Print par pakka assign + record save,
+// Reprint wohi serial ke sath. Staff ko ye panel/endpoints nahi.
+let certKind='character';       // 'character' ya 'experience'
+let certCounters={character:{},experience:{}};
+let certIssued=[];
+let certLoaded=false;
+let certIssuingDirty=false;
+const CERT_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function certDigits(v){ return String(v||'').replace(/[^0-9]/g,''); }
+function certFormatCnic(v){
+  const d=certDigits(v).slice(0,13);
+  if(d.length<=5) return d;
+  if(d.length<=12) return d.slice(0,5)+'-'+d.slice(5);
+  return d.slice(0,5)+'-'+d.slice(5,12)+'-'+d.slice(12);
+}
+function certCnicValidOrEmpty(v){ const d=certDigits(v); return d.length===0||d.length===13; }
+function certMonthLabel(v){
+  const m=/^(\d{4})-(\d{2})$/.exec(String(v||''));
+  if(!m) return '';
+  const mon=CERT_MONTHS[Number(m[2])-1];
+  return mon?mon+' '+m[1]:'';
+}
+function certDateLabel(v){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||''));
+  return m?m[3]+'-'+m[2]+'-'+m[1]:'';
+}
+function certClassLabel(v){
+  const t=String(v||'').trim();
+  if(!t) return 'Class ____________';
+  return /^class\s/i.test(t)?t:'Class '+t;
+}
+function certNextSerial(kind){
+  const date=($('certDate')&&$('certDate').value)||today();
+  const year=date.slice(0,4);
+  const prefix=kind==='character'?'MPS-CC-':'MPS-EC-';
+  if(!certLoaded) return prefix+'___-'+year.slice(2);
+  const num=((certCounters[kind]||{})[year]||0)+1;
+  return prefix+String(num).padStart(3,'0')+'-'+year.slice(2);
+}
+function certCharFields(){
+  return {
+    studentName:$('certStuName').value.trim(),
+    fatherName:$('certFatherName').value.trim(),
+    registrationNo:$('certRegNo').value.trim(),
+    class:$('certClass').value.trim(),
+    gender:$('certStuGender').value,
+    conduct:$('certConduct').value,
+    fromMonth:$('certFromMonth').value,
+    toMonth:$('certToMonth').value,
+    purpose:$('certPurpose').value.trim()
+  };
+}
+function certExpFields(){
+  return {
+    teacherName:$('certTeacherName').value.trim(),
+    cnic:certFormatCnic($('certTeacherCnic').value),
+    designation:$('certDesignation').value,
+    fromDate:$('certFromDate').value,
+    toDate:$('certToDate').value,
+    tillDate:$('certTillDate').checked,
+    gender:$('certTeacherGender').value,
+    performance:$('certPerformance').value
+  };
+}
+function certCharParas(f){
+  const girl=f.gender==='Girl';
+  const rel=girl?'daughter':'son', his=girl?'her':'his', he=girl?'She':'He', him=girl?'her':'him';
+  const name=f.studentName||'____________', father=f.fatherName||'____________';
+  const reg=f.registrationNo?idRegDisplay(f.registrationNo):'';
+  const from=certMonthLabel(f.fromMonth), to=certMonthLabel(f.toMonth);
+  let period='';
+  if(from&&to) period=' from '+from+' to '+to;
+  else if(from) period=' since '+from;
+  else if(to) period=' until '+to;
+  const purpose=String(f.purpose||'').trim().replace(/\.+$/,'');
+  return [
+    'This is to certify that '+name+', '+rel+' of '+father
+      +(reg?', bearing Registration No. '+reg:'')
+      +', is a bona fide student of '+certClassLabel(f.class)
+      +' at Madina Public School, Basti Khokhar Abad, Tehsil Karor, District Layyah.',
+    'During '+his+' stay at this institution'+period+', '+his
+      +' character and conduct have remained '+(f.conduct||'Very Good')+'. '
+      +he+' is punctual, disciplined, obedient and well-mannered. '
+      +he+' bears a good moral character, respects '+his
+      +' teachers and maintains cordial relations with '+his+' fellow students.',
+    'This certificate is issued on '+his+' request'
+      +(purpose?' for '+purpose:'')
+      +'. We wish '+him+' every success in '+his+' future academic career and life.'
+  ];
+}
+function certTeacherCleanName(name){
+  let t=String(name||'').trim();
+  while(/^(mr|mrs|ms|miss|sir|madam|teacher)\.?\s+/i.test(t))
+    t=t.replace(/^(mr|mrs|ms|miss|sir|madam|teacher)\.?\s+/i,'').trim();
+  return t||'____________';
+}
+function certExpParas(f){
+  const female=f.gender==='Female';
+  const title=female?'Ms. ':'Mr. ', his=female?'her':'his', he=female?'She':'He', him=female?'her':'him';
+  const cnic=certDigits(f.cnic).length===13?certFormatCnic(f.cnic):'';
+  const desig=f.designation==='Head Teacher'?'Head Teacher':'Teacher';
+  const from=certDateLabel(f.fromDate)||'____________';
+  const serving=f.tillDate
+    ? 'has been serving at Madina Public School, Basti Khokhar Abad, Tehsil Karor, District Layyah, as '+desig+' since '+from+'.'
+    : 'has served at Madina Public School, Basti Khokhar Abad, Tehsil Karor, District Layyah, as '+desig+' from '+from+' to '+(certDateLabel(f.toDate)||'____________')+'.';
+  const quality=desig==='Head Teacher'?'leadership':'teaching';
+  return [
+    'This is to certify that '+title+certTeacherCleanName(f.teacherName)
+      +(cnic?', CNIC No. '+cnic+',':'')+' '+serving,
+    'During '+his+' tenure at this institution, '+he.toLowerCase()
+      +' discharged '+his+' duties with utmost dedication, honesty and professionalism. '
+      +(female?'Her':'His')+' '+quality+', punctuality and discipline '
+      +(f.tillDate?'remain':'remained')+' exemplary. '
+      +he+' '+(f.tillDate?'maintains':'maintained')
+      +' cordial relations with the staff, students and parents, and '+his
+      +' work and conduct have been found '+(f.performance||'Very Good')+'.',
+    he+' bears a good moral character. This certificate is issued on '+his
+      +' request, and we wish '+him+' every success in '+his+' future professional career.'
+  ];
+}
+// data: {kind, serial, date, issuingCnic, fields}
+function certPageHtml(data){
+  const logo=window.location.origin+'/logo.jpg';
+  const paras=data.kind==='character'?certCharParas(data.fields):certExpParas(data.fields);
+  const title=data.kind==='character'?'CHARACTER CERTIFICATE':'EXPERIENCE CERTIFICATE';
+  const issuing=certDigits(data.issuingCnic).length===13
+    ? certFormatCnic(data.issuingCnic) : '___________________';
+  return '<div class="certPage">'
+    +'<div class="certHead"><img src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div class="certHeadTxt"><div class="certSchool">MADINA PUBLIC SCHOOL</div>'
+    +'<div class="certAddr">Basti Khokhar Abad, Tehsil Karor, District Layyah</div>'
+    +'<div class="certMotto">Building Nation With Quality Education</div></div></div>'
+    +'<div class="certRule"></div>'
+    +'<div class="certContact">Contact: 03052604160 &nbsp;&bull;&nbsp; Email: mps.lyh@gmail.com</div>'
+    +'<div class="certSerialRow"><span>Serial No: '+escHtml(data.serial)+'</span>'
+    +'<span>Date: '+escHtml(certDateLabel(data.date)||data.date||'')+'</span></div>'
+    +'<div class="certTitle">'+title+'</div>'
+    +'<div class="certToWhom">TO WHOM IT MAY CONCERN</div>'
+    +'<div class="certBody">'+paras.map(p=>'<p>'+escHtml(p)+'</p>').join('')+'</div>'
+    +'<div class="certSign"><div class="certSignLine"></div>'
+    +'<div class="certIssuing">Issuing Authority</div>'
+    +'<div class="certSignName">Ghulam Mustafa</div>'
+    +'<div class="certSignSmall">Principal, Madina Public School<br>'
+    +'Contact: 03052604160<br>CNIC: '+escHtml(issuing)+'</div></div>'
+    +'<div class="certFooter">100% FREE Education &nbsp;&bull;&nbsp; Nursery to Matric &nbsp;&bull;&nbsp; Affiliated with PEF-FAS</div>'
+    +'</div>';
+}
+function certPreviewData(){
+  return {
+    kind:certKind,
+    serial:certNextSerial(certKind),
+    date:($('certDate')&&$('certDate').value)||today(),
+    issuingCnic:certFormatCnic($('certIssuingCnic').value),
+    fields:certKind==='character'?certCharFields():certExpFields()
+  };
+}
+function certWarn(id,text){
+  const el=$(id); if(!el) return;
+  el.textContent=text||'';
+  el.style.display=text?'block':'none';
+}
+function certRenderPreview(){
+  if(appRole==='staff' || !$('certPreview')) return;
+  const cnicBad=!certCnicValidOrEmpty($('certTeacherCnic').value);
+  certWarn('certCnicWarn', cnicBad
+    ? '⚠️ Teacher CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.' : '');
+  const issuingBad=!certCnicValidOrEmpty($('certIssuingCnic').value);
+  certWarn('certIssuingWarn', issuingBad
+    ? '⚠️ Issuing Authority CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.' : '');
+  $('certToDate').disabled=$('certTillDate').checked;
+  $('certPreview').innerHTML=certPageHtml(certPreviewData());
+}
+function certSetKind(kind){
+  certKind=kind==='experience'?'experience':'character';
+  $('certKindCharacter').classList.toggle('selP',certKind==='character');
+  $('certKindExperience').classList.toggle('selP',certKind==='experience');
+  $('certCharacterBox').style.display=certKind==='character'?'':'none';
+  $('certExperienceBox').style.display=certKind==='experience'?'':'none';
+  svcMsg('certMsg','','');
+  certRenderPreview();
+}
+function certRefreshLists(){
+  if(appRole==='staff') return;
+  const stuSel=$('certStuSelect'), staffSel=$('certStaffSelect');
+  if(!stuSel||!staffSel) return;
+  const keepStu=stuSel.value, keepStaff=staffSel.value;
+  stuSel.innerHTML='<option value="">— Khud likhein (Manual) —</option>';
+  activeStudents().slice()
+    .sort((a,b)=>(CLASSES.indexOf(a.class)-CLASSES.indexOf(b.class))||String(a.name||'').localeCompare(String(b.name||'')))
+    .forEach(s=>{
+      const o=document.createElement('option'); o.value=s.id;
+      o.textContent=(s.name||'')+' — '+certClassLabel(s.class)+' — '+idRegDisplay(s.registrationNo);
+      stuSel.appendChild(o);
+    });
+  stuSel.value=keepStu;
+  staffSel.innerHTML='<option value="">— Khud likhein (Manual) —</option>';
+  (staffMembers||[]).forEach(s=>{
+    const o=document.createElement('option'); o.value=s.id;
+    o.textContent=(s.name||'')+' — '+(s.role||'Teacher');
+    staffSel.appendChild(o);
+  });
+  staffSel.value=keepStaff;
+}
+function certRenderIssued(){
+  const box=$('certIssuedList'); if(!box) return;
+  box.innerHTML='';
+  if(!certIssued.length){
+    box.innerHTML='<p class="svcTtNote" style="text-align:left">Abhi koi certificate issue nahi hua.</p>';
+    return;
+  }
+  certIssued.slice().reverse().forEach(rec=>{
+    const row=document.createElement('div'); row.className='certIssuedRow';
+    const name=rec.type==='character'?(rec.fields.studentName||''):(rec.fields.teacherName||'');
+    const sub=rec.type==='character'
+      ? '🎓 Character • '+certClassLabel(rec.fields.class)
+      : '👩‍🏫 Experience • '+(rec.fields.designation||'Teacher');
+    const left=document.createElement('div');
+    const b=document.createElement('b'); b.textContent=rec.serial+' — '+name;
+    const sm=document.createElement('small');
+    sm.textContent=sub+' • Date: '+(certDateLabel(rec.date)||rec.date||'');
+    left.appendChild(b); left.appendChild(sm);
+    const btn=document.createElement('button');
+    btn.className='btn grey small'; btn.type='button'; btn.textContent='🖨 Reprint';
+    btn.addEventListener('click',()=>certPrintRecord(rec));
+    row.appendChild(left); row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+async function certLoad(){
+  if(appRole==='staff') return;
+  try{
+    const data=await api('/api/certificates');
+    certCounters=data.counters||{character:{},experience:{}};
+    certIssued=Array.isArray(data.issued)?data.issued:[];
+    certLoaded=true;
+    if(!certIssuingDirty) $('certIssuingCnic').value=data.issuingCnic||'';
+  }catch(e){
+    svcMsg('certMsg','Certificates load nahi hue: '+e.message,'err');
+  }
+  certRenderIssued();
+  certRenderPreview();
+}
+function certOpen(){
+  if(appRole==='staff') return;
+  certRefreshLists();
+  certRenderPreview();
+  certLoad();
+}
+function certValidate(){
+  const missing=[];
+  if(certKind==='character'){
+    const f=certCharFields();
+    if(!f.studentName) missing.push('Student Name');
+    if(!f.fatherName) missing.push('Father Name');
+    if(!f.class) missing.push('Class');
+  }else{
+    const f=certExpFields();
+    if(!f.teacherName) missing.push('Teacher Name');
+    if(!f.fromDate) missing.push('From Date');
+    if(!f.tillDate&&!f.toDate) missing.push('To Date');
+    if(!certCnicValidOrEmpty($('certTeacherCnic').value))
+      return 'Teacher CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.';
+    if(f.fromDate&&f.toDate&&!f.tillDate&&f.toDate<f.fromDate)
+      return 'To Date is before From Date. Please check the dates.';
+  }
+  if(!certCnicValidOrEmpty($('certIssuingCnic').value))
+    return 'Issuing Authority CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.';
+  if(missing.length) return 'Please fill: '+missing.join(', ')+'.';
+  return '';
+}
+function certPrintCss(){
+  return '@page{size:A4 portrait;margin:0}'
+    +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{margin:0;background:#fff}'
+    +'.certPage{background:#fff;border:4px solid #0b5e2e;outline:2px solid #d4af37;outline-offset:-13px;'
+    +'width:210mm;height:296mm;padding:15mm 16mm 10mm;position:relative;color:#191919;'
+    +"font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;overflow:hidden}"
+    +'.certHead{display:flex;gap:16px;align-items:center}'
+    +'.certHead img{width:27mm;height:27mm;border-radius:50%;object-fit:cover;border:2.5px solid #be9119}'
+    +'.certHeadTxt{flex:1;text-align:center}'
+    +'.certSchool{font-size:25pt;font-weight:900;color:#074220;letter-spacing:.5px;line-height:1.15}'
+    +'.certAddr{font-family:Arial,sans-serif;font-size:12.5pt;color:#555;margin-top:3px}'
+    +'.certMotto{font-size:13pt;color:#be9119;margin-top:3px}'
+    +'.certRule{border-top:5px solid #0b5e2e;border-bottom:2px solid #d4af37;height:4px;margin:14px 0 8px}'
+    +'.certContact{font-family:Arial,sans-serif;text-align:center;font-size:11.5pt;color:#555}'
+    +'.certSerialRow{display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-weight:800;font-size:12pt;margin:18px 0 6px}'
+    +'.certTitle{align-self:center;background:#0b5e2e;color:#fff;font-weight:900;letter-spacing:.5px;border-radius:14px;padding:9px 30px;font-size:20pt;margin:10px 0 6px;text-align:center}'
+    +'.certToWhom{text-align:center;color:#be9119;font-family:Arial,sans-serif;font-weight:900;letter-spacing:1.2px;font-size:13pt;margin:12px 0 6px}'
+    +'.certBody{font-size:14.5pt;line-height:1.78;text-align:justify}'
+    +'.certBody p{margin:14px 0}'
+    +'.certSign{margin-top:auto;align-self:flex-end;text-align:right;font-family:Arial,sans-serif}'
+    +'.certSignLine{border-top:2.5px solid #191919;width:62mm;margin:14mm 0 7px auto}'
+    +'.certIssuing{color:#be9119;font-weight:900;font-size:11.5pt}'
+    +'.certSignName{color:#074220;font-weight:900;font-size:16pt}'
+    +'.certSignSmall{font-size:12pt;line-height:1.55}'
+    +'.certFooter{background:#0b5e2e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:11pt;padding:10px 6px;margin:16px -4mm 0}';
+}
+function certWritePrint(w,data){
+  const title=data.kind==='character'?'Character Certificate':'Experience Certificate';
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'
+    +escHtml(title+' '+data.serial)+'</title><style>'+certPrintCss()+'</style></head><body>'
+    +certPageHtml(data)+'</body></html>');
+  w.document.close(); w.focus();
+  setTimeout(()=>{ try{w.print();}catch(e){} },350);
+}
+function certPrintRecord(rec){
+  if(appRole==='staff') return;
+  const w=window.open('','_blank');
+  if(!w){ svcMsg('certMsg','Print window nahi khula. Browser mein pop-up allow karke dobara try karein.','err'); return; }
+  certWritePrint(w,{kind:rec.type,serial:rec.serial,date:rec.date,issuingCnic:rec.issuingCnic||'',fields:rec.fields||{}});
+}
+async function certIssuePrint(){
+  if(appRole==='staff') return;
+  const err=certValidate();
+  if(err){ svcMsg('certMsg','⚠️ '+err,'err'); certRenderPreview(); return; }
+  // Print window click ke sath hi kholo taake pop-up blocker na rokay.
+  const w=window.open('','_blank');
+  if(!w){ svcMsg('certMsg','Print window nahi khula. Browser mein pop-up allow karke dobara try karein.','err'); return; }
+  const btn=$('certIssuePrint'); btn.disabled=true;
+  try{
+    const data=await api('/api/certificates/issue',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        type:certKind,
+        date:$('certDate').value||today(),
+        fields:certKind==='character'?certCharFields():certExpFields()
+      })
+    });
+    const rec=data.record;
+    if(data.counters) certCounters=data.counters;
+    certLoaded=true;
+    certIssued.push(rec);
+    certRenderIssued(); certRenderPreview();
+    svcMsg('certMsg','✅ Certificate issue ho gaya — Serial No: '+rec.serial,'ok');
+    certWritePrint(w,{kind:rec.type,serial:rec.serial,date:rec.date,issuingCnic:rec.issuingCnic||'',fields:rec.fields||{}});
+  }catch(e){
+    try{w.close();}catch(e2){}
+    svcMsg('certMsg','Certificate issue nahi hua: '+e.message,'err');
+  }finally{ btn.disabled=false; }
+}
+async function certSaveIssuing(){
+  if(appRole==='staff') return;
+  if(!certCnicValidOrEmpty($('certIssuingCnic').value)){
+    svcMsg('certMsg','⚠️ Issuing Authority CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.','err');
+    certRenderPreview(); return;
+  }
+  try{
+    const data=await api('/api/certificates/issuing-cnic',{
+      method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cnic:$('certIssuingCnic').value})
+    });
+    certIssuingDirty=false;
+    $('certIssuingCnic').value=data.issuingCnic||'';
+    svcMsg('certMsg',data.issuingCnic
+      ? '✅ Issuing Authority CNIC save ho gaya, ab har certificate par khud ayega.'
+      : '✅ Issuing Authority CNIC khali save ho gaya, certificate par khali CNIC line print hogi.','ok');
+    certRenderPreview();
+  }catch(e){ svcMsg('certMsg','CNIC save nahi hua: '+e.message,'err'); }
+}
+function certInit(){
+  if(!$('svcPanelCertificates')) return;
+  $('certDate').value=today();
+  $('certToMonth').value=today().slice(0,7);
+  $('certToDate').value=today();
+  const dl=$('certClassList');
+  CLASSES.forEach(c=>{
+    const o=document.createElement('option'); o.value=c; o.label='Class '+c; dl.appendChild(o);
+  });
+  $('certKindCharacter').addEventListener('click',()=>certSetKind('character'));
+  $('certKindExperience').addEventListener('click',()=>certSetKind('experience'));
+  $('certStuSelect').addEventListener('change',()=>{
+    const s=activeStudents().find(x=>String(x.id)===String($('certStuSelect').value));
+    if(!s) return;
+    $('certStuName').value=s.name||'';
+    $('certFatherName').value=s.fatherName||'';
+    $('certRegNo').value=s.registrationNo?idRegDisplay(s.registrationNo):'';
+    $('certClass').value=s.class||'';
+    if(s.gender==='Female') $('certStuGender').value='Girl';
+    else if(s.gender==='Male') $('certStuGender').value='Boy';
+    certRenderPreview();
+  });
+  $('certStaffSelect').addEventListener('change',()=>{
+    const s=(staffMembers||[]).find(x=>String(x.id)===String($('certStaffSelect').value));
+    if(!s) return;
+    $('certTeacherName').value=s.name||'';
+    $('certDesignation').value=(s.role==='Head Teacher')?'Head Teacher':'Teacher';
+    if(s.gender==='Female') $('certTeacherGender').value='Female';
+    else if(s.gender==='Male') $('certTeacherGender').value='Male';
+    certRenderPreview();
+  });
+  $('svcPanelCertificates').addEventListener('input',e=>{
+    if(e.target.id==='certTeacherCnic'||e.target.id==='certIssuingCnic'){
+      e.target.value=certFormatCnic(e.target.value);
+      if(e.target.id==='certIssuingCnic') certIssuingDirty=true;
+    }
+    certRenderPreview();
+  });
+  $('svcPanelCertificates').addEventListener('change',certRenderPreview);
+  $('certSaveIssuing').addEventListener('click',certSaveIssuing);
+  $('certIssuePrint').addEventListener('click',certIssuePrint);
+  certSetKind('character');
+}
+
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -5625,6 +6160,7 @@ function svcInit(){
   if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff'){ svcShowHome(); svcLoadSettings(); ttLoad(); } });
   ttInit();
   idInit();
+  certInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }

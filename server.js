@@ -2027,6 +2027,132 @@ app.put('/api/timetable', requirePrincipal, (req, res) => {
   res.json({ ok: true, timetable });
 });
 
+// ---- Certificates (Principal only, Services page) ----
+// Student Character Certificate aur Teacher Experience Certificate.
+// Issuing Authority (Principal) ka CNIC ek dafa save ho jaye to har
+// certificate par khud aata hai -- ye CNIC sirf Principal login ko
+// milta hai, staff ko endpoint 403 hai. Serial har type aur har saal
+// alag chalta hai (Character MPS-CC-001-26, Experience MPS-EC-001-26);
+// Preview dekhne se serial zaya nahi hota, sirf Issue & Print par
+// serial pakka assign hokar record mehfooz hota hai taake Reprint
+// wohi serial ke sath ho sakay. Sab DATA_DIR/certificates.json mein
+// atomic save + .bak backup ke sath, restart/redeploy safe.
+const CERTIFICATES_FILE = path.join(DATA_DIR, 'certificates.json');
+const CERT_TYPES = ['character', 'experience'];
+function certFormatCnic(v) {
+  const d = String(v || '').replace(/[^0-9]/g, '');
+  if (d.length !== 13) return '';
+  return d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12);
+}
+function loadCertificates() {
+  const data = loadJsonWithBackup(CERTIFICATES_FILE);
+  const out = { issuingCnic: '', counters: { character: {}, experience: {} }, issued: [] };
+  if (!data || typeof data !== 'object') return out;
+  out.issuingCnic = certFormatCnic(data.issuingCnic);
+  CERT_TYPES.forEach(t => {
+    const c = data.counters && data.counters[t];
+    if (c && typeof c === 'object') {
+      Object.keys(c).forEach(y => {
+        const n = Math.floor(Number(c[y]));
+        if (/^\d{4}$/.test(y) && Number.isFinite(n) && n > 0) out.counters[t][y] = n;
+      });
+    }
+  });
+  if (Array.isArray(data.issued)) {
+    out.issued = data.issued.filter(r => r && typeof r === 'object' && CERT_TYPES.includes(r.type) && r.serial);
+  }
+  return out;
+}
+function certSerial(type, year, num) {
+  return 'MPS-' + (type === 'character' ? 'CC' : 'EC') + '-'
+    + String(num).padStart(3, '0') + '-' + String(year).slice(2);
+}
+function certCleanFields(type, f) {
+  const s = (v, max) => String(v == null ? '' : v).trim().slice(0, max || 120);
+  if (type === 'character') {
+    return {
+      studentName: s(f.studentName, 80), fatherName: s(f.fatherName, 80),
+      registrationNo: s(f.registrationNo, 40), class: s(f.class, 30),
+      gender: f.gender === 'Girl' ? 'Girl' : 'Boy',
+      conduct: ['Good', 'Very Good', 'Excellent'].includes(f.conduct) ? f.conduct : 'Very Good',
+      fromMonth: /^\d{4}-\d{2}$/.test(f.fromMonth || '') ? f.fromMonth : '',
+      toMonth: /^\d{4}-\d{2}$/.test(f.toMonth || '') ? f.toMonth : '',
+      purpose: s(f.purpose, 160)
+    };
+  }
+  return {
+    teacherName: s(f.teacherName, 80),
+    cnic: certFormatCnic(f.cnic),
+    designation: f.designation === 'Head Teacher' ? 'Head Teacher' : 'Teacher',
+    fromDate: /^\d{4}-\d{2}-\d{2}$/.test(f.fromDate || '') ? f.fromDate : '',
+    toDate: /^\d{4}-\d{2}-\d{2}$/.test(f.toDate || '') ? f.toDate : '',
+    tillDate: !!f.tillDate,
+    gender: f.gender === 'Female' ? 'Female' : 'Male',
+    performance: ['Good', 'Very Good', 'Excellent'].includes(f.performance) ? f.performance : 'Very Good'
+  };
+}
+app.get('/api/certificates', requirePrincipal, (req, res) => {
+  const data = loadCertificates();
+  res.json({ issuingCnic: data.issuingCnic, counters: data.counters, issued: data.issued });
+});
+app.put('/api/certificates/issuing-cnic', requirePrincipal, (req, res) => {
+  const raw = String((req.body && req.body.cnic) || '').trim();
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (raw && digits.length !== 13)
+    return res.status(400).json({ error: 'Issuing Authority CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.' });
+  const data = loadCertificates();
+  data.issuingCnic = digits ? certFormatCnic(digits) : '';
+  try {
+    saveJsonAtomic(CERTIFICATES_FILE, data);
+  } catch (e) {
+    return res.status(500).json({ error: 'CNIC could not be saved. Please try again.' });
+  }
+  res.json({ ok: true, issuingCnic: data.issuingCnic });
+});
+app.post('/api/certificates/issue', requirePrincipal, (req, res) => {
+  const type = String((req.body && req.body.type) || '').trim();
+  if (!CERT_TYPES.includes(type))
+    return res.status(400).json({ error: 'Please select Character Certificate or Experience Certificate.' });
+  const date = /^\d{4}-\d{2}-\d{2}$/.test((req.body && req.body.date) || '')
+    ? req.body.date : new Date().toISOString().slice(0, 10);
+  const rawFields = (req.body && req.body.fields && typeof req.body.fields === 'object') ? req.body.fields : {};
+  const fields = certCleanFields(type, rawFields);
+  const missing = [];
+  if (type === 'character') {
+    if (!fields.studentName) missing.push('Student Name');
+    if (!fields.fatherName) missing.push('Father Name');
+    if (!fields.class) missing.push('Class');
+  } else {
+    if (!fields.teacherName) missing.push('Teacher Name');
+    if (!fields.fromDate) missing.push('From Date');
+    if (!fields.tillDate && !fields.toDate) missing.push('To Date');
+    const cnicDigits = String(rawFields.cnic || '').replace(/[^0-9]/g, '');
+    if (cnicDigits && cnicDigits.length !== 13)
+      return res.status(400).json({ error: 'Teacher CNIC is not complete. Please write the full 13-digit CNIC, or leave it empty.' });
+    if (fields.fromDate && fields.toDate && !fields.tillDate && fields.toDate < fields.fromDate)
+      return res.status(400).json({ error: 'To Date is before From Date. Please check the dates.' });
+  }
+  if (missing.length)
+    return res.status(400).json({ error: 'Please fill: ' + missing.join(', ') + '.' });
+  const data = loadCertificates();
+  const year = date.slice(0, 4);
+  const num = (data.counters[type][year] || 0) + 1;
+  data.counters[type][year] = num;
+  const record = {
+    id: 'cert-' + Date.now().toString(36) + '-' + num,
+    type, serial: certSerial(type, year, num), date,
+    fields, issuingCnic: data.issuingCnic,
+    issuedAt: new Date().toISOString()
+  };
+  data.issued.push(record);
+  try {
+    saveJsonAtomic(CERTIFICATES_FILE, data);
+  } catch (e) {
+    return res.status(500).json({ error: 'Certificate could not be issued. Please try again.' });
+  }
+  res.json({ ok: true, record, counters: data.counters });
+});
+
 app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   const list = req.body && req.body.profiles;
   if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });
