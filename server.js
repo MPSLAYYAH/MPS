@@ -1895,11 +1895,14 @@ app.put('/api/result-settings', requirePrincipal, (req, res) => {
 
 
 // ---- School Time Table (Principal only, Services page) ----
-// Poore school ka ek hi time table: Assembly, 3 Period, Break 30 minute,
-// phir 2 Period. Nursery se Class 10 har class ki row, har khane mein
-// subject + teacher. Times Principal khud badal sakta hai. Poora
-// timetable DATA_DIR/timetable.json mein atomic save + .bak backup ke
-// sath mehfooz hota hai, redeploy/restart par nahi urta.
+// Poore school ka ek hi time table: Assembly, 5 Period aur Break
+// 30 minute. Break Position (1-4) se Break Period 1/2/3/4 ke baad
+// aage peeche adjust ho sakta hai, default Period 3 ke baad.
+// Nursery se Class 10 har class ki row, har khane mein subject +
+// teacher. Assembly, har Period aur Break ka time Principal khud
+// badal sakta hai. Poora timetable (break position samait)
+// DATA_DIR/timetable.json mein atomic save + .bak backup ke sath
+// mehfooz hota hai, redeploy/restart par nahi urta.
 const TIMETABLE_FILE = path.join(DATA_DIR, 'timetable.json');
 const TT_DEFAULT_TIMES = {
   assembly: '7:00–7:20 AM', p1: '7:20–8:00', p2: '8:00–8:40',
@@ -1925,7 +1928,12 @@ function normalizeTimetable(raw) {
       };
     });
   });
-  return { times, rows };
+  // Break kis period ke baad hai: sirf 1, 2, 3 ya 4. Purani saved
+  // file mein ye field hai hi nahi, ya ghalat value aye, to safe
+  // default After Period 3 — purana data bilkul nahi urta.
+  const bp = Number(src.breakPosition);
+  const breakPosition = (bp === 1 || bp === 2 || bp === 3 || bp === 4) ? bp : 3;
+  return { times, breakPosition, rows };
 }
 function loadTimetable() {
   return normalizeTimetable(loadJsonWithBackup(TIMETABLE_FILE));

@@ -442,8 +442,8 @@
   .svcTtNote{text-align:center;color:#374151;font-size:13.5px;margin:4px 0 10px;line-height:1.55}
   .svcTtTimes{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:8px 0 12px}
   .svcTtTimes label{margin:0}
-  .svcTtTimes input{padding:8px;font-size:14px;text-align:center;font-weight:700;color:#14532d}
-  .svcTtTimes .ttBreakTime input{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+  .svcTtTimes input,.svcTtTimes select{padding:8px;font-size:14px;text-align:center;font-weight:700;color:#14532d}
+  .svcTtTimes .ttBreakTime input,.svcTtTimes .ttBreakPos select{background:#fffbeb;border-color:#f59e0b;color:#92400e}
   .svcTtWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid #99f6e4;border-radius:12px}
   .svcTtTable{border-collapse:collapse;min-width:980px;width:100%}
   .svcTtTable th{background:#065f2e;color:#fff;padding:8px 6px;font-size:14px;text-align:center}
@@ -913,13 +913,19 @@
 
   <div class="svcCard">
     <h3>🕐 School Time Table</h3>
-    <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir <b>3 Period</b>, <b>Break 30 minute</b>, phir <b>2 Period</b>.<br>Har time aap khud badal sakte hain. Subject likhein ya list se chunein, teacher Staff list se select karein, phir <b>Save Time Table</b> dabayen.</p>
+    <p class="svcTtNote">Poore school ka ek hi Time Table: upar <b>Assembly</b>, phir Period, <b>Break 30 minute</b> aur baqi Period.<br>Assembly, har Period aur Break ka time aap khud badal sakte hain, <b>Break Position</b> se Break aage peeche adjust bhi kar sakte hain. Subject likhein ya list se chunein, teacher Staff list se select karein, phir <b>Save Time Table</b> dabayen.</p>
     <div class="svcTtTimes">
       <div><label>Assembly Time</label><input id="ttTimeAssembly" value="7:00–7:20 AM"></div>
       <div><label>Period 1 Time</label><input id="ttTimeP1" value="7:20–8:00"></div>
       <div><label>Period 2 Time</label><input id="ttTimeP2" value="8:00–8:40"></div>
       <div><label>Period 3 Time</label><input id="ttTimeP3" value="8:40–9:20"></div>
       <div class="ttBreakTime"><label>Break Time (30 Min)</label><input id="ttTimeBreak" value="9:20–9:50"></div>
+      <div class="ttBreakPos"><label>Break Position</label><select id="ttBreakPosition">
+        <option value="1">After Period 1</option>
+        <option value="2">After Period 2</option>
+        <option value="3" selected>After Period 3</option>
+        <option value="4">After Period 4</option>
+      </select></div>
       <div><label>Period 4 Time</label><input id="ttTimeP4" value="9:50–10:30"></div>
       <div><label>Period 5 Time</label><input id="ttTimeP5" value="10:30–11:10"></div>
     </div>
@@ -4062,10 +4068,13 @@ async function svcSaveSetting(){
 }
 
 // ---- School Time Table (Services, Principal only) ----
-// Poore school ka ek hi time table: upar Assembly, phir 3 Period,
-// Break 30 minute, phir 2 Period. Nursery se Class 10 har class ki row.
-// Times Principal khud badal sakta hai; poora timetable server par
-// DATA_DIR/timetable.json mein mehfooz hota hai. Staff ko nahi milta.
+// Poore school ka ek hi time table: upar Assembly, phir 5 Period aur
+// Break 30 minute. Break Position select se Break Period 1/2/3/4 ke
+// baad aage peeche adjust ho sakta hai (default Period 3 ke baad).
+// Nursery se Class 10 har class ki row. Assembly, har Period aur
+// Break ka time Principal khud badal sakta hai; poora timetable
+// (break position samait) server par DATA_DIR/timetable.json mein
+// mehfooz hota hai. Staff ko nahi milta.
 const TT_TIME_IDS={assembly:'ttTimeAssembly',p1:'ttTimeP1',p2:'ttTimeP2',p3:'ttTimeP3',break:'ttTimeBreak',p4:'ttTimeP4',p5:'ttTimeP5'};
 const TT_DEFAULT_TIMES={assembly:'7:00–7:20 AM',p1:'7:20–8:00',p2:'8:00–8:40',p3:'8:40–9:20',break:'9:20–9:50',p4:'9:50–10:30',p5:'10:30–11:10'};
 let ttLoaded=false;
@@ -4083,10 +4092,36 @@ function ttApplyTimes(times){
   });
   ttRenderHead();
 }
+// Break kis period ke baad hai: 1, 2, 3 (default) ya 4.
+// Ghalat/purani value (ya purani saved file jis mein ye hai hi nahi)
+// par default After Period 3, taake purana data na uray.
+function ttValidBreakPosition(v){
+  const n=Number(v);
+  return (n===1||n===2||n===3||n===4)?n:3;
+}
+function ttBreakPosition(){
+  const el=$('ttBreakPosition');
+  return ttValidBreakPosition(el?el.value:3);
+}
+function ttApplyBreakPosition(v){
+  const el=$('ttBreakPosition');
+  if(el) el.value=String(ttValidBreakPosition(v));
+}
+// Column tarteeb break position ke hisab se: Class, phir Period 1-5,
+// BREAK column select ki hui jagah par. Misal After Period 2:
+// Class, Period 1, Period 2, BREAK, Period 3, Period 4, Period 5.
+function ttColumns(t, breakPosition){
+  const pos=ttValidBreakPosition(breakPosition);
+  const cols=[['Class','']];
+  for(let p=1;p<=5;p++){
+    cols.push(['Period '+p, t['p'+p]]);
+    if(p===pos) cols.push(['BREAK', t.break]);
+  }
+  return cols;
+}
 function ttRenderHead(){
   const head=$('ttHead'); if(!head) return;
-  const t=ttTimesFromInputs();
-  const cols=[['Class',''],['Period 1',t.p1],['Period 2',t.p2],['Period 3',t.p3],['BREAK',t.break],['Period 4',t.p4],['Period 5',t.p5]];
+  const cols=ttColumns(ttTimesFromInputs(), ttBreakPosition());
   head.innerHTML='<tr>'+cols.map(c=>'<th'+(c[0]==='BREAK'?' class="ttBreakHead"':'')+'>'+escHtml(c[0])+(c[1]?'<small>'+escHtml(c[1])+'</small>':'')+'</th>').join('')+'</tr>';
 }
 function ttEmptyRows(){
@@ -4102,8 +4137,12 @@ function ttRenderRows(rows){
     const tr=document.createElement('tr');
     const tdCls=document.createElement('td'); tdCls.className='ttClass'; tdCls.textContent=ttClassLabel(cls);
     tr.appendChild(tdCls);
+    const breakPos=ttBreakPosition();
     for(let p=0;p<5;p++){
-      if(p===3){
+      // Break Period (breakPos) ke baad hai, yani period index
+      // breakPos se pehle wala column. Subjects/teachers apne
+      // period index ke sath hi rehte hain, sirf BREAK column shift hota hai.
+      if(p===breakPos){
         const tdBreak=document.createElement('td'); tdBreak.className='ttBreakCell'; tdBreak.textContent='30 Min';
         tr.appendChild(tdBreak);
       }
@@ -4136,7 +4175,7 @@ function ttCollect(){
     const cls=el.dataset.class, p=Number(el.dataset.period);
     if(rows[cls] && rows[cls][p]) rows[cls][p].teacher=el.value.trim();
   });
-  return {times:ttTimesFromInputs(), rows:rows};
+  return {times:ttTimesFromInputs(), breakPosition:ttBreakPosition(), rows:rows};
 }
 function ttClashWarnings(rows){
   const warnings=[];
@@ -4187,10 +4226,13 @@ async function ttLoad(){
   try{
     const data=await api('/api/timetable');
     const tt=(data && data.timetable)?data.timetable:{};
+    // Purani saved file mein breakPosition na ho to default After Period 3.
+    ttApplyBreakPosition(tt.breakPosition);
     ttApplyTimes(tt.times||{});
     ttRenderRows(tt.rows||ttEmptyRows());
     ttLoaded=true;
   }catch(e){
+    ttApplyBreakPosition(3);
     ttApplyTimes({});
     ttRenderRows(ttEmptyRows());
     svcMsg('ttMsg','Saved Time Table load nahi hua: '+e.message,'err');
@@ -4214,14 +4256,15 @@ async function ttSave(){
 }
 function ttPrintHtml(timetable){
   const t=timetable.times, rows=timetable.rows;
+  const breakPos=ttValidBreakPosition(timetable.breakPosition);
   const logo=window.location.origin+'/logo.jpg';
-  const headCols=[['Class',''],['Period 1',t.p1],['Period 2',t.p2],['Period 3',t.p3],['BREAK',t.break],['Period 4',t.p4],['Period 5',t.p5]];
+  const headCols=ttColumns(t, breakPos);
   const thead='<tr>'+headCols.map(c=>'<th'+(c[0]==='BREAK'?' class="breakHead"':'')+'>'+escHtml(c[0])+(c[1]?'<small>'+escHtml(c[1])+'</small>':'')+'</th>').join('')+'</tr>';
   const tbody=CLASSES.map(cls=>{
     const cells=rows[cls]||[];
     let row='<tr><td class="cls">'+escHtml(ttClassLabel(cls))+'</td>';
     for(let p=0;p<5;p++){
-      if(p===3) row+='<td class="breakCell">30 Min</td>';
+      if(p===breakPos) row+='<td class="breakCell">30 Min</td>';
       const cell=cells[p]||{};
       row+='<td class="cell">'+(cell.subject?'<b>'+escHtml(cell.subject)+'</b>':'<b>—</b>')
         +(cell.teacher?'<small>'+escHtml(cell.teacher)+'</small>':'')+'</td>';
@@ -4263,9 +4306,19 @@ function ttPrint(){
 }
 function ttInit(){
   if(!$('ttBody')) return;
+  ttApplyBreakPosition(3);
   ttApplyTimes({});
   ttRenderRows(ttEmptyRows());
   Object.values(TT_TIME_IDS).forEach(id=>{ const el=$(id); if(el) el.addEventListener('input', ttRenderHead); });
+  // Break Position badalte hi BREAK column wahi shift ho jaye.
+  // Pehle screen par likhe subjects/teachers collect kar lo, phir
+  // wohi rows nayi tarteeb mein render karo taake kuch kharab na ho.
+  const posEl=$('ttBreakPosition');
+  if(posEl) posEl.addEventListener('change', ()=>{
+    const current=ttCollect();
+    ttRenderHead();
+    ttRenderRows(current.rows);
+  });
   $('ttSave').addEventListener('click', ttSave);
   $('ttPrint').addEventListener('click', ttPrint);
 }
