@@ -883,13 +883,14 @@ function cleanMoney(v) {
   return Math.min(10000000, Math.max(0, n));
 }
 function loadStaffSalary() {
-  const empty = { attendance: {}, payments: [] };
+  const empty = { attendance: {}, payments: [], gpsRequests: [] };
   for (const file of [STAFF_SALARY_FILE, STAFF_SALARY_FILE + '.bak']) {
     try {
       const d = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (d && typeof d === 'object' && !Array.isArray(d)) {
         if (!d.attendance || typeof d.attendance !== 'object' || Array.isArray(d.attendance)) d.attendance = {};
         if (!Array.isArray(d.payments)) d.payments = [];
+        if (!Array.isArray(d.gpsRequests)) d.gpsRequests = [];
         return d;
       }
     } catch (e) { /* try backup / empty */ }
@@ -930,6 +931,10 @@ function staffSalarySummary(month) {
       else if (r.status === 'Leave') leave++;
       else if (r.status === 'Absent') absent++;
     });
+    // GPS pending hazri: na hazir gini jati hai, na katoti lagti hai --
+    // Principal Accept kare to Present, Chutti/Absent mark kare to katoti.
+    const pending = (sal.gpsRequests || []).filter(r => r && r.staffId === m.id &&
+      r.status === 'Pending' && String(r.date || '').slice(0, 7) === month).length;
     const chuttiyan = leave + absent; // Absent bhi chutti mein gina jata hai
     const allowed = 2;
     const extra = Math.max(0, chuttiyan - allowed);
@@ -940,16 +945,16 @@ function staffSalarySummary(month) {
       .reduce((sum, pay) => sum + cleanMoney(pay.amount), 0);
     return {
       staffId: m.id, name: m.name, role: m.role || '',
-      salary, perDay, present, leave, absent, chuttiyan, allowed, extra,
+      salary, perDay, present, leave, absent, pending, chuttiyan, allowed, extra,
       katoti, netPay, paid, baqi: netPay - paid
     };
   });
   const totals = rows.reduce((t, r) => ({
-    salary: t.salary + r.salary, present: t.present + r.present,
+    salary: t.salary + r.salary, present: t.present + r.present, pending: t.pending + r.pending,
     chuttiyan: t.chuttiyan + r.chuttiyan, extra: t.extra + r.extra,
     katoti: t.katoti + r.katoti, netPay: t.netPay + r.netPay,
     paid: t.paid + r.paid, baqi: t.baqi + r.baqi
-  }), { salary: 0, present: 0, chuttiyan: 0, extra: 0, katoti: 0, netPay: 0, paid: 0, baqi: 0 });
+  }), { salary: 0, present: 0, pending: 0, chuttiyan: 0, extra: 0, katoti: 0, netPay: 0, paid: 0, baqi: 0 });
   const payments = monthPayments
     .slice()
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
@@ -1009,6 +1014,14 @@ app.post('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
     const timeRaw = String((rec && rec.time) || '').trim();
     const time = status === 'Present' && /^([01]\d|2[0-3]):[0-5]\d$/.test(timeRaw) ? timeRaw : '';
     sal.attendance[date][staffId] = { status, time };
+    // Principal ki manual hazri final hai: us din ki pending GPS request
+    // bhi usi faislay ke sath band ho jati hai.
+    (sal.gpsRequests || []).forEach(r => {
+      if (r && r.staffId === staffId && r.date === date && r.status === 'Pending') {
+        r.status = status === 'Present' ? 'Accepted' : 'Rejected';
+        r.decidedAt = new Date().toISOString(); r.decidedBy = 'Principal manual';
+      }
+    });
   }
   if (!Object.keys(sal.attendance[date]).length) delete sal.attendance[date];
   saveStaffSalary(sal);
@@ -1044,6 +1057,130 @@ app.delete('/api/staff-salary/payments/:id', requirePrincipal, (req, res) => {
   if (sal.payments.length === before) return res.status(404).json({ error: 'Payment entry not found.' });
   saveStaffSalary(sal);
   res.json({ ok: true });
+});
+
+
+// ---- Staff GPS Hazri + Principal Accept/Reject ----
+// Staff GPS location + live selfie bhejta hai; hazri foran Present NAHI
+// lagti, "Pending" request Principal ke pas jati hai. Principal Accept
+// kare to us din Present + time record hota hai aur salary hazir mein
+// gina jata hai. Reject ho to staff usi din dobara GPS hazri bhej sakta
+// hai. Pending par katoti auto nahi lagti. Selfie DATA_DIR/staff-selfies
+// mein mehfooz hai aur sirf Principal ko show hoti hai.
+const SCHOOL_LAT = 31.3743885, SCHOOL_LNG = 70.9464349, SCHOOL_RADIUS_M = 150;
+const SELFIE_DIR = path.join(DATA_DIR, 'staff-selfies');
+function distanceMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000, rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(a))));
+}
+function pkNow() {
+  const parts = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).forEach(p => { parts[p.type] = p.value; });
+  return { date: parts.year + '-' + parts.month + '-' + parts.day,
+           time: String(parts.hour).padStart(2, '0') + ':' + parts.minute };
+}
+function gpsPublic(r) {
+  return { id: r.id, staffId: r.staffId, staffName: r.staffName, date: r.date, time: r.time,
+    distanceM: r.distanceM, inside: !!r.inside, status: r.status };
+}
+// GET /api/my-hazri/staff -- naam select karne ke liye sirf naam/role
+app.get('/api/my-hazri/staff', (req, res) => {
+  const data = loadData();
+  res.set('Cache-Control', 'no-store');
+  res.json((Array.isArray(data.staff) ? data.staff : []).map(m => ({ id: m.id, name: m.name, role: m.role || '' })));
+});
+// GET /api/my-hazri/status?staffId= -- aaj ki apni hazri ka status (selfie nahi)
+app.get('/api/my-hazri/status', (req, res) => {
+  const staffId = String(req.query.staffId || '');
+  const { date } = pkNow();
+  const sal = loadStaffSalary();
+  const reqs = (sal.gpsRequests || []).filter(r => r && r.staffId === staffId && r.date === date);
+  const latest = reqs.length ? reqs[reqs.length - 1] : null;
+  const manual = sal.attendance[date] && sal.attendance[date][staffId];
+  res.set('Cache-Control', 'no-store');
+  res.json({ date, request: latest ? gpsPublic(latest) : null,
+    manualStatus: manual ? manual.status : '', manualTime: manual ? (manual.time || '') : '' });
+});
+// POST /api/my-hazri { staffId, lat, lng, accuracy, selfie }
+app.post('/api/my-hazri', (req, res) => {
+  const { staffId, lat, lng, accuracy, selfie } = req.body || {};
+  const data = loadData();
+  const member = (Array.isArray(data.staff) ? data.staff : []).find(m => m.id === staffId);
+  if (!member) return res.status(404).json({ error: 'Pehle apna naam select karein.' });
+  const la = Number(lat), ln = Number(lng);
+  if (!isFinite(la) || !isFinite(ln) || Math.abs(la) > 90 || Math.abs(ln) > 180) {
+    return res.status(400).json({ error: 'GPS location nahi mili. Location allow karke dobara try karein.' });
+  }
+  const sm = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(selfie || ''));
+  if (!sm) return res.status(400).json({ error: 'Selfie lazmi hai. Camera allow karke live selfie lein.' });
+  const buf = Buffer.from(sm[2], 'base64');
+  if (buf.length < 100) return res.status(400).json({ error: 'Selfie sahi nahi ayi. Dobara live selfie lein.' });
+  if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Selfie bohat bari hai. Dobara lein.' });
+  const now = pkNow();
+  const sal = loadStaffSalary();
+  if (!Array.isArray(sal.gpsRequests)) sal.gpsRequests = [];
+  const manual = sal.attendance[now.date] && sal.attendance[now.date][staffId];
+  if (manual && manual.status === 'Present') {
+    return res.status(409).json({ error: 'Aaj ki hazri lag chuki hai (Present' + (manual.time ? ' ' + manual.time : '') + ').', status: 'Accepted', date: now.date, time: manual.time || '' });
+  }
+  const dup = sal.gpsRequests.find(r => r && r.staffId === staffId && r.date === now.date &&
+    (r.status === 'Pending' || r.status === 'Accepted'));
+  if (dup) {
+    return res.status(409).json({ error: dup.status === 'Pending'
+      ? 'Aaj ki GPS hazri bhej di gayi hai, Principal ke Accept ka intezar karein.'
+      : 'Aaj ki hazri Accept ho chuki hai.',
+      status: dup.status, date: dup.date, time: dup.time, distanceM: dup.distanceM, inside: !!dup.inside });
+  }
+  const distanceM = distanceMeters(la, ln, SCHOOL_LAT, SCHOOL_LNG);
+  const id = crypto.randomUUID();
+  const selfieFile = id + (sm[1] === 'png' ? '.png' : '.jpg');
+  fs.mkdirSync(SELFIE_DIR, { recursive: true });
+  fs.writeFileSync(path.join(SELFIE_DIR, selfieFile), buf);
+  const entry = { id, staffId, staffName: member.name, date: now.date, time: now.time,
+    lat: la, lng: ln, accuracy: isFinite(Number(accuracy)) ? Math.round(Number(accuracy)) : null,
+    distanceM, inside: distanceM <= SCHOOL_RADIUS_M, status: 'Pending',
+    selfieFile, createdAt: new Date().toISOString() };
+  sal.gpsRequests.push(entry);
+  saveStaffSalary(sal);
+  res.status(201).json({ ok: true, ...gpsPublic(entry) });
+});
+// GET /api/staff-salary/gps-pending (Principal only, selfie sath)
+app.get('/api/staff-salary/gps-pending', requirePrincipal, (req, res) => {
+  const sal = loadStaffSalary();
+  const pending = (sal.gpsRequests || []).filter(r => r && r.status === 'Pending')
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map(r => {
+      let selfie = '';
+      try {
+        const f = path.join(SELFIE_DIR, path.basename(String(r.selfieFile || '')));
+        const ext = f.endsWith('.png') ? 'png' : 'jpeg';
+        selfie = 'data:image/' + ext + ';base64,' + fs.readFileSync(f).toString('base64');
+      } catch (e) { selfie = ''; }
+      return { ...gpsPublic(r), accuracy: r.accuracy, selfie };
+    });
+  res.set('Cache-Control', 'no-store');
+  res.json({ pending });
+});
+// POST /api/staff-salary/gps-decide { id, decision: Accept|Reject } (Principal only)
+app.post('/api/staff-salary/gps-decide', requirePrincipal, (req, res) => {
+  const { id, decision } = req.body || {};
+  if (!['Accept', 'Reject'].includes(decision)) return res.status(400).json({ error: 'Accept ya Reject select karein.' });
+  const sal = loadStaffSalary();
+  const entry = (sal.gpsRequests || []).find(r => r && r.id === id);
+  if (!entry) return res.status(404).json({ error: 'Hazri request nahi mili.' });
+  if (entry.status !== 'Pending') return res.status(409).json({ error: 'Is hazri ka faisla pehle ho chuka hai: ' + entry.status });
+  entry.status = decision === 'Accept' ? 'Accepted' : 'Rejected';
+  entry.decidedAt = new Date().toISOString(); entry.decidedBy = 'Principal';
+  if (decision === 'Accept') {
+    if (!sal.attendance[entry.date] || typeof sal.attendance[entry.date] !== 'object') sal.attendance[entry.date] = {};
+    sal.attendance[entry.date][entry.staffId] = { status: 'Present', time: entry.time, source: 'GPS', distanceM: entry.distanceM };
+  }
+  saveStaffSalary(sal);
+  res.json({ ok: true, ...gpsPublic(entry) });
 });
 
 // POST /api/gallery { caption, category, image: "data:image/jpeg;base64,..." }
