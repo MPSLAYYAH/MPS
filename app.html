@@ -1213,6 +1213,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="backup">
+      <h3>💾 Data Backup</h3>
+      <ul>
+        <li>Tamam data ek file mein download</li>
+        <li>Akhri backup date</li>
+        <li>Restore se data wapas</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
   </div>
   <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
 
@@ -1728,6 +1737,25 @@
     <h4 class="svcSubHead">📚 Saved Exams</h4>
     <p class="svcTtNote" style="text-align:left">Aadha marks save karke baad mein wapas khol sakte hain — marks barqarar rahen ge.</p>
     <div id="rcSavedList"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelBackup">
+    <h3>💾 Data Backup</h3>
+    <p class="svcTtNote" style="text-align:left">Tamam record data — <b>Students, Staff, Attendance, Booklet, Payment, Salary/Hazri, Stock, Income/Expense, Date Sheets, Report Cards</b> waghera — <b>ek hi file</b> mein download ho jata hai. File ko apne mobile/laptop ya Google Drive mein mehfooz rakhein. Kal ko data ur jaye to isi file se <b>Restore</b> karke sab wapas aa jayega. Har haftay ya month ke akhir mein ek backup zaroor lein.</p>
+    <div class="svcCount" id="bkLastBackup">Akhri backup: …</div>
+    <div class="svcBtnRow" style="justify-content:center">
+      <button class="btn gold" id="bkDownloadBtn" type="button">⬇ Backup Download</button>
+    </div>
+    <p class="svcTtNote" style="text-align:left">⚠️ <b>Ehtiyat:</b> backup file mein students ka record hota hai, is liye file <b>sirf apne paas rakhein, kisi ko na bhejein</b>. App ka <b>PIN file mein nahi hota</b>, aur staff selfies/gallery photos bhi file mein nahi jatein, sirf record data jata hai.</p>
+    <h4 class="svcSubHead">⬆ Backup Restore — Data Wapas Layen</h4>
+    <p class="svcTtNote" style="text-align:left">Pehle download ki hui backup file select karein. File ki tafseel pehle nazar ayegi, phir do martaba confirm karne par hi restore hoga. Restore se pehle maujooda data ki safety copy server par khud ban jati hai.</p>
+    <label>Backup File Select Karein (.json)</label>
+    <input id="bkRestoreFile" type="file" accept=".json,application/json">
+    <div id="bkRestoreSummary"></div>
+    <div class="svcBtnRow" style="justify-content:center">
+      <button class="btn" id="bkRestoreBtn" type="button" style="display:none">⬆ Restore Karein — Data Wapas Layen</button>
+    </div>
+    <div class="msg svcMsg" id="bkMsg"></div>
   </div>
 </section>
 <section id="payment">
@@ -4583,10 +4611,10 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
-// Services home par sirf 11 cards; card click par wohi service complete
+// Services home par sirf 12 cards; card click par wohi service complete
 // khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
 // render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard',backup:'svcPanelBackup'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -4604,6 +4632,7 @@ function svcOpenService(name){
   if(name==='income' && typeof ieOpen==='function') ieOpen();
   if(name==='datesheet' && typeof dsOpen==='function') dsOpen();
   if(name==='reportcard' && typeof rcOpen==='function') rcOpen();
+  if(name==='backup' && typeof bkOpen==='function') bkOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
@@ -8538,6 +8567,102 @@ function rcInit(){
   });
 }
 
+// ---- Data Backup (Principal only) ----
+// Tamam record data ek file mein download; Restore par pehle summary,
+// phir double confirm. PIN file mein kabhi nahi jata.
+let bkPendingRestore=null;
+const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Pichli Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Hazri','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','gallery.json':'Gallery List (photos nahi)','staff-profiles.json':'Website Staff Profiles'};
+function bkFmtDate(iso){
+  const d=new Date(iso);
+  if(isNaN(d)) return String(iso||'');
+  return d.toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+}
+function bkShowLast(iso){
+  if(!$('bkLastBackup')) return;
+  $('bkLastBackup').textContent=iso
+    ? '🕘 Akhri backup: '+bkFmtDate(iso)
+    : '🕘 Abhi tak backup nahi liya — pehla backup abhi download kar lein.';
+}
+async function bkLoadStatus(){
+  if(appRole==='staff' || !$('bkLastBackup')) return;
+  try{ const d=await api('/api/data-backup/status'); bkShowLast(d.lastBackupAt); }
+  catch(e){ $('bkLastBackup').textContent='Akhri backup date load nahi ho saki.'; }
+}
+function bkOpen(){ bkLoadStatus(); }
+async function bkDownload(){
+  if(appRole==='staff') return;
+  svcMsg('bkMsg','Backup file ban rahi hai…','');
+  try{
+    const r=await fetch('/api/data-backup/download',{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}});
+    if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'Backup download nahi ho saka.');
+    const blob=await r.blob();
+    let name='madina-school-backup.json';
+    const cd=r.headers.get('Content-Disposition')||'';
+    const m=/filename="([^"]+)"/.exec(cd);
+    if(m) name=m[1];
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    svcMsg('bkMsg','✅ Backup download ho gaya: '+name+' — is file ko apne paas mehfooz rakhein, kisi ko na bhejein.','');
+    bkLoadStatus();
+  }catch(e){ svcMsg('bkMsg',e.message||'Backup download nahi ho saka. Dobara try karein.','err'); }
+}
+function bkClearRestore(){
+  bkPendingRestore=null;
+  if($('bkRestoreSummary')) $('bkRestoreSummary').innerHTML='';
+  if($('bkRestoreBtn')) $('bkRestoreBtn').style.display='none';
+}
+async function bkFileChosen(file){
+  bkClearRestore();
+  if(!file) return;
+  let parsed=null;
+  try{ parsed=JSON.parse(await file.text()); }
+  catch(e){ svcMsg('bkMsg','This file is not a correct backup file. Please select the .json backup file downloaded from Data Backup.','err'); return; }
+  if(!parsed || typeof parsed!=='object' || parsed.type!=='mps-backup' || parsed.version!==1
+     || !parsed.files || typeof parsed.files!=='object' || Array.isArray(parsed.files)
+     || !Object.keys(parsed.files).length){
+    svcMsg('bkMsg','This is not a Madina Public School backup file. Please select the backup file downloaded from Data Backup.','err');
+    return;
+  }
+  bkPendingRestore=parsed;
+  const names=Object.keys(parsed.files);
+  const data=parsed.files['data.json'];
+  let counts='';
+  if(data && typeof data==='object'){
+    if(Array.isArray(data.students)) counts+=' • 🎓 Students: '+data.students.length;
+    if(Array.isArray(data.staff)) counts+=' • 👩‍🏫 Staff: '+data.staff.length;
+  }
+  const missing=Object.keys(BK_FILE_LABELS).filter(n=>!names.includes(n));
+  $('bkRestoreSummary').innerHTML='<div class="svcCount" style="text-align:left">📦 Backup file: '+escHtml(file.name)
+    +'<br>🕘 Backup date: '+escHtml(parsed.createdAt?bkFmtDate(parsed.createdAt):'—')+escHtml(counts)
+    +'<br>📁 Is file mein data hai: '+names.map(n=>escHtml(BK_FILE_LABELS[n]||n)).join(', ')
+    +(missing.length?'<br>ℹ️ Jo data is file mein nahi hai ('+missing.map(n=>escHtml(BK_FILE_LABELS[n])).join(', ')+') us ka maujooda data barqarar rahega.':'')
+    +'</div>';
+  $('bkRestoreBtn').style.display='';
+  svcMsg('bkMsg','Upar tafseel check kar lein. Theek ho to Restore button dabayen — do martaba confirm karna hoga.','');
+}
+async function bkRestore(){
+  if(appRole==='staff' || !bkPendingRestore) return;
+  if(!confirm('Restore karne se maujooda data is backup file wale data se badal jayega.\n\nKya aap waqai restore karna chahte hain?')) return;
+  if(!confirm('Aakhri confirm: backup date '+(bkPendingRestore.createdAt?bkFmtDate(bkPendingRestore.createdAt):'—')+' wala data maujooda data ki jagah aa jayega. Restore se pehle maujooda data ki safety copy server par ban jayegi.\n\nOK dabayen to restore shuru ho jayega.')) return;
+  svcMsg('bkMsg','Restore ho raha hai, intezar karein…','');
+  try{
+    const d=await api('/api/data-backup/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(bkPendingRestore)});
+    bkClearRestore();
+    if($('bkRestoreFile')) $('bkRestoreFile').value='';
+    bkShowLast(d.lastBackupAt);
+    svcMsg('bkMsg','✅ Restore ho gaya. '+(d.restoredFiles?d.restoredFiles.length:0)+' hisso ka data wapas aa gaya hai. App ab khud reload hogi taake fresh data nazar aye…','');
+    setTimeout(()=>location.reload(),3000);
+  }catch(e){ svcMsg('bkMsg',e.message||'Restore nahi ho saka. Maujooda data waisa hi hai.','err'); }
+}
+function bkInit(){
+  if(!$('bkDownloadBtn')) return;
+  $('bkDownloadBtn').addEventListener('click', bkDownload);
+  $('bkRestoreBtn').addEventListener('click', bkRestore);
+  $('bkRestoreFile').addEventListener('change', e=>bkFileChosen(e.target.files && e.target.files[0]));
+}
+
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -8582,6 +8707,7 @@ function svcInit(){
   ieInit();
   dsInit();
   rcInit();
+  bkInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }

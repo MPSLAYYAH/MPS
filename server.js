@@ -2995,6 +2995,155 @@ app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   res.json({ ok: true, profiles: clean });
 });
 
+// ---- Data Backup (Principal only, 2026-12-24) ----
+// Tamam record JSON files ek hi backup file mein download hoti hain,
+// taake hosting ka masla ho ya data ur jaye to Restore se sab wapas
+// aa jaye. PIN/password/secret, staff selfies aur gallery/upload
+// photos backup mein kabhi nahi jatein; sirf record data jata hai.
+const BACKUP_META_FILE = path.join(DATA_DIR, 'backup-meta.json');
+// Sirf yehi record files backup/restore ho sakti hain (whitelist).
+// gallery.json / staff-profiles.json website ke record hain, is liye
+// shamil hain; un ki photos (uploads) binary hain, shamil nahi.
+const BACKUP_RECORD_FILES = [
+  'data.json', 'booklet.json', 'booklet-previous.json', 'booklet-backup.json',
+  'payments.json', 'staff-salary.json', 'result-settings.json', 'timetable.json',
+  'certificates.json', 'issued-documents.json', 'stock-register.json',
+  'income-expense.json', 'date-sheets.json', 'report-cards.json',
+  'gallery.json', 'staff-profiles.json'
+];
+function backupPakistanParts(date) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  }).formatToParts(date).reduce((o, p) => { o[p.type] = p.value; return o; }, {});
+  return {
+    date: parts.year + '-' + parts.month + '-' + parts.day,
+    stamp: parts.year + parts.month + parts.day + '-' + parts.hour + parts.minute + parts.second
+  };
+}
+function backupIsSecretKey(key) {
+  const k = String(key || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return ['pin', 'apppin', 'staffpin', 'password', 'passwd', 'secret', 'token',
+    'accesstoken', 'refreshtoken', 'env'].includes(k)
+    || k.includes('password') || k.includes('secret');
+}
+// Record ke andar kahin PIN/password jaisi key ho to backup/restore
+// se pehle hata do; baqi data bilkul waisa hi rehta hai.
+function backupStripSecrets(value, removed) {
+  if (Array.isArray(value)) return value.map(v => backupStripSecrets(v, removed));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [key, v] of Object.entries(value)) {
+      if (backupIsSecretKey(key)) { if (removed) removed.add(key); continue; }
+      out[key] = backupStripSecrets(v, removed);
+    }
+    return out;
+  }
+  return value;
+}
+function loadBackupMeta() {
+  try {
+    const m = JSON.parse(fs.readFileSync(BACKUP_META_FILE, 'utf8'));
+    if (m && typeof m === 'object' && m.lastBackupAt) return { lastBackupAt: String(m.lastBackupAt) };
+  } catch (e) {}
+  return { lastBackupAt: null };
+}
+function saveBackupMeta(lastBackupAt) {
+  try { saveJsonAtomic(BACKUP_META_FILE, { lastBackupAt }); } catch (e) {}
+}
+app.get('/api/data-backup/status', requirePrincipal, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, lastBackupAt: loadBackupMeta().lastBackupAt });
+});
+app.get('/api/data-backup/download', requirePrincipal, (req, res) => {
+  const files = {};
+  const skippedFiles = [];
+  const removedSecretKeys = new Set();
+  for (const name of BACKUP_RECORD_FILES) {
+    const file = path.join(DATA_DIR, name);
+    if (!fs.existsSync(file)) continue;
+    let parsed = null;
+    try { parsed = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch (e) {
+      try { parsed = JSON.parse(fs.readFileSync(file + '.bak', 'utf8')); } catch (e2) {}
+    }
+    if (parsed === null || typeof parsed !== 'object') { skippedFiles.push(name); continue; }
+    files[name] = backupStripSecrets(parsed, removedSecretKeys);
+  }
+  const now = new Date();
+  const wrapper = {
+    app: 'Madina Public School MPS App',
+    type: 'mps-backup',
+    version: 1,
+    createdAt: now.toISOString(),
+    school: 'Madina Public School',
+    files
+  };
+  if (skippedFiles.length) wrapper.skippedFiles = skippedFiles;
+  saveBackupMeta(wrapper.createdAt);
+  res.set('Cache-Control', 'no-store');
+  res.set('Content-Type', 'application/json; charset=utf-8');
+  res.set('Content-Disposition',
+    'attachment; filename="madina-school-backup-' + backupPakistanParts(now).date + '.json"');
+  res.send(JSON.stringify(wrapper, null, 2));
+});
+app.post('/api/data-backup/restore', requirePrincipal, (req, res) => {
+  const body = req.body;
+  const bad = (msg) => res.status(400).json({ error: msg });
+  if (!body || typeof body !== 'object' || Array.isArray(body) || body.type !== 'mps-backup')
+    return bad('This is not a Madina Public School backup file. Please select the backup file downloaded from Data Backup. Nothing was changed.');
+  if (body.version !== 1)
+    return bad('This backup file version is not supported. Please use a backup file downloaded from this app. Nothing was changed.');
+  const files = body.files;
+  if (!files || typeof files !== 'object' || Array.isArray(files) || !Object.keys(files).length)
+    return bad('This backup file has no data in it. Nothing was changed.');
+  for (const name of Object.keys(files)) {
+    if (!BACKUP_RECORD_FILES.includes(name))
+      return bad('This backup file contains an unknown file: ' + name + '. Restore was stopped and nothing was changed.');
+    const v = files[name];
+    if (v === null || typeof v !== 'object')
+      return bad('This backup file is damaged (' + name + ' data is not correct). Nothing was changed.');
+  }
+  // Restore se pehle maujooda tamam record files ki safety copy alag
+  // folder mein, taake galti ho jaye to purana data bhi mehfooz rahe.
+  let safetyFolder = '';
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const base = 'pre-restore-backup-' + backupPakistanParts(new Date()).stamp;
+    safetyFolder = base;
+    let n = 2;
+    while (fs.existsSync(path.join(DATA_DIR, safetyFolder))) safetyFolder = base + '-' + (n++);
+    fs.mkdirSync(path.join(DATA_DIR, safetyFolder), { recursive: true });
+    for (const name of BACKUP_RECORD_FILES.concat(['backup-meta.json'])) {
+      const src = path.join(DATA_DIR, name);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DATA_DIR, safetyFolder, name));
+    }
+  } catch (e) {
+    return res.status(500).json({ error: 'Safety copy of current data could not be made, so restore was stopped. Nothing was changed.' });
+  }
+  // Jo files backup mein hain sirf wohi badalti hain (atomic + .bak);
+  // jo nahi hain un ka maujooda data bilkul barqarar rehta hai.
+  const restoredFiles = [];
+  try {
+    for (const name of Object.keys(files)) {
+      saveJsonAtomic(path.join(DATA_DIR, name), backupStripSecrets(files[name], null));
+      restoredFiles.push(name);
+    }
+  } catch (e) {
+    return res.status(500).json({ error: 'Restore could not finish. Current data safety copy is saved on the server in folder ' + safetyFolder + '.' });
+  }
+  const createdAt = body.createdAt && !isNaN(Date.parse(body.createdAt))
+    ? new Date(body.createdAt).toISOString() : null;
+  if (createdAt) saveBackupMeta(createdAt);
+  res.json({
+    ok: true,
+    restoredFiles,
+    keptFiles: BACKUP_RECORD_FILES.filter(n => !restoredFiles.includes(n)),
+    safetyFolder,
+    lastBackupAt: loadBackupMeta().lastBackupAt
+  });
+});
+
 const server = app.listen(PORT, () => {
   console.log(`Madina Public School app running on port ${PORT}`);
 });
