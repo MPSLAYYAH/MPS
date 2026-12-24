@@ -537,6 +537,32 @@
   .certSignName{color:#074220;font-weight:900;font-size:clamp(12px,3.4vw,19px)}
   .certSignSmall{font-size:clamp(9.5px,2.7vw,14.5px);line-height:1.5}
   .certFooter{background:#0b5e2e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:clamp(8px,2.3vw,12.5px);padding:8px 6px;margin:14px -2% -1%}
+  /* Experience Certificate: Letter Pad wala design (PRINCIPAL SAB OK),
+     Character Certificate puranay certificate design par hi hai */
+  .expPage{background:#fff;border:1.5px solid #d1d5db;aspect-ratio:210/297;width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;position:relative;color:#141414;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;overflow:hidden}
+  .expTopBand{height:12px;background:linear-gradient(to bottom,#0b5e2e 0 8px,#d4af37 8px 12px);flex:none}
+  .expInner{flex:1;display:flex;flex-direction:column;padding:4.5% 6.5% 3%;box-sizing:border-box;min-height:0}
+  .expHead{display:flex;gap:14px;align-items:center}
+  .expHead img{width:18%;max-width:92px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:2.5px solid #b08414;flex:none}
+  .expHeadTxt{flex:1;text-align:center;min-width:0}
+  .expSchool{font-size:clamp(15px,4.8vw,28px);font-weight:900;color:#0b5e2e;letter-spacing:.4px;line-height:1.15}
+  .expMotto{font-size:clamp(10px,2.9vw,16px);color:#b08414;margin-top:3px}
+  .expAddr{font-family:Arial,sans-serif;font-size:clamp(9px,2.6vw,14.5px);color:#141414;margin-top:3px}
+  .expAffil{font-family:Arial,sans-serif;font-size:clamp(8.5px,2.4vw,13.5px);color:#464646;margin-top:2px}
+  .expContact{font-family:Arial,sans-serif;font-size:clamp(8.5px,2.4vw,13.5px);color:#464646;margin-top:2px}
+  .expRule{border-top:4px solid #0b5e2e;border-bottom:2px solid #d4af37;height:3px;margin:12px 0 0}
+  .expRefRow{display:flex;justify-content:space-between;gap:10px;font-family:Arial,sans-serif;font-weight:800;font-size:clamp(9.5px,2.7vw,15px);margin:14px 0 4px}
+  .expTitle{text-align:center;color:#0b5e2e;font-weight:900;letter-spacing:.5px;font-size:clamp(15px,4.6vw,26px);margin:16px 0 4px}
+  .expTitle span{border-bottom:3px solid #d4af37;padding-bottom:5px}
+  .expToWhom{text-align:center;color:#b08414;font-family:Arial,sans-serif;font-weight:900;letter-spacing:1px;font-size:clamp(9px,2.7vw,15px);margin:14px 0 4px}
+  .expBody{font-size:clamp(11px,3.15vw,17.5px);line-height:1.72;text-align:justify}
+  .expBody p{margin:12px 0}
+  .expSign{margin-top:auto;align-self:flex-end;text-align:right;font-family:Arial,sans-serif}
+  .expSignLine{border-top:2px solid #141414;width:220px;max-width:54vw;margin:24px 0 6px auto}
+  .expIssuing{color:#0b5e2e;font-weight:900;font-size:clamp(10px,2.8vw,15px)}
+  .expSignName{color:#141414;font-weight:900;font-size:clamp(11px,3.1vw,17px)}
+  .expSignSmall{color:#464646;font-size:clamp(9.5px,2.7vw,14.5px);line-height:1.55}
+  .expFooter{flex:none;background:linear-gradient(to bottom,#d4af37 0 4px,#0b5e2e 4px);color:#fff;text-align:center;font-family:Arial,sans-serif;font-size:clamp(8px,2.3vw,12.5px);padding:11px 6px 8px}
   /* Verification Register (Services, Principal only): sirf Certificates
      aur Letter ki issued copy, serial/naam se verify, copy preview */
   .verifBanner{display:none;border-radius:14px;padding:13px 15px;margin:12px 0;font-size:15px;line-height:1.6;text-align:left}
@@ -5951,6 +5977,34 @@ function certPageHtml(data){
   const title=data.kind==='character'?'CHARACTER CERTIFICATE':'EXPERIENCE CERTIFICATE';
   const issuing=certDigits(data.issuingCnic).length===13
     ? certFormatCnic(data.issuingCnic) : '___________________';
+  // Experience Certificate Letter Pad walay design par hai (PRINCIPAL
+  // SAB ne sample OK kiya); Character puranay design par hi rehta hai.
+  // Yehi html Preview, Print aur Verification Register copy/reprint
+  // teeno mein istemal hota hai, purane issued record bhi isi design
+  // mein khultay hain wohi serial/tehreer ke sath.
+  if(data.kind!=='character'){
+    return '<div class="expPage"><div class="expTopBand"></div><div class="expInner">'
+      +'<div class="expHead"><img src="'+logo+'" alt="Madina Public School Logo">'
+      +'<div class="expHeadTxt"><div class="expSchool">MADINA PUBLIC SCHOOL</div>'
+      +'<div class="expMotto">Building Nation With Quality Education</div>'
+      +'<div class="expAddr">Basti Khokhar Abad, Tehsil Karor, District Layyah</div>'
+      +'<div class="expAffil">Affiliated with PEF-FAS &nbsp;|&nbsp; School Code: 11-LYH-0077</div>'
+      +'<div class="expContact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</div></div></div>'
+      +'<div class="expRule"></div>'
+      +'<div class="expRefRow"><span>Ref No: '+escHtml(data.serial)+'</span>'
+      +'<span>Date: '+escHtml(certDateLabel(data.date)||data.date||'')+'</span></div>'
+      +'<div class="expTitle"><span>EXPERIENCE CERTIFICATE</span></div>'
+      +'<div class="expToWhom">TO WHOM IT MAY CONCERN</div>'
+      +'<div class="expBody">'+paras.map(p=>'<p>'+escHtml(p)+'</p>').join('')+'</div>'
+      +'<div class="expSign"><div class="expSignLine"></div>'
+      +'<div class="expIssuing">Issuing Authority</div>'
+      +'<div class="expSignName">Ghulam Mustafa</div>'
+      +'<div class="expSignSmall">Principal, Madina Public School<br>'
+      +'School Code: 11-LYH-0077<br>Contact: 03052604160<br>CNIC: '+escHtml(issuing)+'</div></div>'
+      +'</div>'
+      +'<div class="expFooter">Madina Public School &nbsp;&bull;&nbsp; Basti Khokhar Abad, Tehsil Karor, District Layyah &nbsp;&bull;&nbsp; 03052604160</div>'
+      +'</div>';
+  }
   return '<div class="certPage">'
     +'<div class="certHead"><img src="'+logo+'" alt="Madina Public School Logo">'
     +'<div class="certHeadTxt"><div class="certSchool">MADINA PUBLIC SCHOOL</div>'
@@ -6119,7 +6173,33 @@ function certPrintCss(){
     +'.certIssuing{color:#be9119;font-weight:900;font-size:11.5pt}'
     +'.certSignName{color:#074220;font-weight:900;font-size:16pt}'
     +'.certSignSmall{font-size:12pt;line-height:1.55}'
-    +'.certFooter{background:#0b5e2e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:11pt;padding:10px 6px;margin:16px -4mm 0}';
+    +'.certFooter{background:#0b5e2e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:11pt;padding:10px 6px;margin:16px -4mm 0}'
+    // Experience Certificate print: Letter Pad design, A4 ek page
+    +'.expPage{background:#fff;width:210mm;height:296mm;position:relative;color:#141414;'
+    +"font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;overflow:hidden}"
+    +'.expTopBand{height:7mm;background:linear-gradient(to bottom,#0b5e2e 0 4.5mm,#d4af37 4.5mm 7mm);flex:none}'
+    +'.expInner{flex:1;display:flex;flex-direction:column;padding:10mm 14mm 8mm;box-sizing:border-box;min-height:0}'
+    +'.expHead{display:flex;gap:16px;align-items:center}'
+    +'.expHead img{width:34mm;height:34mm;border-radius:50%;object-fit:cover;border:3px solid #b08414;flex:none}'
+    +'.expHeadTxt{flex:1;text-align:center}'
+    +'.expSchool{font-size:26pt;font-weight:900;color:#0b5e2e;letter-spacing:.5px;line-height:1.15}'
+    +'.expMotto{font-size:15pt;color:#b08414;margin-top:4px}'
+    +'.expAddr{font-family:Arial,sans-serif;font-size:13pt;margin-top:4px}'
+    +'.expAffil{font-family:Arial,sans-serif;font-size:12pt;color:#464646;margin-top:3px}'
+    +'.expContact{font-family:Arial,sans-serif;font-size:12pt;color:#464646;margin-top:3px}'
+    +'.expRule{border-top:5px solid #0b5e2e;border-bottom:2.5px solid #d4af37;height:4px;margin:14px 0 0}'
+    +'.expRefRow{display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-weight:800;font-size:12.5pt;margin:18px 0 6px}'
+    +'.expTitle{text-align:center;color:#0b5e2e;font-weight:900;letter-spacing:.5px;font-size:23pt;margin:20px 0 6px}'
+    +'.expTitle span{border-bottom:3.5px solid #d4af37;padding-bottom:6px}'
+    +'.expToWhom{text-align:center;color:#b08414;font-family:Arial,sans-serif;font-weight:900;letter-spacing:1.2px;font-size:13pt;margin:18px 0 6px}'
+    +'.expBody{font-size:14.5pt;line-height:1.78;text-align:justify}'
+    +'.expBody p{margin:14px 0}'
+    +'.expSign{margin-top:auto;align-self:flex-end;text-align:right;font-family:Arial,sans-serif}'
+    +'.expSignLine{border-top:2.5px solid #141414;width:62mm;margin:14mm 0 7px auto}'
+    +'.expIssuing{color:#0b5e2e;font-weight:900;font-size:12.5pt}'
+    +'.expSignName{font-weight:900;font-size:14pt}'
+    +'.expSignSmall{color:#464646;font-size:12pt;line-height:1.55}'
+    +'.expFooter{flex:none;background:linear-gradient(to bottom,#d4af37 0 2mm,#0b5e2e 2mm);color:#fff;text-align:center;font-family:Arial,sans-serif;font-size:11pt;padding:12px 6px 10px}';
 }
 function certWritePrint(w,data){
   const title=data.kind==='character'?'Character Certificate':'Experience Certificate';
