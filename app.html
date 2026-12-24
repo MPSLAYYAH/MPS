@@ -1088,7 +1088,7 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisDoneTitle').textContent='Uploaded Successful';
       $('sisDoneMsg').textContent='SIS Booklet uploaded successfully. This is information only — app students data was not changed.';
       $('sisStats').innerHTML='';
-      [['Total Students',r.total],['Last Status: Absent/Not Verified',r.absentNotVerified||0],['Last Status: Not Available/Not Available',r.notAvailable||0],['Last Status: Present/Verify',r.presentVerify||0]].forEach(([label,val])=>{
+      [['Total Students',r.total],['Last Status: Absent/Not Verified',r.absentNotVerified||0],['Last Status: Not Available/Not Available (New Admission)',r.notAvailable||0],['Last Status: Present/Verify',r.presentVerify||0]].forEach(([label,val])=>{
         const d=document.createElement('div'); d.className='sisStat';
         const b=document.createElement('b'); b.textContent=val; const sp=document.createElement('span'); sp.textContent=label;
         d.append(b,sp); $('sisStats').appendChild(d);
@@ -1096,7 +1096,7 @@ $('sisOkBtn').addEventListener('click',()=>{
       $('sisReport').innerHTML='<ul>'+(r.report||[]).map(()=>'<li></li>').join('')+'</ul>';
       [...$('sisReport').querySelectorAll('li')].forEach((li,i)=>li.textContent=r.report[i]);
       $('sisReport').style.display=(r.report&&r.report.length)?'block':'none';
-      $('sisMsg').textContent='Uploaded Successful: Total '+r.total+' students — Absent/Not Verified '+(r.absentNotVerified||0)+', Not Available/Not Available '+(r.notAvailable||0)+', Present/Verify '+(r.presentVerify||0)+'. App students data change nahi hua.';
+      $('sisMsg').textContent='Uploaded Successful: Total '+r.total+' students — Absent/Not Verified '+(r.absentNotVerified||0)+', Not Available/Not Available (New Admission) '+(r.notAvailable||0)+', Present/Verify '+(r.presentVerify||0)+'. App students data change nahi hua.';
       // Sirf Booklet page update hota hai; main students/Home/graphs/
       // Payment/Attendance reload ya change nahi hote.
       bookletData=Array.isArray(r.students)?r.students:[];
@@ -1193,7 +1193,7 @@ function renderBookletDetails(){
   let html='<div class="bookletCards">'
     +'<div class="bookletCard"><b>'+list.length+'</b><span>👥 Total Students</span></div>'
     +'<div class="bookletCard"><b>'+absentNotVerified+'</b><span>🚫 Last Status: Absent/Not Verified</span></div>'
-    +'<div class="bookletCard"><b>'+notAvailable+'</b><span>❓ Last Status: Not Available/Not Available</span></div>'
+    +'<div class="bookletCard"><b>'+notAvailable+'</b><span>❓ Last Status: Not Available/Not Available (New Admission)</span></div>'
     +'<div class="bookletCard"><b>'+presentVerify+'</b><span>✅ Last Status: Present/Verify</span></div>'
     +'</div>';
   let gIdx=0;
@@ -1211,7 +1211,7 @@ function renderBookletDetails(){
   const byStatus={};
   list.forEach(s=>{ const v=canonicalStatus(s.lastStatus); (byStatus[v]=byStatus[v]||[]).push(s); });
   html+='<h3 style="text-align:center;color:#1d4ed8">📌 Last Status Wise Students</h3>';
-  Object.keys(byStatus).sort().forEach(v=>{ html+=group('Last Status: '+v,byStatus[v]); });
+  Object.keys(byStatus).sort().forEach(v=>{ html+=group('Last Status: '+v+(v==='Not Available/Not Available'?' (New Admission)':''),byStatus[v]); });
   // Neeche Class Wise Students, print ho sakte hain
   const byClass={};
   list.forEach(s=>{ (byClass[s.class]=byClass[s.class]||[]).push(s); });
@@ -2842,7 +2842,9 @@ function renderAiBooklet(){
     return;
   }
   const absentList=list.filter(s=>aiCanonicalStatus(s.lastStatus)==='Absent/Not Verified');
+  const newAdmission=list.filter(s=>aiCanonicalStatus(s.lastStatus)==='Not Available/Not Available').length;
   const lines=['📖 Booklet total students: '+list.length+' | 🚫 Absent/Not Verified: '+absentList.length+'.'];
+  if(newAdmission) lines.push('🆕 Not Available/Not Available (New Admission): '+newAdmission+' students — ye naye admission hain.');
   if(absentList.length){
     const byClass={};
     absentList.forEach(s=>{ const c=s.class||'—'; byClass[c]=(byClass[c]||0)+1; });
