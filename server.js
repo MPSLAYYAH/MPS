@@ -272,11 +272,12 @@ app.use('/api', requireAuth);
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
 function docBool(v) { return v === true || v === 'true' || v === 1; }
-// Promote/Detain: status 'Pass Out' (Class 10 se promote) ya 'Active'
-// (default). Pass Out student ka data delete nahi hota, class '10' hi
-// rehti hai taake search mein mile aur Undo se wapas Class 10 ho jaye;
-// lekin Home totals/graph/Payment/Attendance mein count nahi hota.
-function studentStatus(s) { return s && s.status === 'Pass Out' ? 'Pass Out' : 'Active'; }
+// Student status: 'Active' (default), 'Pass Out' (Class 10 se promote)
+// ya 'Dropped' (Drop button). Pass Out aur Dropped dono ka data delete
+// nahi hota -- Principal search karke check/restore kar sakta hai --
+// lekin Home totals/graph/Payment/Attendance/Absent/Notice mein count
+// ya show nahi hote, aur staff ko bhi nazar nahi aate.
+function studentStatus(s) { return s && (s.status === 'Pass Out' || s.status === 'Dropped') ? s.status : 'Active'; }
 function isActiveStudent(s) { return studentStatus(s) === 'Active'; }
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
@@ -285,7 +286,7 @@ function publicStudent(s, role) {
   const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
     docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true,
     status: studentStatus(s), detainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0) };
-  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; }
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; delete out.droppedAt; delete out.statusBeforeDrop; }
   return out;
 }
 
@@ -308,7 +309,8 @@ app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
   // Staff ko sirf active students (attendance ke liye); Principal ko
-  // Pass Out bhi milte hain taake search mein badge ke sath nazar ayen.
+  // Pass Out aur Dropped bhi milte hain taake search mein badge ke sath
+  // nazar ayen aur check/restore ho sakain.
   if (req.role !== 'principal') list = list.filter(isActiveStudent);
   if (req.query.class) list = list.filter((s) => s.class === req.query.class);
   res.json(list.map((s) => publicStudent(s, req.role)));
@@ -640,15 +642,34 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   res.json(publicStudent(data.students[idx], 'principal'));
 });
 
+// Drop = data delete NAHI hota. Student status 'Dropped' ho jata hai,
+// drop ki date save hoti hai, aur Principal search karke check/restore
+// kar sakta hai. (Purane pehle se delete ho chuke students wapas nahi
+// aa sakte; aaj ke baad drop honay walay sab save rahenge.)
 app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
-  const gone = data.students.find((x) => x.id === req.params.id);
-  if (gone && gone.photo) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(gone.photo))); } catch (e) {} }
-  const before = data.students.length;
-  data.students = data.students.filter((s) => s.id !== req.params.id);
-  if (data.students.length === before) return res.status(404).json({ error: 'Student not found.' });
+  const s = data.students.find((x) => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'Student not found.' });
+  if (studentStatus(s) !== 'Dropped') {
+    s.statusBeforeDrop = studentStatus(s); // Restore par wahi status wapas
+    s.status = 'Dropped';
+    s.droppedAt = new Date().toISOString();
+    saveData(data);
+  }
+  res.json({ ok: true, student: publicStudent(s, 'principal') });
+});
+// Restore: Dropped student wapas Active (ya drop se pehle Pass Out tha
+// to Pass Out), tamam data waisa hi rehta hai.
+app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
+  const data = loadData();
+  const s = data.students.find((x) => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'Student not found.' });
+  if (studentStatus(s) !== 'Dropped') return res.status(400).json({ error: s.name + ' Dropped nahi hai.' });
+  s.status = s.statusBeforeDrop === 'Pass Out' ? 'Pass Out' : 'Active';
+  delete s.droppedAt;
+  delete s.statusBeforeDrop;
   saveData(data);
-  res.json({ ok: true });
+  res.json({ ok: true, student: publicStudent(s, 'principal') });
 });
 
 // ---- Promote / Detain (Principal only) ----
@@ -686,7 +707,7 @@ app.post('/api/students/promote', requirePrincipal, (req, res) => {
   if (mode === 'one') {
     const s = data.students.find((x) => x.id === id);
     if (!s) return res.status(404).json({ error: 'Student not found.' });
-    if (!isActiveStudent(s)) return res.status(400).json({ error: s.name + ' pehle se Pass Out hai.' });
+    if (!isActiveStudent(s)) return res.status(400).json({ error: s.name + ' pehle se ' + studentStatus(s) + ' hai. Pehle Restore karein.' });
     targets = [s];
   } else {
     targets = data.students.filter(isActiveStudent);
@@ -743,9 +764,15 @@ app.post('/api/students/promote/undo', requirePrincipal, (req, res) => {
   let restored = 0;
   last.changes.forEach((ch) => {
     const s = data.students.find((x) => x.id === ch.id);
-    if (!s) return; // student baad mein Drop ho gaya ho to skip, baqi wapas
+    if (!s) return;
     s.class = ch.prevClass;
-    s.status = ch.prevStatus;
+    if (studentStatus(s) === 'Dropped') {
+      // Baad mein Drop ho gaya tha: Dropped hi rahe, Restore par undo
+      // wala purana status mile.
+      s.statusBeforeDrop = ch.prevStatus;
+    } else {
+      s.status = ch.prevStatus;
+    }
     s.detainedCount = ch.prevDetainedCount;
     if (ch.prevStatus !== 'Pass Out') delete s.passOutAt;
     restored++;
@@ -762,7 +789,7 @@ app.get('/api/attendance', (req, res) => {
   if (!date) return res.status(400).json({ error: 'date is required.' });
   const data = loadData();
   const day = data.attendance[date] || {};
-  let students = data.students.filter(isActiveStudent); // Pass Out attendance mein nahi
+  let students = data.students.filter(isActiveStudent); // Pass Out/Dropped attendance mein nahi
   if (cls) students = students.filter((s) => s.class === cls);
   res.json({
     date,
@@ -778,8 +805,11 @@ app.post('/api/attendance', (req, res) => {
   }
   const data = loadData();
   if (!data.attendance[date]) data.attendance[date] = {};
+  // Sirf active students ki hazri lage; Dropped/Pass Out ki nahi
+  // (purana attendance record mehfooz rehta hai).
+  const activeIds = new Set(data.students.filter(isActiveStudent).map((s) => s.id));
   for (const [studentId, status] of Object.entries(records)) {
-    if (status === 'Present' || status === 'Absent') data.attendance[date][studentId] = status;
+    if (activeIds.has(studentId) && (status === 'Present' || status === 'Absent')) data.attendance[date][studentId] = status;
   }
   saveData(data);
   res.json({ ok: true, date });

@@ -36,6 +36,7 @@
   .pdBtns .btn{margin-top:6px}
   .statusBadge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;margin:4px 6px 0 0}
   .statusBadge.passout{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}
+  .statusBadge.dropped{background:#fee2e2;color:#991b1b;border:1px solid #f87171}
   .statusBadge.detained{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
   .homeTotal.passout{background:linear-gradient(180deg,#a78bfa,#6d28d9);box-shadow:0 5px 0 #4c1d95,0 9px 14px #0003,inset 0 2px 3px #fff8}
   .docItem{display:block;color:#444}
@@ -460,7 +461,7 @@
     <div class="msg" id="pdMsg" style="text-align:center;font-weight:800"></div>
   </div>
   <div class="searchFilters">
-    <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
+    <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option><option value="Dropped">🚫 Dropped Students</option></select></div>
     <div><label>Class</label><select id="searchClass"></select></div>
     <div><label>Male / Female</label><select id="searchGender"><option value="">All Male / Female</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
   </div>
@@ -977,10 +978,14 @@ $('sisOkBtn').addEventListener('click',()=>{
 let students = [];
 let searchResults = [];
 let allStudents = [];
-// Pass Out students Home totals/graph/Payment/Attendance mein count nahi
-// hote; search mein badge ke sath milte hain, data delete nahi hota.
+// Pass Out aur Dropped students Home totals/graph/Payment/Attendance/
+// Absent/Notice mein count ya show nahi hote; Principal search mein
+// badge ke sath milte hain, data delete nahi hota.
 function isPassOut(s){ return s && s.status==='Pass Out'; }
-function activeStudents(){ return allStudents.filter(s=>!isPassOut(s)); }
+function isDropped(s){ return s && s.status==='Dropped'; }
+function isActiveStu(s){ return !isPassOut(s) && !isDropped(s); }
+function activeStudents(){ return allStudents.filter(isActiveStu); }
+function fmtDropDate(v){ const d=new Date(v); return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
 function nextClassOf(cls){ const i=CLASSES.indexOf(cls); return i>=0 && i<CLASSES.length-1 ? CLASSES[i+1] : null; }
 async function loadStudents(){
   sisCheckBookletStatus();
@@ -1001,7 +1006,7 @@ function renderHomeTotals(){
   const active=activeStudents();
   const pef=active.filter(s=>(s.category||'Non PEF')==='PEF').length;
   const nonPef=active.length-pef;
-  const passOut=allStudents.length-active.length;
+  const passOut=allStudents.filter(isPassOut).length; // Dropped Home par show/count nahi hota
   box.innerHTML='<span class="homeTotal all">👥 Total Students: '+active.length+'</span>'
     +'<span class="homeTotal pef">🟢 PEF: '+pef+'</span>'
     +'<span class="homeTotal nonpef">🟠 Non PEF: '+nonPef+'</span>'
@@ -1191,8 +1196,9 @@ function studentCard(s){
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
-    if(isPassOut(s) || (s.detainedCount||0)>0){
+    if(isPassOut(s) || isDropped(s) || (s.detainedCount||0)>0){
       const sb=document.createElement('div');
+      if(isDropped(s)){ const b=document.createElement('span'); b.className='statusBadge dropped'; b.textContent='🚫 Dropped'+(s.droppedAt?(' — '+fmtDropDate(s.droppedAt)):''); sb.appendChild(b); }
       if(isPassOut(s)){ const b=document.createElement('span'); b.className='statusBadge passout'; b.textContent='🎓 Pass Out'; sb.appendChild(b); }
       if((s.detainedCount||0)>0){ const b=document.createElement('span'); b.className='statusBadge detained'; b.textContent='⏸ Detained'+(s.detainedCount>1?(' ×'+s.detainedCount):''); sb.appendChild(b); }
       d.querySelector('.info').appendChild(sb);
@@ -1215,13 +1221,21 @@ function studentCard(s){
       d.querySelector('.info').appendChild(ds);
     }
     const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
-    acts.appendChild(absentWaAction(s,today(),d));
+    if(!isDropped(s)) acts.appendChild(absentWaAction(s,today(),d));
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
     eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fDocPhoto').checked=s.docPhoto===true; $('fDocBFormCopy').checked=s.docBFormCopy===true; $('fDocFatherCnicCopy').checked=s.docFatherCnicCopy===true; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
-    const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
-    db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); } };
-    acts.append(eb,db);
-    if(appRole!=='staff' && !isPassOut(s)){
+    acts.appendChild(eb);
+    if(isDropped(s)){
+      // Dropped card: sirf Restore (Promote/Detain/Drop nahi).
+      const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Restore / Wapas Active Karein';
+      rb.onclick=async()=>{ if(confirm(s.name+' ko wapas Active karein?\nData waisa hi hai, student dobara active list, attendance aur counts mein aa jayega.')){ rb.disabled=true; try{ await api('/api/students/'+s.id+'/restore',{method:'POST'}); await loadStudents(); }catch(e){ alert(e.message); rb.disabled=false; } } };
+      acts.appendChild(rb);
+    } else {
+      const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
+      db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein naam/father/reg se check kar sakte hain aur Restore karke wapas Active bhi kar sakte hain.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };
+      acts.appendChild(db);
+    }
+    if(appRole!=='staff' && isActiveStu(s)){
       const pb=document.createElement('button'); pb.className='btn small'; pb.textContent='⬆ Promote';
       pb.onclick=()=>promoteOne(s,'promote',pb);
       const tb=document.createElement('button'); tb.className='btn small purple'; tb.textContent='⏸ Detain';
@@ -1238,7 +1252,7 @@ function searchTitle(){
   const cls=$('searchClass').value, gender=$('searchGender').value, category=$('searchCategory').value;
   const parts=[];
   if(cls) parts.push('Class '+cls);
-  if(category) parts.push(category);
+  if(category) parts.push(category==='Dropped'?'🚫 Dropped':category);
   if(gender) parts.push(gender);
   if(q) parts.push('Search: '+q);
   return (parts.length?parts.join(' — '):'All')+' Students ('+searchResults.length+')';
@@ -1261,7 +1275,7 @@ function renderStudentSearch(){
     (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
     (!cls || s.class===cls) &&
     (!gender || (s.gender||'Male')===gender) &&
-    (!category || (s.category||'Non PEF')===category));
+    (!category || (category==='Dropped' ? isDropped(s) : (s.category||'Non PEF')===category)));
   students=searchResults;
   if($('searchTotal')) $('searchTotal').innerHTML='';
   if(searchResults.length){
@@ -1415,7 +1429,7 @@ $('absClass').addEventListener('change', loadAbsentGraph);
 document.querySelector('nav button[data-tab="absent"]').addEventListener('click', loadAbsentGraph);
 $('loadAtt').addEventListener('click', async()=>{
   const date=$('attDate').value, cls=$('attClass').value;
-  const all = (await api('/api/students?class='+encodeURIComponent(cls))).filter(s=>!isPassOut(s));
+  const all = (await api('/api/students?class='+encodeURIComponent(cls))).filter(isActiveStu);
   const saved = await api('/api/attendance?date='+date+'&class='+encodeURIComponent(cls));
   attState = {}; saved.records.forEach(r=>{ if(r.status) attState[r.studentId]=r.status; });
   const box=$('attList'); box.innerHTML = all.length ? '' : '<p>No students in this class.</p>';
@@ -1484,7 +1498,7 @@ $('buildNotice').addEventListener('click', async()=>{
   };
   if(to==='parents'||to==='all'||to==='class'){
     const all = await api('/api/students'+(to==='class'&&cls?'?class='+encodeURIComponent(cls):''));
-    all.filter(s=>!isPassOut(s)).forEach(s=>addRow(s.name+' — Class '+s.class,'Parent',s.whatsappNumber));
+    all.filter(isActiveStu).forEach(s=>addRow(s.name+' — Class '+s.class,'Parent',s.whatsappNumber));
   }
   if(to==='staff'||to==='all'){
     const all = await api('/api/staff');
