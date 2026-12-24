@@ -336,6 +336,46 @@ function missingRequiredStudentFields(v) {
 function requiredStudentError(res, missing) {
   return res.status(400).json({ error: 'Lazmi fields bharein: ' + missing.join(', ') + '. Baqi sab fields optional hain.' });
 }
+// Student update ka naya record pehle copy par banta hai; validation
+// fail ho to asal record bilkul nahi badalta. Yehi tareeqa aam Update
+// aur Dropped student ke Reactive+Update dono mein chalta hai, taake
+// data update aur status Active aik hi mehfooz amal mein hon.
+function buildStudentUpdate(existing, body) {
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category, docPhoto, docBFormCopy, docFatherCnicCopy } = body || {};
+  const clsValue = cls !== undefined && cls !== null ? String(cls).trim() : undefined;
+  const cat = category !== undefined ? (normalizeCategory(category) || 'Non PEF') : inferredCategory(existing);
+  const missing = missingRequiredStudentFields({
+    name: name !== undefined ? name : existing.name,
+    fatherName: fatherName !== undefined ? fatherName : existing.fatherName,
+    class: clsValue !== undefined ? clsValue : existing.class,
+    registrationNo: registrationNo !== undefined ? registrationNo : existing.registrationNo,
+  });
+  const student = {
+    ...existing,
+    ...(name !== undefined ? { name: String(name).trim() } : {}),
+    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : (gender === 'Male' ? 'Male' : '') } : {}),
+    ...(fatherName !== undefined ? { fatherName: String(fatherName).trim() } : {}),
+    ...(clsValue !== undefined ? { class: clsValue } : {}),
+    ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
+    ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
+    ...(bFormNo !== undefined ? { bFormNo: String(bFormNo).trim() } : {}),
+    ...(fatherCnic !== undefined ? { fatherCnic: String(fatherCnic).trim() } : {}),
+    ...(dateOfBirth !== undefined ? { dateOfBirth: String(dateOfBirth).trim() } : {}),
+    ...(admissionDate !== undefined ? { admissionDate: String(admissionDate).trim() } : {}),
+    ...(motherCnic !== undefined ? { motherCnic: String(motherCnic).trim() } : {}),
+    category: cat,
+    // Subject Group / Nadra / Last Status are hidden in the app; keep saved values unless explicitly sent.
+    ...(subjectGroup !== undefined ? { subjectGroup: String(subjectGroup || '').trim() } : {}),
+    ...(nadraStatus !== undefined ? { nadraStatus: String(nadraStatus || '').trim() } : {}),
+    ...(lastStatus !== undefined ? { lastStatus: String(lastStatus || '').trim() } : {}),
+    // Non PEF document checklist: sirf bheji gayi value update hoti hai,
+    // na bheji jaye to purani tick values preserve rehti hain (PEF par bhi).
+    ...(docPhoto !== undefined ? { docPhoto: docBool(docPhoto) } : {}),
+    ...(docBFormCopy !== undefined ? { docBFormCopy: docBool(docBFormCopy) } : {}),
+    ...(docFatherCnicCopy !== undefined ? { docFatherCnicCopy: docBool(docFatherCnicCopy) } : {}),
+  };
+  return { student, missing, invalidClass: Boolean(clsValue) && !CLASSES.includes(clsValue) };
+}
 app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
@@ -670,41 +710,16 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category, docPhoto, docBFormCopy, docFatherCnicCopy } = req.body || {};
-  const cat = category !== undefined ? (normalizeCategory(category) || 'Non PEF') : inferredCategory(data.students[idx]);
-  const existing = data.students[idx];
-  const missing = missingRequiredStudentFields({
-    name: name !== undefined ? name : existing.name,
-    fatherName: fatherName !== undefined ? fatherName : existing.fatherName,
-    class: cls !== undefined ? cls : existing.class,
-    registrationNo: registrationNo !== undefined ? registrationNo : existing.registrationNo,
-  });
-  if (missing.length) return requiredStudentError(res, missing);
-  if (cls && !CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
-  data.students[idx] = {
-    ...data.students[idx],
-    ...(name !== undefined ? { name: String(name).trim() } : {}),
-    ...(gender !== undefined ? { gender: gender === 'Female' ? 'Female' : (gender === 'Male' ? 'Male' : '') } : {}),
-    ...(fatherName !== undefined ? { fatherName: String(fatherName).trim() } : {}),
-    ...(cls !== undefined ? { class: cls } : {}),
-    ...(registrationNo !== undefined ? { registrationNo: String(registrationNo).trim() } : {}),
-    ...(whatsappNumber !== undefined ? { whatsappNumber: String(whatsappNumber).trim() } : {}),
-    ...(bFormNo !== undefined ? { bFormNo: String(bFormNo).trim() } : {}),
-    ...(fatherCnic !== undefined ? { fatherCnic: String(fatherCnic).trim() } : {}),
-    ...(dateOfBirth !== undefined ? { dateOfBirth: String(dateOfBirth).trim() } : {}),
-    ...(admissionDate !== undefined ? { admissionDate: String(admissionDate).trim() } : {}),
-    ...(motherCnic !== undefined ? { motherCnic: String(motherCnic).trim() } : {}),
-    category: cat,
-    // Subject Group / Nadra / Last Status are hidden in the app; keep saved values unless explicitly sent.
-    ...(subjectGroup !== undefined ? { subjectGroup: String(subjectGroup || '').trim() } : {}),
-    ...(nadraStatus !== undefined ? { nadraStatus: String(nadraStatus || '').trim() } : {}),
-    ...(lastStatus !== undefined ? { lastStatus: String(lastStatus || '').trim() } : {}),
-    // Non PEF document checklist: sirf bheji gayi value update hoti hai,
-    // na bheji jaye to purani tick values preserve rehti hain (PEF par bhi).
-    ...(docPhoto !== undefined ? { docPhoto: docBool(docPhoto) } : {}),
-    ...(docBFormCopy !== undefined ? { docBFormCopy: docBool(docBFormCopy) } : {}),
-    ...(docFatherCnicCopy !== undefined ? { docFatherCnicCopy: docBool(docFatherCnicCopy) } : {}),
-  };
+  // Dropped student ka aam Update nahi hota. Principal pehle Reactive
+  // dabaye ga, wahan update form khulay ga aur Save par naya data +
+  // Active status aik sath save hon ge (restore endpoint se).
+  if (studentStatus(data.students[idx]) === 'Dropped') {
+    return res.status(400).json({ error: data.students[idx].name + ' Dropped hai. Pehle Reactive karein, wahan update form mein data badal kar Save karein.' });
+  }
+  const built = buildStudentUpdate(data.students[idx], req.body || {});
+  if (built.missing.length) return requiredStudentError(res, built.missing);
+  if (built.invalidClass) return res.status(400).json({ error: 'Invalid class.' });
+  data.students[idx] = built.student;
   saveData(data);
   res.json(publicStudent(data.students[idx], 'principal'));
 });
@@ -725,33 +740,39 @@ app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   }
   res.json({ ok: true, student: publicStudent(s, 'principal') });
 });
-// Restore/Reactive: Dropped student ko Principal ki chosen class mein
-// wapas Active karo. Body mein { class: '5' } aye to wahi class lagti
-// hai (Nursery-Class 10 valid hi ho; galat class par error aur student
-// Dropped hi rehta hai). Class na bheji jaye to purani class hi rehti
-// hai. Drop se pehle Pass Out tha tab bhi chosen class mein Active hota
-// hai, kyunke Principal khud class choose kar raha hai. Tamam data
-// waisa hi rehta hai; drop/reactivate ki tareekh history ke liye andar
-// record rehti hai (card par show nahi hoti).
+// Restore/Reactive + Update: Dropped card par Update ya alag class
+// select nahi hai. Principal Reactive dabata hai, update form puranay
+// data ke sath khulta hai, woh class ya koi bhi info badal kar Save
+// karta hai -- to yahan naya data aur Active status aik hi mehfooz
+// amal mein save hote hain. Validation fail ho (lazmi field khali ya
+// galat class) to kuch bhi change nahi hota, student Dropped hi rehta
+// hai. Sirf { class } ya khali body bhi chalti hai (purana data waisa
+// hi Active ho jata hai). Certificate issued record same rehta hai,
+// dobara drop ho to wohi MPS number reprint hoga. Drop/reactivate ki
+// tareekh history ke liye andar record rehti hai (card par nahi).
 app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
   const data = loadData();
-  const s = data.students.find((x) => x.id === req.params.id);
-  if (!s) return res.status(404).json({ error: 'Student not found.' });
+  const idx = data.students.findIndex((x) => x.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
+  const s = data.students[idx];
   if (studentStatus(s) !== 'Dropped') return res.status(400).json({ error: s.name + ' Dropped nahi hai.' });
-  const rawClass = req.body && req.body.class !== undefined && req.body.class !== null ? String(req.body.class).trim() : '';
-  const chosenClass = rawClass || s.class;
-  if (!CLASSES.includes(chosenClass)) return res.status(400).json({ error: 'Invalid class. Nursery se Class 10 tak ki class choose karein.' });
+  const built = buildStudentUpdate(s, req.body || {});
+  if (built.missing.length) return requiredStudentError(res, built.missing);
+  if (built.invalidClass || !CLASSES.includes(built.student.class)) {
+    return res.status(400).json({ error: 'Invalid class. Nursery se Class 10 tak ki class choose karein.' });
+  }
+  const updated = built.student;
   const now = new Date().toISOString();
-  if (!Array.isArray(s.dropHistory)) s.dropHistory = [];
-  s.dropHistory.push({ droppedAt: s.droppedAt || null, classBeforeDrop: s.class, statusBeforeDrop: s.statusBeforeDrop || 'Active', reactivatedAt: now, reactivatedClass: chosenClass });
-  s.lastDroppedAt = s.droppedAt || s.lastDroppedAt || null;
-  s.reactivatedAt = now;
-  s.class = chosenClass;
-  s.status = 'Active';
-  delete s.droppedAt;
-  delete s.statusBeforeDrop;
+  if (!Array.isArray(updated.dropHistory)) updated.dropHistory = [];
+  updated.dropHistory = [...updated.dropHistory, { droppedAt: s.droppedAt || null, classBeforeDrop: s.class, statusBeforeDrop: s.statusBeforeDrop || 'Active', reactivatedAt: now, reactivatedClass: updated.class }];
+  updated.lastDroppedAt = s.droppedAt || s.lastDroppedAt || null;
+  updated.reactivatedAt = now;
+  updated.status = 'Active';
+  delete updated.droppedAt;
+  delete updated.statusBeforeDrop;
+  data.students[idx] = updated;
   saveData(data);
-  res.json({ ok: true, student: publicStudent(s, 'principal') });
+  res.json({ ok: true, student: publicStudent(updated, 'principal') });
 });
 
 // ---- School Leaving Certificate (sirf Dropped student, Principal only) ----

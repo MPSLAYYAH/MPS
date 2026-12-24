@@ -542,7 +542,7 @@
   </div>
   <div id="studentFormWrap" style="display:none">
   <h2 id="formTitle" style="margin-top:18px">Add Student</h2>
-  <p style="font-size:13px;color:#444;margin:4px 0 0"><span class="req">*</span> wale sirf 4 fields lazmi hain: Student Name, Father Name, Class aur Reg No. Baqi sab fields optional hain — kam data de kar bhi student save ho jayega.</p>
+  <p id="formNote" style="font-size:13px;color:#444;margin:4px 0 0"><span class="req">*</span> wale sirf 4 fields lazmi hain: Student Name, Father Name, Class aur Reg No. Baqi sab fields optional hain — kam data de kar bhi student save ho jayega.</p>
   <input type="hidden" id="studentId">
   <label>Student Name <span class="req">* Lazmi</span></label><input id="fName" placeholder="Student name" required aria-required="true">
   <label>Father Name <span class="req">* Lazmi</span></label><input id="fFather" placeholder="Father name" required aria-required="true">
@@ -890,7 +890,48 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 function syncNonPefDocs(){ const box=$('nonPefDocs'); if(box) box.style.display=($('fCategory').value==='PEF')?'none':'block'; }
 $('fCategory').addEventListener('change', syncNonPefDocs);
 function showStudentForm(show){ syncNonPefDocs(); $('studentFormWrap').style.display=show?'block':'none'; if($('studentSearchWrap')) $('studentSearchWrap').style.display=show?'none':'block'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
-$('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; ['fDocPhoto','fDocBFormCopy','fDocFatherCnicCopy'].forEach(i=>$(i).checked=false); } showStudentForm(show); });
+// Dropped student ka Update card par nahi aata. Reactive dabane par
+// yehi form puranay data ke sath khulta hai; Save par naya data +
+// Active status sath save hote hain, Cancel/Hide par student Dropped
+// hi rehta hai aur koi data change nahi hota.
+let reactiveStudentId='';
+const STUDENT_FORM_NOTE='<span class="req">*</span> wale sirf 4 fields lazmi hain: Student Name, Father Name, Class aur Reg No. Baqi sab fields optional hain — kam data de kar bhi student save ho jayega.';
+function resetStudentForm(){
+  reactiveStudentId='';
+  $('studentId').value=''; $('formTitle').textContent='Add Student';
+  if($('formNote')) $('formNote').innerHTML=STUDENT_FORM_NOTE;
+  $('saveStudent').textContent='Save Student';
+  ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value='');
+  $('fGender').value=''; $('fClass').value=''; $('fCategory').value='Non PEF';
+  ['fDocPhoto','fDocBFormCopy','fDocFatherCnicCopy'].forEach(i=>$(i).checked=false);
+}
+function openStudentForm(s,reactive){
+  reactiveStudentId=reactive?s.id:'';
+  $('studentId').value=s.id; $('fName').value=s.name||''; $('fFather').value=s.fatherName||'';
+  $('fClass').value=CLASSES.includes(s.class)?s.class:''; $('fReg').value=s.registrationNo||'';
+  $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:'';
+  $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF';
+  $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||'';
+  $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||'';
+  $('fMotherCnic').value=s.motherCnic||'';
+  $('fDocPhoto').checked=s.docPhoto===true; $('fDocBFormCopy').checked=s.docBFormCopy===true; $('fDocFatherCnicCopy').checked=s.docFatherCnicCopy===true;
+  $('formTitle').textContent=reactive?'↩ Reactive — Student Data Update Karein':'Update Student';
+  if($('formNote')) $('formNote').innerHTML=reactive
+    ? 'Class ya koi bhi info badal kar <b>Save &amp; Reactive</b> dabayen — student naye data ke sath Active ho jayega. <b>Cancel</b> dabayen to student Dropped hi rahega, koi data change nahi hoga. Sirf 4 fields lazmi hain: Student Name, Father Name, Class aur Reg No.'
+    : STUDENT_FORM_NOTE;
+  $('saveStudent').textContent=reactive?'Save & Reactive Karein':'Save Student';
+  $('cancelEdit').style.display='inline-block';
+  $('studentMsg').textContent='';
+  goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'});
+}
+$('toggleAddStudent').addEventListener('click',()=>{
+  const show=$('studentFormWrap').style.display==='none';
+  // Reactive form Hide karna Cancel jaisa hai: student Dropped hi
+  // rehta hai, form saaf ho jata hai taake purana data kahin save na ho.
+  if(!show && reactiveStudentId){ resetStudentForm(); showStudentForm(false); return; }
+  if(show && !$('studentId').value){ resetStudentForm(); }
+  showStudentForm(show);
+});
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
 // SIS Booklet page baqi app se alag hai: upload sirf status information
 // ke liye hai, main students data add/update/change nahi hota. Booklet
@@ -1470,37 +1511,27 @@ function studentCard(s){
     }
     const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
     if(!isDropped(s)) acts.appendChild(absentWaAction(s,today(),d));
-    const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fDocPhoto').checked=s.docPhoto===true; $('fDocBFormCopy').checked=s.docBFormCopy===true; $('fDocFatherCnicCopy').checked=s.docFatherCnicCopy===true; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
-    acts.appendChild(eb);
+    if(!isDropped(s)){
+      const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
+      eb.onclick=()=>openStudentForm(s,false);
+      acts.appendChild(eb);
+    }
     if(isDropped(s)){
-      // Dropped card: class select (purani class default) + Reactive.
-      // Principal nayi class choose kar sakta hai; student usi class
-      // mein Active ho kar class data/counts/attendance mein wapas aata
-      // hai. (Promote/Detain/Drop buttons nahi.)
-      const cs=document.createElement('select'); cs.className='btn small'; cs.title='Reactive class choose karein';
-      cs.setAttribute('aria-label','Reactive class');
-      CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; if(c===s.class) o.selected=true; cs.appendChild(o); });
-      if(!CLASSES.includes(s.class)) cs.value=CLASSES[0];
-      const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Reactive Karein';
-      rb.onclick=async()=>{
-        const chosen=cs.value;
-        if(confirm(s.name+' ko Class '+chosen+' mein Reactive karein?\nData waisa hi hai, student Class '+chosen+' ke active data, attendance aur counts mein aa jayega.')){
-          rb.disabled=true; cs.disabled=true;
-          try{ await api('/api/students/'+s.id+'/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({class:chosen})}); await loadStudents(); }
-          catch(e){ alert(e.message); rb.disabled=false; cs.disabled=false; }
-        }
-      };
-      acts.append(cs,rb);
-      // School Leaving Certificate: sirf Dropped student, sirf Principal.
+      // Dropped card: Update nahi, alag class select nahi. Sirf
+      // Reactive (update form khulay ga, Save par naya data + Active)
+      // aur Leaving Certificate. (Promote/Detain/Drop bhi nahi.)
       if(appRole!=='staff'){
+        const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Reactive Karein';
+        rb.onclick=()=>openStudentForm(s,true);
+        acts.appendChild(rb);
+        // School Leaving Certificate: sirf Dropped student, sirf Principal.
         const cb=document.createElement('button'); cb.className='btn small gold'; cb.textContent='🎓 Leaving Certificate';
         cb.onclick=()=>openLeavingCert(s);
         acts.appendChild(cb);
       }
     } else {
       const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
-      db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein Dropped Students list mein naam/father/reg se check kar sakte hain aur wahan class choose karke Reactive bhi kar sakte hain.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };
+      db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein Dropped Students list mein naam/father/reg se check kar sakte hain aur wahan Reactive dabane par update form khulay ga — class ya koi bhi info badal kar Save karne se student naye data ke sath Active ho jayega.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };
       acts.appendChild(db);
     }
     if(appRole!=='staff' && isActiveStu(s)){
@@ -1633,7 +1664,7 @@ $('resetSearch').addEventListener('click', ()=>{
   clearSearchResults(true);
   $('studentSearch').focus();
 });
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fGender').value=''; $('fClass').value=''; $('fCategory').value='Non PEF'; ['fDocPhoto','fDocBFormCopy','fDocFatherCnicCopy'].forEach(i=>$(i).checked=false); showStudentForm(false); });
+$('cancelEdit').addEventListener('click', ()=>{ const wasReactive=Boolean(reactiveStudentId); resetStudentForm(); showStudentForm(false); if(wasReactive) $('studentMsg').textContent='Reactive cancel ho gaya — student Dropped hi hai, koi data change nahi hua.'; });
 $('saveStudent').addEventListener('click', async()=>{
   // Sirf 4 fields lazmi hain: Student Name, Father Name, Class, Reg No. Baqi sab optional.
   const requiredFields=[['fName','Student Name'],['fFather','Father Name'],['fClass','Class'],['fReg','Reg No']];
@@ -1646,13 +1677,17 @@ $('saveStudent').addEventListener('click', async()=>{
   const body={ name:$('fName').value.trim(), fatherName:$('fFather').value.trim(), class:$('fClass').value, registrationNo:$('fReg').value.trim(), whatsappNumber:$('fWa').value.trim(), gender:$('fGender').value, bFormNo:$('fBForm').value.trim(), fatherCnic:$('fFatherCnic').value.trim(), dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value.trim(), category:$('fCategory').value||'Non PEF', docPhoto:$('fDocPhoto').checked, docBFormCopy:$('fDocBFormCopy').checked, docFatherCnicCopy:$('fDocFatherCnicCopy').checked };
   try{
     const id=$('studentId').value;
-    if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const wasReactive=Boolean(id && reactiveStudentId===id);
+    // Reactive: naya data aur Active status aik hi amal mein save hon.
+    // Error aye to form khula rehta hai aur student Dropped hi rehta hai.
+    if(wasReactive) await api('/api/students/'+id+'/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    else if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     else await api('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const wasEdit=Boolean(id);
-    $('cancelEdit').click();
-    await loadStudents();
-    $('studentMsg').textContent=wasEdit?'Student update ho gaya. Data har jagah update hai ✓':'Student add ho gaya. Class, gender, graphs aur counts har jagah update hain ✓';
+    resetStudentForm();
     showStudentForm(false);
+    await loadStudents();
+    $('studentMsg').textContent=wasReactive?'Student Reactive ho gaya — naya data save hai aur student Active hai ✓':(wasEdit?'Student update ho gaya. Data har jagah update hai ✓':'Student add ho gaya. Class, gender, graphs aur counts har jagah update hain ✓');
   }catch(e){ $('studentMsg').textContent=e.message; }
 });
 let attState = {};
@@ -2729,7 +2764,7 @@ function renderAiStudents(){
   if(noWa>0) lines.push('📲 '+noWa+' active students ka WhatsApp number nahi hai — absent message nahi ja sakay ga.');
   if(docsBaqi>0) lines.push('📋 '+docsBaqi+' Non PEF students ke documents incomplete hain (Photo / B-Form Copy / Father CNIC Copy).');
   if(!lines.length) lines.push('Sab theek hai ✓ Duplicate Reg No nahi, sab ke WhatsApp number hain, Non PEF documents complete hain.');
-  lines.push('🚫 Dropped students: '+dropped+' (search mein Dropped Students filter se check aur class choose karke Reactive ho sakte hain).');
+  lines.push('🚫 Dropped students: '+dropped+' (search mein Dropped Students filter se check karein; Reactive par update form khulay ga, Save se naya data ke sath Active honge).');
   aiSet('aiStudents','✨ AI Check',lines);
 }
 function renderAiAttendance(){
