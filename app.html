@@ -1644,6 +1644,9 @@ function admissionFormPage(s,printDate){
     +'</div></div></div>';
 }
 function admissionFormsHtml(list){
+  // Admission Form sirf Active students ka hai — Dropped/Pass Out kabhi shamil na hon.
+  list=(list||[]).filter(s=>s && isActiveStu(s));
+  if(!list.length) return '';
   const printDate=new Date().toLocaleDateString('en-GB');
   const pages=list.map(s=>admissionFormPage(s,printDate)).join('');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Admission Form'+(list.length>1?'s ('+list.length+')':' — '+escHtml(list[0].name||''))+'</title><style>'
@@ -1679,8 +1682,9 @@ function admissionFormsHtml(list){
 }
 function printAdmissionForms(list){
   if(appRole==='staff') return;
-  list=(list||[]).filter(Boolean);
-  if(!list.length){ alert('Pehle search karke student layen, phir Admission Form print karein.'); return; }
+  // Sirf Active students ke Admission Form print hon ge; Dropped/Pass Out nahi.
+  list=(list||[]).filter(s=>s && isActiveStu(s));
+  if(!list.length){ alert('Admission Form sirf Active students ka print hota hai. Is list mein koi Active student nahi hai.'); return; }
   const w=window.open('','_blank');
   if(!w){ alert('Print window band ho gayi hai (pop-up blocked). Browser mein pop-ups allow karke dobara Admission Form dabayen.'); return; }
   w.document.write(admissionFormsHtml(list));
@@ -1774,7 +1778,8 @@ function studentCard(s){
       tb.onclick=()=>promoteOne(s,'detain',tb);
       acts.append(pb,tb);
     }
-    if(appRole!=='staff'){
+    if(appRole!=='staff' && isActiveStu(s)){
+      // Admission Form sirf Active student card par; Dropped/Pass Out par nahi.
       const af=document.createElement('button'); af.className='btn small gold'; af.textContent='🖨 Admission Form';
       af.onclick=()=>printAdmissionForms([s]);
       acts.appendChild(af);
@@ -1829,8 +1834,10 @@ function renderStudentSearch(){
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
   $('searchActions').style.display='flex';
   if(searchResults.length) $('printSearchList').style.display='block';
-  if(searchResults.length && appRole!=='staff' && $('printAdmissionForms')){
-    $('printAdmissionForms').textContent='🖨 Admission Forms ('+searchResults.length+')';
+  const activeForForms=searchResults.filter(s=>isActiveStu(s)).length;
+  if(activeForForms && appRole!=='staff' && $('printAdmissionForms')){
+    // Bulk Admission Forms sirf Active bachon ke; tadad bhi sirf Active ki.
+    $('printAdmissionForms').textContent='🖨 Admission Forms ('+activeForForms+')';
     $('printAdmissionForms').style.display='block';
   }
 }
