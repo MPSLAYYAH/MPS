@@ -1849,6 +1849,50 @@ app.delete('/api/payments/:month', requirePrincipal, (req, res) => {
   res.json({ ok: true });
 });
 
+
+// ---- Result Sheet settings (Principal only, Services page) ----
+// Har class ki setting alag mehfooz hoti hai DATA_DIR/result-settings.json
+// mein (atomic save + .bak backup), taake redeploy/restart par setting
+// na uray. Principal khud subjects/marks set karke save karta hai:
+// Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan, baqi QAT 25/25
+// sirf app ke default hain -- saved setting hamesha default par jeet-ti hai.
+const RESULT_SETTINGS_FILE = path.join(DATA_DIR, 'result-settings.json');
+const RESULT_TYPES = ['QAT', 'PECTA', 'Board DG Khan', 'Custom'];
+function loadResultSettings() {
+  const data = loadJsonWithBackup(RESULT_SETTINGS_FILE);
+  if (data && data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)) return data.settings;
+  return {};
+}
+app.get('/api/result-settings', requirePrincipal, (req, res) => {
+  res.json({ settings: loadResultSettings() });
+});
+app.put('/api/result-settings', requirePrincipal, (req, res) => {
+  const cls = String((req.body && req.body.class) || '').trim();
+  const type = String((req.body && req.body.type) || '').trim();
+  const sent = Array.isArray(req.body && req.body.subjects) ? req.body.subjects : null;
+  if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Please select a valid class.' });
+  if (!RESULT_TYPES.includes(type)) return res.status(400).json({ error: 'Please select a valid type: QAT, PECTA, Board DG Khan or Custom.' });
+  if (!sent || !sent.length) return res.status(400).json({ error: 'Please add at least one subject.' });
+  if (sent.length > 20) return res.status(400).json({ error: 'Too many subjects. Maximum 20 subjects are allowed.' });
+  const subjects = [];
+  for (const s of sent) {
+    const name = String((s && s.name) || '').trim().slice(0, 40);
+    const marks = Number(s && s.marks);
+    if (!name) return res.status(400).json({ error: 'Subject name is empty. Please write every subject name.' });
+    if (!isFinite(marks) || marks <= 0 || marks > 1000) return res.status(400).json({ error: 'Marks are not correct for "' + name + '". Please write marks more than 0.' });
+    subjects.push({ name, marks });
+  }
+  const settings = loadResultSettings();
+  const setting = { type, subjects, updatedAt: new Date().toISOString() };
+  settings[cls] = setting;
+  try {
+    saveJsonAtomic(RESULT_SETTINGS_FILE, { settings });
+  } catch (e) {
+    return res.status(500).json({ error: 'Setting could not be saved. Please try again.' });
+  }
+  res.json({ ok: true, class: cls, setting });
+});
+
 app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   const list = req.body && req.body.profiles;
   if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });

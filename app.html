@@ -424,6 +424,21 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet */
+  #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
+  .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
+  .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
+  .svcSubHead{margin:18px 0 2px;color:#115e59;font-size:15px}
+  .svcCount{font-weight:900;color:#14532d;text-align:center;margin:12px 0 2px;font-size:15px}
+  .svcCard .printBtn{margin-top:12px}
+  .svcBtnRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .svcBtnRow .btn{margin-top:0}
+  .svcSubjRow{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;margin-top:8px}
+  .svcSubjRow input{padding:9px;font-size:14px}
+  .svcSubjRow .btn{margin-top:0}
+  .svcMsg.err{color:#b91c1c;font-weight:800}
+  .svcMsg.ok{color:#166534;font-weight:800}
+  @media(max-width:560px){.svcSubjRow{grid-template-columns:1fr 84px auto}.svcCard{padding:14px 12px}}
 </style>
 </head>
 <body>
@@ -440,6 +455,7 @@
   <button data-tab="absent">📲 Absent</button>
   <button data-tab="notice">📢 Notice</button>
   <button data-tab="staff">👩‍🏫 Staff</button>
+  <button data-tab="services">🛠️ Services</button>
   <button data-tab="booklet">📖 Booklet</button>
   <button data-tab="payment">💰 Payment</button>
   <button id="logoutBtn" style="display:none">🚪 Logout</button>
@@ -808,6 +824,73 @@
     <div class="msg" id="salPayMsg" style="text-align:center"></div>
     <h3>🧾 Is Mahine Ki Entries</h3>
     <div class="salEntryList" id="salEntryList"></div>
+  </div>
+</section>
+<section id="services">
+  <h2>🛠️ Services</h2>
+
+  <div class="svcCard">
+    <h3>📄 Letter Pad</h3>
+    <div class="row">
+      <div><label>Date</label><input id="lpDate" type="date"></div>
+      <div><label>Ref No <span class="opt">(Optional)</span></label><input id="lpRef" placeholder="e.g. MPS/2026/001"></div>
+    </div>
+    <label>To <span class="opt">(Optional)</span></label>
+    <input id="lpTo" placeholder="e.g. The District Manager, PEF Layyah">
+    <label>Subject</label>
+    <input id="lpSubject" placeholder="Letter ka subject likhein">
+    <label>Letter</label>
+    <textarea id="lpBody" rows="9" dir="auto" placeholder="Letter ki tehreer yahan likhein..."></textarea>
+    <button class="btn gold small printBtn" id="printLetterPad" type="button">🖨 Print Letter Pad</button>
+    <div class="msg svcMsg" id="lpMsg"></div>
+  </div>
+
+  <div class="svcCard">
+    <h3>📒 Attendance Register</h3>
+    <div class="row">
+      <div><label>Class</label><select id="regClass"></select></div>
+      <div><label>Month / Year</label><input id="regMonth" type="month"></div>
+    </div>
+    <label>Students</label>
+    <select id="regCat">
+      <option value="Both" selected>Both (All Students)</option>
+      <option value="PEF">PEF Only</option>
+      <option value="Non PEF">Non PEF Only</option>
+    </select>
+    <div class="svcCount" id="regCount"></div>
+    <button class="btn gold small printBtn" id="printRegister" type="button">🖨 Print Attendance Register</button>
+    <div class="msg svcMsg" id="regMsg"></div>
+  </div>
+
+  <div class="svcCard">
+    <h3>📊 Result Sheet</h3>
+    <div class="row">
+      <div><label>Class</label><select id="resClass"></select></div>
+      <div><label>Test / Exam Name</label><input id="resTest" value="Monthly Test"></div>
+    </div>
+    <label>Students</label>
+    <select id="resCat">
+      <option value="Both" selected>Both (All Students)</option>
+      <option value="PEF">PEF Only</option>
+      <option value="Non PEF">Non PEF Only</option>
+    </select>
+    <div class="svcCount" id="resCount"></div>
+    <h4 class="svcSubHead">⚙️ Result Sheet Setting <span class="opt">(is class ke liye, Save karne se mehfooz)</span></h4>
+    <label>Type</label>
+    <select id="resType">
+      <option value="QAT">QAT</option>
+      <option value="PECTA">PECTA</option>
+      <option value="Board DG Khan">Board DG Khan</option>
+      <option value="Custom">Custom (Apni Marzi)</option>
+    </select>
+    <div id="resSubjects"></div>
+    <div class="svcBtnRow">
+      <button class="btn grey small" id="resAddSubject" type="button">➕ Add Subject</button>
+      <button class="btn small" id="resSaveSetting" type="button">💾 Save Setting</button>
+    </div>
+    <div class="svcCount" id="resSettingTotal"></div>
+    <button class="btn gold small printBtn" id="printResultSheet" type="button">🖨 Print Result Sheet</button>
+    <div class="msg svcMsg" id="resMsg"></div>
   </div>
 </section>
 <section id="payment">
@@ -1358,6 +1441,7 @@ async function loadStudents(){
   // kar dein to bacha khud nikal jata hai, naya Non PEF baghair B-Form
   // add ho to tadad barh jati hai.
   try{ renderBformMsg(); }catch(e){}
+  try{ svcUpdateCounts(); }catch(e){}
   // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
   try{ loadTodayGraph(); }catch(e){}
@@ -3650,6 +3734,311 @@ function renderAllAi(){
   try{ renderAiBooklet(); }catch(e){}
   try{ renderAiPayment(); }catch(e){}
 }
+
+// ---- Services page (Principal only) ----
+// Letter Pad, Attendance Register aur Result Sheet print ke liye.
+// Result Sheet setting har class ki alag server par mehfooz hoti hai
+// (result-settings.json), taake Principal khud subjects/marks set karke
+// save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
+// baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
+let svcSavedSettings = null;
+function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
+function svcTypeDefaults(type, cls){
+  if(type==='PECTA') return svcSubjects([['English',100],['Urdu',100],['Math',100],['Science',100],['Islamiyat',100],['Social Studies',100]]);
+  if(type==='Board DG Khan') return svcSubjects([['Urdu',75],['English',75],['Math',75],[cls==='10'?'Pakistan Studies':'Islamiyat',50],['Physics',60],['Chemistry',60],['Biology',60]]);
+  return svcSubjects([['English',25],['Urdu',25],['Math',25],['Science',25]]);
+}
+function svcDefaultSetting(cls){
+  if(cls==='5' || cls==='8') return {type:'PECTA', subjects:svcTypeDefaults('PECTA',cls)};
+  if(cls==='9' || cls==='10') return {type:'Board DG Khan', subjects:svcTypeDefaults('Board DG Khan',cls)};
+  return {type:'QAT', subjects:svcTypeDefaults('QAT',cls)};
+}
+function svcCurrentSetting(cls){
+  const saved = svcSavedSettings && svcSavedSettings[cls];
+  if(saved && Array.isArray(saved.subjects) && saved.subjects.length)
+    return {type:saved.type||'Custom', subjects:saved.subjects.map(s=>({name:String(s.name||''),marks:Number(s.marks)||0}))};
+  return svcDefaultSetting(cls);
+}
+function svcStudents(cls, cat){
+  if(appRole==='staff') return [];
+  return activeStudents()
+    .filter(s=>String(s.class)===String(cls))
+    .filter(s=>cat==='Both' || (cat==='PEF' ? (s.category||'Non PEF')==='PEF' : (s.category||'Non PEF')!=='PEF'))
+    .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+}
+function svcCatLabel(cat){ return cat==='PEF' ? 'PEF Students' : (cat==='Non PEF' ? 'Non PEF Students' : 'All Students'); }
+function svcMsg(id, text, kind){
+  const el=$(id); if(!el) return;
+  el.textContent=text||'';
+  el.className='msg svcMsg'+(kind?' '+kind:'');
+}
+function svcUpdateCounts(){
+  if(!$('regClass') || !$('resClass')) return;
+  if(appRole==='staff') return;
+  const reg=svcStudents($('regClass').value, $('regCat').value);
+  $('regCount').textContent='👥 Students in Register: '+reg.length+' ('+svcCatLabel($('regCat').value)+')';
+  const res=svcStudents($('resClass').value, $('resCat').value);
+  $('resCount').textContent='👥 Students in Result Sheet: '+res.length+' ('+svcCatLabel($('resCat').value)+')';
+}
+function svcReadSubjects(){
+  return Array.from(document.querySelectorAll('#resSubjects .svcSubjRow')).map(row=>({
+    name:row.querySelector('.svcSubjName').value.trim(),
+    marks:Number(row.querySelector('.svcSubjMarks').value)
+  }));
+}
+function svcValidateSubjects(subjects){
+  if(!subjects.length) return 'Please add at least one subject.';
+  for(const s of subjects){
+    if(!s.name) return 'Subject name is empty. Please write every subject name.';
+    if(!isFinite(s.marks) || s.marks<=0 || s.marks>1000) return 'Marks are not correct for "'+s.name+'". Please write marks more than 0.';
+  }
+  return '';
+}
+function svcUpdateSettingTotal(){
+  const subjects=svcReadSubjects();
+  const total=subjects.reduce((sum,s)=>sum+(isFinite(s.marks)&&s.marks>0?s.marks:0),0);
+  $('resSettingTotal').textContent='📚 Subjects: '+subjects.length+' • Total Marks: '+total;
+  return total;
+}
+function svcRenderSubjects(subjects){
+  const box=$('resSubjects'); box.innerHTML='';
+  subjects.forEach(s=>{
+    const row=document.createElement('div'); row.className='svcSubjRow';
+    const name=document.createElement('input'); name.className='svcSubjName'; name.placeholder='Subject name'; name.value=s.name||'';
+    const marks=document.createElement('input'); marks.className='svcSubjMarks'; marks.type='number'; marks.min='1'; marks.max='1000'; marks.step='1'; marks.inputMode='numeric'; marks.placeholder='Marks'; marks.value=(s.marks==null||s.marks==='')?'':s.marks;
+    const del=document.createElement('button'); del.className='btn red small'; del.type='button'; del.textContent='✕ Delete';
+    name.addEventListener('input', svcUpdateSettingTotal);
+    marks.addEventListener('input', svcUpdateSettingTotal);
+    del.addEventListener('click', ()=>{ row.remove(); svcUpdateSettingTotal(); });
+    row.appendChild(name); row.appendChild(marks); row.appendChild(del);
+    box.appendChild(row);
+  });
+  svcUpdateSettingTotal();
+}
+function svcApplySettingForClass(){
+  if(appRole==='staff' || !$('resClass')) return;
+  const setting=svcCurrentSetting($('resClass').value);
+  $('resType').value=['QAT','PECTA','Board DG Khan','Custom'].includes(setting.type)?setting.type:'Custom';
+  svcRenderSubjects(setting.subjects);
+  svcUpdateCounts();
+}
+async function svcLoadSettings(){
+  if(appRole==='staff') return;
+  svcUpdateCounts();
+  try{
+    const data=await api('/api/result-settings');
+    svcSavedSettings=(data && data.settings && typeof data.settings==='object')?data.settings:{};
+  }catch(e){
+    if(svcSavedSettings===null) svcSavedSettings={};
+    svcMsg('resMsg','Saved setting load nahi hui: '+e.message,'err');
+  }
+  svcApplySettingForClass();
+}
+function svcPrintHead(title){
+  const logo=window.location.origin+'/logo.jpg';
+  return '<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div><h1>MADINA PUBLIC SCHOOL</h1>'
+    +'<p class="addr">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<p class="contact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</p></div></div>'
+    +'<hr class="rule"><div class="title">'+escHtml(title)+'</div>';
+}
+function svcPrintCss(orientation){
+  return '@page{size:A4 '+orientation+';margin:10mm}'
+    +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:Arial,Helvetica,sans-serif;color:#1c2b21;margin:0;background:#fff}'
+    +'.page{page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}'
+    +'.head{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center}'
+    +'.logo{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #c9a227}'
+    +'h1{font-size:27px;letter-spacing:1.5px;color:#064e2b;margin:0}'
+    +'.addr{font-size:14px;color:#444;margin:2px 0}.contact{font-size:13px;color:#333;margin:2px 0}'
+    +'.motto{font-style:italic;font-size:15px;color:#a87e0a;margin:3px 0}'
+    +'.rule{border:0;border-top:3px solid #065f2e;box-shadow:0 2px 0 #c9a227;margin:10px 0 12px}'
+    +'.title{background:#065f2e;color:#fff;text-align:center;font-size:18px;font-weight:bold;padding:9px 6px;border-radius:9px;margin-bottom:10px}'
+    +'table{width:100%;border-collapse:collapse}'
+    +'th,td{border:1px solid #555;padding:4px 5px;text-align:left;vertical-align:middle}'
+    +'th{background:#e8f5ec;color:#064e2b;text-align:center}'
+    +'.sign{display:flex;justify-content:space-between;margin-top:64px}'
+    +'.sign div{width:34%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
+    +'.sign b{font-size:15px;color:#064e2b}'
+    +'.meta{display:flex;justify-content:space-between;gap:16px;font-size:14px;font-weight:bold;color:#064e2b;margin:8px 0}';
+}
+function svcOpenPrint(html, msgId){
+  const w=window.open('','_blank');
+  if(!w){
+    const text='Print window was blocked. Please allow pop-ups, then press Print again.';
+    if(msgId) svcMsg(msgId,text,'err'); else alert(text);
+    return false;
+  }
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+function svcChunkPages(list, size){
+  const pages=[];
+  for(let i=0;i<list.length;i+=size) pages.push(list.slice(i,i+size));
+  return pages.length?pages:[[]];
+}
+// ---- Letter Pad ----
+function svcLetterHtml(){
+  const dateVal=$('lpDate').value||today();
+  const d=new Date(dateVal+'T00:00:00');
+  const dateText=isNaN(d)?dateVal:d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const ref=$('lpRef').value.trim(), to=$('lpTo').value.trim(), subject=$('lpSubject').value.trim();
+  const body=$('lpBody').value.trim();
+  const paragraphs=body.split(/\n\s*\n/).map(p=>'<p dir="auto">'+escHtml(p).replace(/\n/g,'<br>')+'</p>').join('');
+  const logo=window.location.origin+'/logo.jpg';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Letter Pad — Madina Public School</title><style>'
+    +svcPrintCss('portrait')
+    +'.head{flex-direction:column;gap:2px}.logo{width:88px;height:88px}h1{font-size:31px}'
+    +'.letter{font-size:16px;line-height:1.75;margin-top:14px}'
+    +'.letter p{margin:0 0 12px;text-align:justify}'
+    +'.to{font-size:16px;margin:14px 0 4px}.subject{font-size:17px;font-weight:bold;color:#064e2b;margin:10px 0 4px}'
+    +'.sign{justify-content:flex-end;margin-top:92px}.sign div{width:38%}'
+    +'</style></head><body>'
+    +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
+    +'<h1>MADINA PUBLIC SCHOOL</h1>'
+    +'<p class="addr">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<p class="motto">&quot;Building Nation With Quality Education&quot;</p>'
+    +'<p class="contact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</p></div>'
+    +'<hr class="rule">'
+    +'<div class="meta"><span>'+(ref?'Ref No: '+escHtml(ref):'')+'</span><span>Date: '+escHtml(dateText)+'</span></div>'
+    +(to?'<p class="to" dir="auto">To,<br>'+escHtml(to).replace(/\n/g,'<br>')+'</p>':'')
+    +(subject?'<p class="subject" dir="auto">Subject: '+escHtml(subject)+'</p>':'')
+    +'<div class="letter">'+paragraphs+'</div>'
+    +'<div class="sign"><div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+function svcPrintLetterPad(){
+  if(appRole==='staff') return;
+  if(!$('lpBody').value.trim()){ svcMsg('lpMsg','Please write the letter first. Letter khali hai, print nahi khulay ga.','err'); $('lpBody').focus(); return; }
+  svcMsg('lpMsg','','');
+  svcOpenPrint(svcLetterHtml(),'lpMsg');
+}
+// ---- Attendance Register ----
+function svcMonthLabel(monthVal){
+  const m=String(monthVal||'').match(/^(\d{4})-(\d{2})$/);
+  if(!m) return monthVal||'';
+  const d=new Date(Number(m[1]),Number(m[2])-1,1);
+  return d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+}
+function svcRegisterHtml(list, cls, cat, monthVal){
+  const title='Attendance Register — Class '+cls+' ('+svcCatLabel(cat)+') — '+svcMonthLabel(monthVal);
+  const dayHead=Array.from({length:31},(_,i)=>'<th class="day">'+(i+1)+'</th>').join('');
+  const pages=svcChunkPages(list,20).map((page,pi)=>{
+    const rows=page.map((s,i)=>'<tr><td class="c">'+(pi*20+i+1)+'</td><td class="name">'+escHtml(s.name||'')+'</td><td class="father">'+escHtml(s.fatherName||'')+'</td>'
+      +Array.from({length:31},()=>'<td class="day"></td>').join('')+'</tr>').join('');
+    return '<div class="page">'+svcPrintHead(title)
+      +'<table><thead><tr><th class="c">Roll</th><th>Student Name</th><th>Father Name</th>'+dayHead+'</tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<div class="sign"><div><b>Class Incharge</b></div><div><b>Principal Sign &amp; Stamp</b></div></div></div>';
+  }).join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>'
+    +svcPrintCss('landscape')
+    +'table{font-size:11px}th,td{height:27px;padding:3px 4px}'
+    +'td.c,th.c{text-align:center;width:34px}td.name{width:165px;font-weight:bold}td.father{width:145px}'
+    +'th.day,td.day{text-align:center;padding:2px 1px;font-size:10px}'
+    +'.sign{margin-top:44px}'
+    +'</style></head><body>'+pages
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+function svcPrintRegister(){
+  if(appRole==='staff') return;
+  const cls=$('regClass').value, cat=$('regCat').value, month=$('regMonth').value;
+  if(!month){ svcMsg('regMsg','Please select Month / Year first.','err'); return; }
+  const list=svcStudents(cls,cat);
+  svcUpdateCounts();
+  if(!list.length){ svcMsg('regMsg','No students found for Class '+cls+' ('+svcCatLabel(cat)+'). Khali register print nahi hoga.','err'); return; }
+  svcMsg('regMsg','','');
+  svcOpenPrint(svcRegisterHtml(list,cls,cat,month),'regMsg');
+}
+// ---- Result Sheet ----
+function svcResultHtml(list, cls, cat, testName, type, subjects){
+  const total=subjects.reduce((sum,s)=>sum+Number(s.marks||0),0);
+  const title='Result Sheet — Class '+cls+' — '+testName+' (Type: '+type+')';
+  const subjHead=subjects.map(s=>'<th>'+escHtml(s.name)+' ('+escHtml(s.marks)+')</th>').join('');
+  const dateText=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const pages=svcChunkPages(list,20).map((page,pi)=>{
+    const rows=page.map((s,i)=>'<tr><td class="c">'+(pi*20+i+1)+'</td><td class="name">'+escHtml(s.name||'')+'</td><td class="father">'+escHtml(s.fatherName||'')+'</td>'
+      +subjects.map(()=>'<td class="mark"></td>').join('')+'<td class="mark total"></td></tr>').join('');
+    return '<div class="page">'+svcPrintHead(title)
+      +'<div class="meta"><span>'+escHtml(svcCatLabel(cat))+' • Students: '+list.length+'</span><span>Date: '+escHtml(dateText)+'</span></div>'
+      +'<table><thead><tr><th class="c">Roll</th><th>Student Name</th><th>Father Name</th>'+subjHead+'<th>Total ('+escHtml(total)+')</th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<div class="sign"><div><b>Class Incharge</b></div><div><b>Principal Sign &amp; Stamp</b></div></div></div>';
+  }).join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>'
+    +svcPrintCss('landscape')
+    +'table{font-size:12.5px}th,td{height:31px}'
+    +'td.c,th.c{text-align:center;width:38px}td.name{width:180px;font-weight:bold}td.father{width:160px}'
+    +'td.mark{text-align:center}td.total{background:#fef9c3}'
+    +'.sign{margin-top:48px}'
+    +'</style></head><body>'+pages
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+function svcPrintResult(){
+  if(appRole==='staff') return;
+  const cls=$('resClass').value, cat=$('resCat').value;
+  const testName=$('resTest').value.trim()||'Monthly Test';
+  const subjects=svcReadSubjects();
+  const err=svcValidateSubjects(subjects);
+  if(err){ svcMsg('resMsg',err,'err'); return; }
+  const list=svcStudents(cls,cat);
+  svcUpdateCounts();
+  if(!list.length){ svcMsg('resMsg','No students found for Class '+cls+' ('+svcCatLabel(cat)+'). Khali result sheet print nahi hogi.','err'); return; }
+  svcMsg('resMsg','','');
+  svcOpenPrint(svcResultHtml(list,cls,cat,testName,$('resType').value,subjects),'resMsg');
+}
+async function svcSaveSetting(){
+  if(appRole==='staff') return;
+  const cls=$('resClass').value, type=$('resType').value;
+  const subjects=svcReadSubjects();
+  const err=svcValidateSubjects(subjects);
+  if(err){ svcMsg('resMsg',err+' Setting save nahi hui.','err'); return; }
+  const btn=$('resSaveSetting'); btn.disabled=true;
+  try{
+    const data=await api('/api/result-settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({class:cls,type:type,subjects:subjects})});
+    if(!svcSavedSettings) svcSavedSettings={};
+    svcSavedSettings[cls]=(data && data.setting)?data.setting:{type:type,subjects:subjects};
+    const total=subjects.reduce((sum,s)=>sum+Number(s.marks||0),0);
+    svcMsg('resMsg','✅ Setting saved for Class '+cls+' ('+type+'). Total Marks: '+total,'ok');
+  }catch(e){
+    svcMsg('resMsg','Setting save nahi hui: '+e.message,'err');
+  }finally{ btn.disabled=false; }
+}
+function svcInit(){
+  if(!$('regClass')) return;
+  fillClassSelect($('regClass')); fillClassSelect($('resClass'));
+  $('lpDate').value=today();
+  $('regMonth').value=today().slice(0,7);
+  $('printLetterPad').addEventListener('click', svcPrintLetterPad);
+  $('printRegister').addEventListener('click', svcPrintRegister);
+  $('printResultSheet').addEventListener('click', svcPrintResult);
+  $('resSaveSetting').addEventListener('click', svcSaveSetting);
+  $('resAddSubject').addEventListener('click', ()=>{
+    const subjects=svcReadSubjects(); subjects.push({name:'',marks:''});
+    svcRenderSubjects(subjects);
+    const rows=document.querySelectorAll('#resSubjects .svcSubjName');
+    if(rows.length) rows[rows.length-1].focus();
+  });
+  ['regClass','regCat','resCat'].forEach(id=>$(id).addEventListener('change', svcUpdateCounts));
+  $('resClass').addEventListener('change', ()=>{ svcApplySettingForClass(); svcMsg('resMsg','',''); });
+  $('resType').addEventListener('change', ()=>{
+    if(appRole==='staff') return;
+    const type=$('resType').value;
+    // Custom par maujooda subjects rehne do taake mehnat zaya na ho;
+    // baqi type par us type ke default subjects bhar jate hain.
+    // Save dabane se pehle purani saved setting kharab nahi hoti —
+    // class dobara select karne par saved setting wapas aa jati hai.
+    if(type!=='Custom') svcRenderSubjects(svcTypeDefaults(type,$('resClass').value));
+    svcMsg('resMsg', type==='Custom'
+      ? 'Custom setting: subjects aur marks apni marzi se set karke Save Setting dabayen.'
+      : type+' ke default subjects bhar diye hain. Theek hon to Save Setting dabayen, warna class dobara select karne par purani saved setting wapas aa jayegi.','');
+  });
+  const navBtn=document.querySelector('nav button[data-tab="services"]');
+  if(navBtn) navBtn.addEventListener('click', ()=>{ if(appRole!=='staff') svcLoadSettings(); });
+  svcApplySettingForClass();
+  svcUpdateCounts();
+}
+svcInit();
+
 checkAuth();
 </script>
 </body>
