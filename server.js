@@ -2284,6 +2284,189 @@ app.get('/api/issued-documents', requirePrincipal, (req, res) => {
   res.json({ records });
 });
 
+
+// ---- Stock Register (Principal only, Services page) ----
+// School ke tamam products price ke sath, Furniture room wise record
+// samait, DATA_DIR/stock-register.json mein atomic save + .bak backup
+// ke sath mehfooz hain -- restart/redeploy par data nahi urta.
+// Product check list (Furniture/Chair/Science Lab waghera) app mein
+// isi data se banti hai. Stock Aaya/Gaya ki har tabdeeli product ki
+// history mein date/tadad/wajah ke sath save rehti hai.
+const STOCK_REGISTER_FILE = path.join(DATA_DIR, 'stock-register.json');
+const STOCK_CATEGORIES = ['Furniture', 'Electrical & CCTV', 'Science Lab', 'Sports', 'Stationery', 'Books', 'Electronics', 'Other'];
+const STOCK_CONDITIONS = ['New', 'Good', 'Working', 'Repair Chahiye', 'Kharab'];
+function stockCleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 120); }
+function stockCleanDate(v) {
+  const s = String(v || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const d = new Date(s + 'T00:00:00Z');
+  return (!isNaN(d) && d.toISOString().slice(0, 10) === s) ? s : '';
+}
+function stockCleanHistory(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(h => h && typeof h === 'object').slice(-200).map(h => ({
+    id: stockCleanText(h.id, 80) || ('hist-' + Math.random().toString(36).slice(2, 10)),
+    type: ['in', 'out', 'add', 'update'].includes(h.type) ? h.type : 'update',
+    qty: Math.max(0, Math.floor(Number(h.qty) || 0)),
+    balance: Math.max(0, Math.floor(Number(h.balance) || 0)),
+    note: stockCleanText(h.note, 300),
+    date: stockCleanDate(h.date),
+    at: stockCleanText(h.at, 40)
+  }));
+}
+function stockCleanProduct(p) {
+  if (!p || typeof p !== 'object') return null;
+  const name = stockCleanText(p.name, 120);
+  if (!name) return null;
+  const quantity = Math.floor(Number(p.quantity));
+  const price = Math.round(Number(p.price) * 100) / 100;
+  return {
+    id: stockCleanText(p.id, 80) || ('stock-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)),
+    name,
+    category: STOCK_CATEGORIES.includes(p.category) ? p.category : 'Other',
+    quantity: Number.isFinite(quantity) && quantity > 0 ? Math.min(quantity, 1000000) : 0,
+    price: Number.isFinite(price) && price > 0 ? Math.min(price, 1000000000) : 0,
+    room: stockCleanText(p.room, 80),
+    condition: STOCK_CONDITIONS.includes(p.condition) ? p.condition : 'Good',
+    purchaseDate: stockCleanDate(p.purchaseDate),
+    supplier: stockCleanText(p.supplier, 160),
+    billNo: stockCleanText(p.billNo, 80),
+    remarks: stockCleanText(p.remarks, 400),
+    history: stockCleanHistory(p.history),
+    createdAt: stockCleanText(p.createdAt, 40),
+    updatedAt: stockCleanText(p.updatedAt, 40)
+  };
+}
+function loadStockRegister() {
+  const data = loadJsonWithBackup(STOCK_REGISTER_FILE);
+  const list = data && Array.isArray(data.products) ? data.products : [];
+  return { products: list.map(stockCleanProduct).filter(Boolean) };
+}
+function saveStockRegister(data) {
+  saveJsonAtomic(STOCK_REGISTER_FILE, { products: data.products });
+}
+// Form validation: naam lazmi, quantity 0 ya zyada poora number,
+// price 0 ya zyada (muft/donation par 0 ho sakta hai).
+function stockValidateProduct(body) {
+  const name = stockCleanText(body && body.name, 120);
+  if (!name) return { error: 'Please write the Product Name.' };
+  const category = String((body && body.category) || '').trim();
+  if (!STOCK_CATEGORIES.includes(category))
+    return { error: 'Please select a valid Category.' };
+  const quantityRaw = body && body.quantity;
+  const quantity = Number(quantityRaw);
+  if (quantityRaw === '' || quantityRaw == null || !Number.isFinite(quantity)
+      || Math.floor(quantity) !== quantity || quantity < 0 || quantity > 1000000)
+    return { error: 'Quantity is not correct. Please write quantity 0 or more in whole numbers.' };
+  const priceRaw = body && body.price;
+  const price = Number(priceRaw);
+  if (priceRaw === '' || priceRaw == null || !Number.isFinite(price) || price < 0 || price > 1000000000)
+    return { error: 'Price is not correct. Please write price per piece in Rs. (0 for free/donation).' };
+  const condition = String((body && body.condition) || 'Good').trim();
+  if (!STOCK_CONDITIONS.includes(condition))
+    return { error: 'Please select a valid Condition.' };
+  const purchaseDateRaw = String((body && body.purchaseDate) || '').trim();
+  if (purchaseDateRaw && !stockCleanDate(purchaseDateRaw))
+    return { error: 'Purchase Date is not correct.' };
+  return {
+    product: {
+      name, category, quantity,
+      price: Math.round(price * 100) / 100,
+      room: stockCleanText(body && body.room, 80),
+      condition,
+      purchaseDate: stockCleanDate(purchaseDateRaw),
+      supplier: stockCleanText(body && body.supplier, 160),
+      billNo: stockCleanText(body && body.billNo, 80),
+      remarks: stockCleanText(body && body.remarks, 400)
+    }
+  };
+}
+function stockHistoryEntry(type, qty, balance, note, date) {
+  return {
+    id: 'hist-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+    type, qty, balance,
+    note: stockCleanText(note, 300),
+    date: stockCleanDate(date) || new Date().toISOString().slice(0, 10),
+    at: new Date().toISOString()
+  };
+}
+app.get('/api/stock-register', requirePrincipal, (req, res) => {
+  res.json({ products: loadStockRegister().products });
+});
+app.post('/api/stock-register/products', requirePrincipal, (req, res) => {
+  const checked = stockValidateProduct(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const data = loadStockRegister();
+  const now = new Date().toISOString();
+  const product = Object.assign({}, checked.product, {
+    id: 'stock-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+    history: [stockHistoryEntry('add', checked.product.quantity, checked.product.quantity,
+      'Product stock mein add kiya', checked.product.purchaseDate)],
+    createdAt: now, updatedAt: now
+  });
+  data.products.push(product);
+  try { saveStockRegister(data); }
+  catch (e) { return res.status(500).json({ error: 'Product could not be saved. Please try again.' }); }
+  res.json({ ok: true, product, products: data.products });
+});
+app.put('/api/stock-register/products/:id', requirePrincipal, (req, res) => {
+  const checked = stockValidateProduct(req.body || {});
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  const data = loadStockRegister();
+  const idx = data.products.findIndex(p => p.id === String(req.params.id || ''));
+  if (idx < 0) return res.status(404).json({ error: 'Product not found. Please refresh the Stock Register.' });
+  const old = data.products[idx];
+  const product = Object.assign({}, old, checked.product, { updatedAt: new Date().toISOString() });
+  if (checked.product.quantity !== old.quantity) {
+    product.history = (old.history || []).concat([stockHistoryEntry('update',
+      Math.abs(checked.product.quantity - old.quantity), checked.product.quantity,
+      'Quantity update: ' + old.quantity + ' se ' + checked.product.quantity, '')]).slice(-200);
+  }
+  data.products[idx] = product;
+  try { saveStockRegister(data); }
+  catch (e) { return res.status(500).json({ error: 'Product could not be saved. Please try again.' }); }
+  res.json({ ok: true, product, products: data.products });
+});
+app.delete('/api/stock-register/products/:id', requirePrincipal, (req, res) => {
+  const data = loadStockRegister();
+  const next = data.products.filter(p => p.id !== String(req.params.id || ''));
+  if (next.length === data.products.length)
+    return res.status(404).json({ error: 'Product not found. Please refresh the Stock Register.' });
+  data.products = next;
+  try { saveStockRegister(data); }
+  catch (e) { return res.status(500).json({ error: 'Product could not be deleted. Please try again.' }); }
+  res.json({ ok: true, products: data.products });
+});
+// Stock Aaya/Gaya: tadad + wajah ke sath, quantity khud barhay/ghatay,
+// zero se neeche kabhi na jaye, history mein har tabdeeli mehfooz.
+app.post('/api/stock-register/products/:id/move', requirePrincipal, (req, res) => {
+  const body = req.body || {};
+  const direction = String(body.direction || '').trim();
+  if (direction !== 'in' && direction !== 'out')
+    return res.status(400).json({ error: 'Please select Stock Aaya or Stock Gaya.' });
+  const qty = Number(body.qty);
+  if (!Number.isFinite(qty) || Math.floor(qty) !== qty || qty <= 0 || qty > 1000000)
+    return res.status(400).json({ error: 'Quantity is not correct. Please write quantity more than 0 in whole numbers.' });
+  const dateRaw = String(body.date || '').trim();
+  if (dateRaw && !stockCleanDate(dateRaw))
+    return res.status(400).json({ error: 'Date is not correct.' });
+  const data = loadStockRegister();
+  const idx = data.products.findIndex(p => p.id === String(req.params.id || ''));
+  if (idx < 0) return res.status(404).json({ error: 'Product not found. Please refresh the Stock Register.' });
+  const product = data.products[idx];
+  if (direction === 'out' && qty > product.quantity)
+    return res.status(400).json({ error: 'Stock kam hai. "' + product.name + '" ki maujooda quantity sirf '
+      + product.quantity + ' hai, is se zyada Stock Gaya nahi ho sakta.' });
+  product.quantity = direction === 'in' ? product.quantity + qty : product.quantity - qty;
+  product.history = (product.history || []).concat([
+    stockHistoryEntry(direction, qty, product.quantity, body.note, dateRaw)
+  ]).slice(-200);
+  product.updatedAt = new Date().toISOString();
+  try { saveStockRegister(data); }
+  catch (e) { return res.status(500).json({ error: 'Stock could not be saved. Please try again.' }); }
+  res.json({ ok: true, product, products: data.products });
+});
+
 app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   const list = req.body && req.body.profiles;
   if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });

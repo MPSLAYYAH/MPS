@@ -424,7 +424,7 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
-  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates, Verification Register */
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates, Verification Register, Stock Register */
   #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
   .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
   .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
@@ -437,7 +437,7 @@
   .svcSubjRow input{padding:9px;font-size:14px}
   .svcSubjRow .btn{margin-top:0}
   .svcMsg.err{color:#b91c1c;font-weight:800}
-  /* Services home: pehle sirf 7 cards, click par wohi service khulay */
+  /* Services home: pehle sirf 8 cards, click par wohi service khulay */
   .svcHome{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:16px auto}
   .svcMenuCard{font:inherit;text-align:left;cursor:pointer;border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px 18px;color:#1f2937;width:100%}
   .svcMenuCard:hover,.svcMenuCard:focus{border-color:#14b8a6;box-shadow:0 5px 0 #14b8a6,0 12px 22px #0002;outline:none}
@@ -593,6 +593,33 @@
   .verifTable{width:100%;max-width:640px;margin:0 auto;border-collapse:collapse;font-size:14px}
   .verifTable td{border:1px solid #b9d2c0;padding:8px 11px;text-align:left;overflow-wrap:anywhere}
   .verifTable td.k{width:42%;font-weight:800;color:#064e2b;background:#eef6f0}
+  /* Stock Register (Services, Principal only): tamam products price
+     ke sath, Furniture room wise, product check list + print */
+  .stockSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+  .stockSumBox{border:1.5px solid #99f6e4;border-radius:12px;background:#fff;padding:10px;text-align:center}
+  .stockSumBox b{display:block;color:#115e59;font-size:19px;margin-top:2px;overflow-wrap:anywhere}
+  .stockSumBox span{font-size:12.5px;font-weight:800;color:#6b7280}
+  .stockFurnSummary{border:1.5px solid #f59e0b;background:#fffbeb;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.65;color:#78350f;text-align:left}
+  .stockCheckBtns{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+  .stockCheckBtns .btn{margin-top:0}
+  .stockCheckBtns .btn.selStock{background:#0f766e;color:#fff;border-color:#0f766e}
+  .stockForm{border:2px solid #99f6e4;border-radius:14px;background:#fff;padding:14px;margin:12px 0;text-align:left}
+  .stockForm h4{margin:0 0 8px;color:#115e59;font-size:16px}
+  .stockTotalLine{font-weight:900;color:#14532d;font-size:15px;margin:10px 0 2px}
+  .stockList{margin-top:8px}
+  .stockRow{border:1.5px solid #99f6e4;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;text-align:left}
+  .stockRowTop{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+  .stockRowTop b{color:#14532d;font-size:15.5px;overflow-wrap:anywhere}
+  .stockRow small{display:block;color:#6b7280;line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+  .stockNums{font-weight:800;color:#1f2937;font-size:14px;margin-top:4px;line-height:1.6}
+  .stockCond{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;background:#dcfce7;color:#166534}
+  .stockCond.repair{background:#fef3c7;color:#92400e}
+  .stockCond.kharab{background:#fee2e2;color:#b91c1c}
+  .stockRowBtns{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .stockRowBtns .btn{margin-top:0}
+  .stockHistory{border:1.5px solid #99f6e4;border-radius:12px;background:#f0fdfa;padding:11px 13px;margin-top:10px;text-align:left;font-size:13.5px;line-height:1.65}
+  .stockHistory h4{margin:0 0 6px;color:#115e59;font-size:15px}
+  .stockHistory ul{margin:0;padding-left:18px}
 </style>
 </head>
 <body>
@@ -1047,6 +1074,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="stock">
+      <h3>📦 Stock Register</h3>
+      <ul>
+        <li>Tamam products price ke sath</li>
+        <li>Furniture room wise record</li>
+        <li>Product check list aur print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
   </div>
   <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
 
@@ -1303,6 +1339,125 @@
       <h4 id="verifCopyTitle">👁 Save Shuda Copy</h4>
       <div id="verifCopy"></div>
     </div>
+  </div>
+  <div class="svcCard svcPanel" id="svcPanelStock">
+    <h3>📦 Stock Register</h3>
+    <p class="svcTtNote" style="text-align:left">School ke <b>tamam products price ke sath</b> yahan add karein, <b>Furniture aur ⚡ Electrical &amp; CCTV (Fan, Lights, CCTV Camera) room wise</b> record samait. Kal koi product check karna ho — jaisay <b>total Furniture</b>, tamam <b>Chair</b>, <b>Fan</b>, <b>Lights</b> ya <b>CCTV</b> — to neeche wala button dabayen ya naam search karein, us ki mukammal list kul quantity aur kul qeemat ke sath aa jayegi, aur wohi list print bhi hogi.</p>
+    <div class="stockSummary" id="stockSummary"></div>
+    <div class="stockFurnSummary" id="stockFurnSummary"></div>
+    <h4 class="svcSubHead">🔍 Product Check Karein</h4>
+    <div class="stockCheckBtns" id="stockCheckBtns">
+      <button class="btn grey small" type="button" data-stock-check="all">Tamam Stock</button>
+      <button class="btn grey small" type="button" data-stock-check="category:Furniture">🪑 Furniture</button>
+      <button class="btn grey small" type="button" data-stock-check="name:Chair">Chair</button>
+      <button class="btn grey small" type="button" data-stock-check="name:Table">Table</button>
+      <button class="btn grey small" type="button" data-stock-check="name:Desk">Desk</button>
+      <button class="btn grey small" type="button" data-stock-check="name:Bench">Bench</button>
+      <button class="btn grey small" type="button" data-stock-check="name:Almari">Almari</button>
+      <button class="btn grey small" type="button" data-stock-check="category:Electrical & CCTV">⚡ Electrical &amp; CCTV</button>
+      <button class="btn grey small" type="button" data-stock-check="group:fan">Fan</button>
+      <button class="btn grey small" type="button" data-stock-check="group:lights">Lights</button>
+      <button class="btn grey small" type="button" data-stock-check="group:cctv">CCTV</button>
+      <button class="btn grey small" type="button" data-stock-check="category:Science Lab">🔬 Science Lab</button>
+      <button class="btn grey small" type="button" data-stock-check="category:Sports">⚽ Sports</button>
+      <button class="btn grey small" type="button" data-stock-check="category:Books">📚 Books</button>
+      <button class="btn grey small" type="button" data-stock-check="category:Electronics">💻 Electronics</button>
+    </div>
+    <label>Search Product Name</label>
+    <input id="stockSearch" placeholder="e.g. Microscope, Football, Chair, DVR">
+    <div class="svcCount" id="stockCheckTitle"></div>
+    <div class="svcBtnRow">
+      <button class="btn gold small" id="stockPrintBtn" type="button">🖨 Print List</button>
+      <button class="btn small" id="stockAddBtn" type="button">➕ Add Product</button>
+    </div>
+    <div class="msg svcMsg" id="stockMsg"></div>
+
+    <div class="stockForm" id="stockFormWrap" style="display:none">
+      <h4 id="stockFormTitle">➕ Add Product</h4>
+      <div class="row">
+        <div><label>Category *</label>
+          <select id="stockCategory">
+            <option>Furniture</option><option>Electrical &amp; CCTV</option><option>Science Lab</option><option>Sports</option>
+            <option>Stationery</option><option>Books</option><option>Electronics</option><option>Other</option>
+          </select></div>
+        <div id="stockFurnitureWrap"><label>Furniture Item</label>
+          <select id="stockFurnitureItem">
+            <option>Chair</option><option>Table</option><option>Desk</option><option>Bench</option>
+            <option>Almari</option><option>Whiteboard</option><option>Teacher Chair</option>
+            <option>Teacher Table</option><option>Office Chair</option>
+            <option value="__other">Other — apna naam likhein</option>
+          </select></div>
+        <div id="stockElectricalWrap" style="display:none"><label>⚡ Electrical &amp; CCTV Item</label>
+          <select id="stockElectricalItem">
+            <option>Ceiling Fan</option><option>Wall Fan</option><option>Exhaust Fan</option>
+            <option>Light/Bulb</option><option>Tube Light</option><option>CCTV Camera</option>
+            <option>DVR/NVR</option><option>UPS</option><option>Battery</option>
+            <option>Generator</option><option>Solar Panel</option><option>Water Motor</option>
+            <option>Switch Board</option>
+            <option value="__other">Other — apna naam likhein</option>
+          </select></div>
+      </div>
+      <label>Product Name *</label>
+      <input id="stockName" placeholder="e.g. Chair, Ceiling Fan, CCTV Camera, Microscope">
+      <div class="row">
+        <div><label>Quantity *</label><input id="stockQty" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 20"></div>
+        <div><label>Price per Piece (Rs.) *</label><input id="stockPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 2500 (muft ho to 0)"></div>
+      </div>
+      <div class="stockTotalLine" id="stockFormTotal"></div>
+      <div class="row">
+        <div><label>Room / Location</label>
+          <select id="stockRoom">
+            <option value="">Select karein</option>
+            <option>Nursery</option><option>Prep</option>
+            <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+            <option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option>
+            <option>Class 9</option><option>Class 10</option>
+            <option>Office</option><option>Science Lab</option><option>Store</option><option>Ground</option>
+            <option>Main Gate</option><option>Veranda</option><option>Staff Room</option>
+            <option value="__other">Other — khud likhein</option>
+          </select></div>
+        <div><label>Condition</label>
+          <select id="stockCondition">
+            <option>New</option><option selected>Good</option><option>Working</option>
+            <option>Repair Chahiye</option><option>Kharab</option>
+          </select></div>
+      </div>
+      <div id="stockRoomOtherWrap" style="display:none">
+        <label>Room / Location likhein</label>
+        <input id="stockRoomOther" placeholder="e.g. Staff Room, Veranda">
+      </div>
+      <div class="row">
+        <div><label>Purchase / Install Date</label><input id="stockPurchaseDate" type="date"></div>
+        <div><label>Supplier / Shop</label><input id="stockSupplier" placeholder="e.g. Ahmed Furniture, Karor"></div>
+      </div>
+      <div class="row">
+        <div><label>Bill No</label><input id="stockBillNo" placeholder="e.g. 145"></div>
+        <div><label>Remarks</label><input id="stockRemarks" placeholder="Koi baat likhni ho to"></div>
+      </div>
+      <div class="svcBtnRow">
+        <button class="btn small" id="stockSaveBtn" type="button">💾 Save Product</button>
+        <button class="btn grey small" id="stockCancelBtn" type="button">Cancel</button>
+      </div>
+      <div class="msg svcMsg" id="stockFormMsg"></div>
+    </div>
+
+    <div class="stockForm" id="stockMoveWrap" style="display:none">
+      <h4 id="stockMoveTitle">Stock Aaya / Gaya</h4>
+      <div class="row">
+        <div><label>Quantity *</label><input id="stockMoveQty" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 5"></div>
+        <div><label>Date</label><input id="stockMoveDate" type="date"></div>
+      </div>
+      <label>Wajah / Note</label>
+      <input id="stockMoveNote" placeholder="e.g. Nayi khareed, Class 5 ko di, toot gayi">
+      <div class="svcBtnRow">
+        <button class="btn small" id="stockMoveSaveBtn" type="button">💾 Save</button>
+        <button class="btn grey small" id="stockMoveCancelBtn" type="button">Cancel</button>
+      </div>
+      <div class="msg svcMsg" id="stockMoveMsg"></div>
+    </div>
+
+    <div class="stockHistory" id="stockHistoryBox" style="display:none"></div>
+    <div class="stockList" id="stockList"></div>
   </div>
 </section>
 <section id="payment">
@@ -4158,10 +4313,10 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
-// Services home par sirf 7 cards; card click par wohi service complete
+// Services home par sirf 8 cards; card click par wohi service complete
 // khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
 // render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -4175,6 +4330,7 @@ function svcOpenService(name){
   if(name==='idcards' && typeof idRefresh==='function') idRefresh();
   if(name==='certificates' && typeof certOpen==='function') certOpen();
   if(name==='verification' && typeof verifOpen==='function') verifOpen();
+  if(name==='stock' && typeof stockOpen==='function') stockOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
@@ -6504,6 +6660,427 @@ function verifInit(){
   });
 }
 
+
+// ---- Stock Register (Services, Principal only) ----
+// Tamam products price ke sath, Furniture room wise record. Quick
+// check button (Furniture/Chair/Science Lab...) ya naam search karne
+// par sirf usi product ki mukammal list kul quantity/qeemat ke sath
+// aati hai aur wohi list print hoti hai. Data server
+// stock-register.json mein mehfooz hai.
+let stockProducts=[];
+let stockLoaded=false;
+let stockCheck={kind:'all',value:'',label:'Tamam Stock'};
+let stockEditingId='';
+let stockMoveId='';
+let stockMoveDirection='in';
+const STOCK_FURNITURE_ITEMS=['Chair','Table','Desk','Bench','Almari','Whiteboard','Teacher Chair','Teacher Table','Office Chair'];
+const STOCK_ROOMS=['Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Office','Science Lab','Store','Ground','Main Gate','Veranda','Staff Room'];
+const STOCK_ELECTRICAL_ITEMS=['Ceiling Fan','Wall Fan','Exhaust Fan','Light/Bulb','Tube Light','CCTV Camera','DVR/NVR','UPS','Battery','Generator','Solar Panel','Water Motor','Switch Board'];
+function stockQty(p){ const n=Math.floor(Number(p&&p.quantity)); return Number.isFinite(n)&&n>0?n:0; }
+function stockPrice(p){ const n=Number(p&&p.price); return Number.isFinite(n)&&n>0?n:0; }
+function stockAmount(p){ return stockQty(p)*stockPrice(p); }
+function stockTotals(list){
+  return {
+    records:list.length,
+    quantity:list.reduce((sum,p)=>sum+stockQty(p),0),
+    value:list.reduce((sum,p)=>sum+stockAmount(p),0)
+  };
+}
+function stockNameHas(p, word){
+  return String((p&&p.name)||'').toLowerCase().includes(String(word||'').toLowerCase());
+}
+function stockFiltered(){
+  let list=stockProducts.slice();
+  if(stockCheck.kind==='category') list=list.filter(p=>p.category===stockCheck.value);
+  else if(stockCheck.kind==='name') list=list.filter(p=>stockNameHas(p,stockCheck.value));
+  else if(stockCheck.kind==='group'&&stockCheck.value==='fan')
+    list=list.filter(p=>stockNameHas(p,'Fan'));
+  else if(stockCheck.kind==='group'&&stockCheck.value==='lights')
+    list=list.filter(p=>stockNameHas(p,'Light')||stockNameHas(p,'Bulb'));
+  else if(stockCheck.kind==='group'&&stockCheck.value==='cctv')
+    list=list.filter(p=>stockNameHas(p,'CCTV'));
+  const q=($('stockSearch')?$('stockSearch').value:'').trim().toLowerCase();
+  if(q) list=list.filter(p=>[p.name,p.category,p.room,p.supplier,p.condition]
+    .join(' ').toLowerCase().includes(q));
+  return list.sort((a,b)=>String(a.category||'').localeCompare(String(b.category||''))
+    || String(a.name||'').localeCompare(String(b.name||''))
+    || String(a.room||'').localeCompare(String(b.room||'')));
+}
+function stockCheckLabel(){
+  const q=($('stockSearch')?$('stockSearch').value:'').trim();
+  if(q && stockCheck.kind!=='all') return stockCheck.label+' — Search: '+q;
+  if(q) return 'Search: '+q;
+  return stockCheck.label;
+}
+function stockCondClass(condition){
+  if(condition==='Repair Chahiye') return 'stockCond repair';
+  if(condition==='Kharab') return 'stockCond kharab';
+  return 'stockCond';
+}
+function stockRender(){
+  if(!$('stockList')) return;
+  const all=stockTotals(stockProducts);
+  $('stockSummary').innerHTML=
+    '<div class="stockSumBox"><span>Total Products</span><b>'+all.records+'</b></div>'
+    +'<div class="stockSumBox"><span>Total Quantity</span><b>'+all.quantity.toLocaleString('en-PK')+'</b></div>'
+    +'<div class="stockSumBox"><span>Kul Stock Value</span><b>'+escHtml(fmtRs(all.value))+'</b></div>';
+  const furn=stockProducts.filter(p=>p.category==='Furniture');
+  const furnTotals=stockTotals(furn);
+  const countWord=w=>furn.filter(p=>stockNameHas(p,w)).reduce((sum,p)=>sum+stockQty(p),0);
+  const elec=stockProducts.filter(p=>p.category==='Electrical & CCTV');
+  const elecTotals=stockTotals(elec);
+  const elecRepair=elec.filter(p=>p.condition==='Repair Chahiye')
+    .reduce((sum,p)=>sum+stockQty(p),0);
+  const elecKharab=elec.filter(p=>p.condition==='Kharab')
+    .reduce((sum,p)=>sum+stockQty(p),0);
+  const elecCount=w=>elec.filter(p=>stockNameHas(p,w)).reduce((sum,p)=>sum+stockQty(p),0);
+  const repair=stockProducts.filter(p=>p.condition==='Repair Chahiye')
+    .reduce((sum,p)=>sum+stockQty(p),0);
+  const kharab=stockProducts.filter(p=>p.condition==='Kharab')
+    .reduce((sum,p)=>sum+stockQty(p),0);
+  $('stockFurnSummary').innerHTML='🪑 <b>Furniture Summary:</b> Chair '+countWord('Chair')
+    +' • Table '+countWord('Table')+' • Desk '+countWord('Desk')
+    +' • Bench '+countWord('Bench')+' • Almari '+countWord('Almari')
+    +'<br>Furniture Kul Quantity: <b>'+furnTotals.quantity.toLocaleString('en-PK')+'</b>'
+    +' • Furniture Kul Qeemat: <b>'+escHtml(fmtRs(furnTotals.value))+'</b>'
+    +'<br>⚡ <b>Electrical &amp; CCTV:</b> Fan '+(elecCount('Fan'))
+    +' • Lights '+(elec.filter(p=>stockNameHas(p,'Light')||stockNameHas(p,'Bulb'))
+      .reduce((sum,p)=>sum+stockQty(p),0))
+    +' • CCTV Camera '+elecCount('CCTV')
+    +' • Kul Quantity: <b>'+elecTotals.quantity.toLocaleString('en-PK')+'</b>'
+    +' • Kul Qeemat: <b>'+escHtml(fmtRs(elecTotals.value))+'</b>'
+    +' • Repair: <b>'+elecRepair+'</b> • Kharab: <b>'+elecKharab+'</b>'
+    +'<br>🔧 Repair Chahiye (Tamam Stock): <b>'+repair+'</b> • ❌ Kharab (Tamam Stock): <b>'+kharab+'</b>';
+  document.querySelectorAll('#stockCheckBtns [data-stock-check]').forEach(btn=>{
+    const v=btn.dataset.stockCheck;
+    const active=(stockCheck.kind==='all'&&v==='all')
+      || (stockCheck.kind+':'+stockCheck.value===v);
+    btn.classList.toggle('selStock',active);
+  });
+  const list=stockFiltered();
+  const t=stockTotals(list);
+  $('stockCheckTitle').textContent=stockCheckLabel()
+    +' — Records: '+t.records
+    +' • Total Quantity: '+t.quantity.toLocaleString('en-PK')
+    +' • Total Value: '+fmtRs(t.value);
+  if(!list.length){
+    $('stockList').innerHTML='<p class="svcTtNote">'
+      +(stockProducts.length
+        ? 'Is check/search mein koi product nahi mila.'
+        : 'Abhi stock mein koi product add nahi hai. ➕ Add Product dabakar pehla product add karein.')
+      +'</p>';
+    return;
+  }
+  $('stockList').innerHTML=list.map(p=>{
+    const small=[p.category,p.room||'Room nahi likha',
+      p.purchaseDate?('Date: '+fmtCertDate(p.purchaseDate)):'',
+      p.supplier?('Supplier: '+p.supplier):'',
+      p.billNo?('Bill No: '+p.billNo):'',
+      p.remarks||''].filter(Boolean).join(' • ');
+    return '<div class="stockRow">'
+      +'<div class="stockRowTop"><b>'+escHtml(p.name)+'</b>'
+      +'<span class="'+stockCondClass(p.condition)+'">'+escHtml(p.condition||'Good')+'</span></div>'
+      +'<small>'+escHtml(small)+'</small>'
+      +'<div class="stockNums">Quantity: '+stockQty(p).toLocaleString('en-PK')
+      +' &nbsp;•&nbsp; Price: '+escHtml(fmtRs(stockPrice(p)))
+      +' &nbsp;•&nbsp; Total: '+escHtml(fmtRs(stockAmount(p)))+'</div>'
+      +'<div class="stockRowBtns">'
+      +'<button class="btn grey small" type="button" data-stock-act="update" data-id="'+escHtml(p.id)+'">✏️ Update</button>'
+      +'<button class="btn small" type="button" data-stock-act="in" data-id="'+escHtml(p.id)+'">➕ Stock Aaya</button>'
+      +'<button class="btn gold small" type="button" data-stock-act="out" data-id="'+escHtml(p.id)+'">➖ Stock Gaya</button>'
+      +'<button class="btn grey small" type="button" data-stock-act="history" data-id="'+escHtml(p.id)+'">🕘 History</button>'
+      +'<button class="btn grey small" type="button" data-stock-act="delete" data-id="'+escHtml(p.id)+'">🗑 Delete</button>'
+      +'</div></div>';
+  }).join('');
+}
+async function stockLoad(){
+  if(appRole==='staff') return;
+  try{
+    const data=await api('/api/stock-register');
+    stockProducts=Array.isArray(data.products)?data.products:[];
+    stockLoaded=true;
+    svcMsg('stockMsg','','');
+  }catch(e){
+    svcMsg('stockMsg','Stock Register load nahi hua: '+e.message,'err');
+  }
+  stockRender();
+}
+function stockOpen(){
+  if(appRole==='staff') return;
+  stockRender();
+  stockLoad();
+}
+function stockSyncFurnitureField(fromUser){
+  const cat=$('stockCategory').value;
+  const isFurn=cat==='Furniture';
+  const isElec=cat==='Electrical & CCTV';
+  $('stockFurnitureWrap').style.display=isFurn?'':'none';
+  if($('stockElectricalWrap')) $('stockElectricalWrap').style.display=isElec?'':'none';
+  if(isFurn && $('stockFurnitureItem').value!=='__other')
+    $('stockName').value=$('stockFurnitureItem').value;
+  if(isElec && $('stockElectricalItem').value!=='__other')
+    $('stockName').value=$('stockElectricalItem').value;
+  // Electrical & CCTV par condition ka saaf label Working hai.
+  if(fromUser && isElec && ['New','Good'].includes($('stockCondition').value))
+    $('stockCondition').value='Working';
+  if(fromUser && !isElec && $('stockCondition').value==='Working')
+    $('stockCondition').value='Good';
+}
+function stockSyncRoomField(){
+  $('stockRoomOtherWrap').style.display=$('stockRoom').value==='__other'?'block':'none';
+}
+function stockFormTotalUpdate(){
+  const qty=Number($('stockQty').value), price=Number($('stockPrice').value);
+  const ok=Number.isFinite(qty)&&qty>=0&&Number.isFinite(price)&&price>=0
+    && $('stockQty').value!=='' && $('stockPrice').value!=='';
+  $('stockFormTotal').textContent=ok
+    ? 'Total Amount: '+qty.toLocaleString('en-PK')+' × '+fmtRs(price)+' = '+fmtRs(qty*price)
+    : '';
+}
+function stockShowForm(product){
+  if(appRole==='staff') return;
+  stockEditingId=product?product.id:'';
+  $('stockFormTitle').textContent=product?'✏️ Update Product — '+product.name:'➕ Add Product';
+  $('stockCategory').value=product?product.category:'Furniture';
+  if(product && product.category==='Furniture')
+    $('stockFurnitureItem').value=STOCK_FURNITURE_ITEMS.includes(product.name)?product.name:'__other';
+  else $('stockFurnitureItem').value='Chair';
+  if(product && product.category==='Electrical & CCTV')
+    $('stockElectricalItem').value=STOCK_ELECTRICAL_ITEMS.includes(product.name)?product.name:'__other';
+  else $('stockElectricalItem').value='Ceiling Fan';
+  $('stockName').value=product?product.name:'';
+  $('stockQty').value=product?stockQty(product):'';
+  $('stockPrice').value=product?stockPrice(product):'';
+  const room=product?(product.room||''):'';
+  if(room && STOCK_ROOMS.includes(room)){ $('stockRoom').value=room; $('stockRoomOther').value=''; }
+  else if(room){ $('stockRoom').value='__other'; $('stockRoomOther').value=room; }
+  else { $('stockRoom').value=''; $('stockRoomOther').value=''; }
+  $('stockCondition').value=product
+    ?(product.condition||(product.category==='Electrical & CCTV'?'Working':'Good'))
+    :'Good';
+  $('stockPurchaseDate').value=product?(product.purchaseDate||''):'';
+  $('stockSupplier').value=product?(product.supplier||''):'';
+  $('stockBillNo').value=product?(product.billNo||''):'';
+  $('stockRemarks').value=product?(product.remarks||''):'';
+  stockSyncFurnitureField();
+  if(product) $('stockName').value=product.name;
+  stockSyncRoomField();
+  stockFormTotalUpdate();
+  svcMsg('stockFormMsg','','');
+  $('stockFormWrap').style.display='block';
+  $('stockFormWrap').scrollIntoView({block:'start'});
+}
+function stockHideForm(){
+  stockEditingId='';
+  if($('stockFormWrap')) $('stockFormWrap').style.display='none';
+}
+async function stockSave(){
+  if(appRole==='staff') return;
+  const payload={
+    name:$('stockName').value.trim(),
+    category:$('stockCategory').value,
+    quantity:$('stockQty').value===''?'':Number($('stockQty').value),
+    price:$('stockPrice').value===''?'':Number($('stockPrice').value),
+    room:$('stockRoom').value==='__other'?$('stockRoomOther').value.trim():$('stockRoom').value,
+    condition:$('stockCondition').value,
+    purchaseDate:$('stockPurchaseDate').value,
+    supplier:$('stockSupplier').value.trim(),
+    billNo:$('stockBillNo').value.trim(),
+    remarks:$('stockRemarks').value.trim()
+  };
+  if(!payload.name){ svcMsg('stockFormMsg','Please write the Product Name.','err'); return; }
+  if(payload.quantity===''||!Number.isFinite(payload.quantity)
+      ||Math.floor(payload.quantity)!==payload.quantity||payload.quantity<0){
+    svcMsg('stockFormMsg','Quantity is not correct. Please write quantity 0 or more in whole numbers.','err'); return;
+  }
+  if(payload.price===''||!Number.isFinite(payload.price)||payload.price<0){
+    svcMsg('stockFormMsg','Price is not correct. Please write price per piece in Rs. (0 for free/donation).','err'); return;
+  }
+  try{
+    const data=await api(stockEditingId
+      ? '/api/stock-register/products/'+encodeURIComponent(stockEditingId)
+      : '/api/stock-register/products',{
+      method:stockEditingId?'PUT':'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    stockProducts=Array.isArray(data.products)?data.products:stockProducts;
+    const wasUpdate=!!stockEditingId;
+    stockHideForm();
+    stockRender();
+    svcMsg('stockMsg','✅ Product '+(wasUpdate?'update':'add')+' ho gaya: '
+      +payload.name+' — Quantity '+payload.quantity.toLocaleString('en-PK')
+      +' • Total '+fmtRs(payload.quantity*payload.price),'ok');
+  }catch(e){
+    svcMsg('stockFormMsg',e.message,'err');
+  }
+}
+async function stockDelete(product){
+  if(appRole==='staff'||!product) return;
+  if(!confirm('Kya aap waqai "'+product.name+'" ('+(product.room||'Room nahi likha')
+      +') ka stock record delete karna chahte hain? Ye record wapas nahi ayega.')) return;
+  try{
+    const data=await api('/api/stock-register/products/'+encodeURIComponent(product.id),{method:'DELETE'});
+    stockProducts=Array.isArray(data.products)?data.products:stockProducts;
+    if(stockEditingId===product.id) stockHideForm();
+    $('stockHistoryBox').style.display='none';
+    stockRender();
+    svcMsg('stockMsg','🗑 Product delete ho gaya: '+product.name,'ok');
+  }catch(e){
+    svcMsg('stockMsg',e.message,'err');
+  }
+}
+function stockShowMove(product, direction){
+  if(appRole==='staff'||!product) return;
+  stockMoveId=product.id;
+  stockMoveDirection=direction;
+  $('stockMoveTitle').textContent=(direction==='in'?'➕ Stock Aaya — ':'➖ Stock Gaya — ')
+    +product.name+' (Maujooda Quantity: '+stockQty(product).toLocaleString('en-PK')+')';
+  $('stockMoveQty').value='';
+  $('stockMoveDate').value=today();
+  $('stockMoveNote').value='';
+  svcMsg('stockMoveMsg','','');
+  $('stockMoveWrap').style.display='block';
+  $('stockMoveWrap').scrollIntoView({block:'start'});
+  $('stockMoveQty').focus();
+}
+async function stockSaveMove(){
+  if(appRole==='staff'||!stockMoveId) return;
+  const qty=Number($('stockMoveQty').value);
+  if($('stockMoveQty').value===''||!Number.isFinite(qty)
+      ||Math.floor(qty)!==qty||qty<=0){
+    svcMsg('stockMoveMsg','Quantity is not correct. Please write quantity more than 0 in whole numbers.','err');
+    return;
+  }
+  try{
+    const data=await api('/api/stock-register/products/'+encodeURIComponent(stockMoveId)+'/move',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({direction:stockMoveDirection,qty,
+        date:$('stockMoveDate').value,note:$('stockMoveNote').value.trim()})
+    });
+    stockProducts=Array.isArray(data.products)?data.products:stockProducts;
+    const p=data.product||{};
+    $('stockMoveWrap').style.display='none';
+    stockMoveId='';
+    stockRender();
+    svcMsg('stockMsg','✅ '+(stockMoveDirection==='in'?'Stock Aaya':'Stock Gaya')
+      +' save ho gaya: '+p.name+' — Nayi Quantity '+stockQty(p).toLocaleString('en-PK'),'ok');
+  }catch(e){
+    svcMsg('stockMoveMsg',e.message,'err');
+  }
+}
+function stockShowHistory(product){
+  if(appRole==='staff'||!product) return;
+  const hist=Array.isArray(product.history)?product.history.slice().reverse():[];
+  const label={in:'➕ Stock Aaya',out:'➖ Stock Gaya',add:'📦 Stock Add',update:'✏️ Quantity Update'};
+  $('stockHistoryBox').innerHTML='<h4>🕘 History — '+escHtml(product.name)
+    +' ('+escHtml(product.room||'Room nahi likha')+')</h4>'
+    +(hist.length
+      ? '<ul>'+hist.map(h=>'<li>'+escHtml(fmtCertDate(h.date)||'')
+          +' — <b>'+escHtml(label[h.type]||h.type)+': '+Number(h.qty||0).toLocaleString('en-PK')+'</b>'
+          +' • Baqi Quantity: '+Number(h.balance||0).toLocaleString('en-PK')
+          +(h.note?' • '+escHtml(h.note):'')+'</li>').join('')+'</ul>'
+      : '<p class="svcTtNote" style="text-align:left">Is product ki abhi koi history nahi hai.</p>');
+  $('stockHistoryBox').style.display='block';
+  $('stockHistoryBox').scrollIntoView({block:'start'});
+}
+function stockPrint(){
+  if(appRole==='staff') return;
+  const list=stockFiltered();
+  if(!list.length){
+    svcMsg('stockMsg','Print ke liye is list mein koi product nahi hai. Pehle product add karein ya doosra check select karein.','err');
+    return;
+  }
+  const t=stockTotals(list);
+  const label=stockCheckLabel();
+  const now=new Date();
+  const dateTime=now.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})
+    +' '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const rows=list.map((p,i)=>'<tr><td class="c">'+(i+1)+'</td>'
+    +'<td><b>'+escHtml(p.name)+'</b>'+(p.remarks?'<br><small>'+escHtml(p.remarks)+'</small>':'')+'</td>'
+    +'<td>'+escHtml(p.category)+'</td>'
+    +'<td>'+escHtml(p.room||'-')+'</td>'
+    +'<td class="n">'+stockQty(p).toLocaleString('en-PK')+'</td>'
+    +'<td class="n">'+stockPrice(p).toLocaleString('en-PK')+'</td>'
+    +'<td class="n"><b>'+stockAmount(p).toLocaleString('en-PK')+'</b></td>'
+    +'<td>'+escHtml(p.condition||'Good')+'</td>'
+    +'<td>'+escHtml(p.purchaseDate?fmtCertDate(p.purchaseDate):'-')+'</td>'
+    +'<td>'+escHtml([p.supplier,p.billNo?('Bill: '+p.billNo):''].filter(Boolean).join(' • ')||'-')+'</td></tr>').join('');
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stock Register — '
+    +escHtml(label)+' — Madina Public School</title><style>'
+    +svcPrintCss('landscape')
+    +'table{font-size:12px}th,td{padding:5px 6px}td.n,th.n{text-align:right}td.c{text-align:center}'
+    +'small{color:#555}.totalRow td{background:#e8f5ec;font-weight:bold;color:#064e2b}'
+    +'</style></head><body>'
+    +svcPrintHead('Stock Register — '+label)
+    +'<div class="meta"><span>Records: '+t.records
+    +' &nbsp;•&nbsp; Total Quantity: '+t.quantity.toLocaleString('en-PK')
+    +' &nbsp;•&nbsp; Total Value: '+escHtml(fmtRs(t.value))+'</span>'
+    +'<span>Date &amp; Time: '+escHtml(dateTime)+'</span></div>'
+    +'<table><thead><tr><th>Sr.</th><th>Product</th><th>Category</th><th>Room</th>'
+    +'<th class="n">Quantity</th><th class="n">Price (Rs.)</th><th class="n">Total (Rs.)</th>'
+    +'<th>Condition</th><th>Date</th><th>Supplier / Bill</th></tr></thead>'
+    +'<tbody>'+rows
+    +'<tr class="totalRow"><td colspan="4">KUL (Total)</td>'
+    +'<td class="n">'+t.quantity.toLocaleString('en-PK')+'</td><td></td>'
+    +'<td class="n">'+t.value.toLocaleString('en-PK')+'</td><td colspan="3"></td></tr>'
+    +'</tbody></table>'
+    +'<div class="sign"><div><b>Store Incharge</b></div>'
+    +'<div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+  svcOpenPrint(html,'stockMsg');
+}
+function stockInit(){
+  if(!$('svcPanelStock')) return;
+  document.querySelectorAll('#stockCheckBtns [data-stock-check]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      if(appRole==='staff') return;
+      const v=btn.dataset.stockCheck;
+      if(v==='all') stockCheck={kind:'all',value:'',label:'Tamam Stock'};
+      else{
+        const idx=v.indexOf(':');
+        const kind=v.slice(0,idx), value=v.slice(idx+1);
+        stockCheck={kind,value,label:btn.textContent.trim()};
+      }
+      $('stockSearch').value='';
+      $('stockHistoryBox').style.display='none';
+      stockRender();
+    });
+  });
+  $('stockSearch').addEventListener('input',()=>{
+    // Naam search hamesha poore stock mein ho, taake pehle koi check
+    // (jaisay CCTV) select ho to bhi Microscope/DVR foran mil jaye.
+    if($('stockSearch').value.trim())
+      stockCheck={kind:'all',value:'',label:'Tamam Stock'};
+    stockRender();
+  });
+  $('stockAddBtn').addEventListener('click',()=>stockShowForm(null));
+  $('stockPrintBtn').addEventListener('click',stockPrint);
+  $('stockCategory').addEventListener('change',stockSyncFurnitureField);
+  $('stockFurnitureItem').addEventListener('change',stockSyncFurnitureField);
+  $('stockElectricalItem').addEventListener('change',stockSyncFurnitureField);
+  $('stockRoom').addEventListener('change',stockSyncRoomField);
+  ['stockQty','stockPrice'].forEach(id=>$(id).addEventListener('input',stockFormTotalUpdate));
+  $('stockSaveBtn').addEventListener('click',stockSave);
+  $('stockCancelBtn').addEventListener('click',stockHideForm);
+  $('stockMoveSaveBtn').addEventListener('click',stockSaveMove);
+  $('stockMoveCancelBtn').addEventListener('click',()=>{
+    stockMoveId=''; $('stockMoveWrap').style.display='none';
+  });
+  $('stockList').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-stock-act]');
+    if(!btn||appRole==='staff') return;
+    const product=stockProducts.find(p=>p.id===btn.dataset.id);
+    if(!product) return;
+    const act=btn.dataset.stockAct;
+    if(act==='update') stockShowForm(product);
+    else if(act==='in'||act==='out') stockShowMove(product,act);
+    else if(act==='history') stockShowHistory(product);
+    else if(act==='delete') stockDelete(product);
+  });
+  stockRender();
+}
+
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -6544,6 +7121,7 @@ function svcInit(){
   idInit();
   certInit();
   verifInit();
+  stockInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }
