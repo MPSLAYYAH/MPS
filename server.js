@@ -272,13 +272,20 @@ app.use('/api', requireAuth);
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
 function docBool(v) { return v === true || v === 'true' || v === 1; }
+// Promote/Detain: status 'Pass Out' (Class 10 se promote) ya 'Active'
+// (default). Pass Out student ka data delete nahi hota, class '10' hi
+// rehti hai taake search mein mile aur Undo se wapas Class 10 ho jaye;
+// lekin Home totals/graph/Payment/Attendance mein count nahi hota.
+function studentStatus(s) { return s && s.status === 'Pass Out' ? 'Pass Out' : 'Active'; }
+function isActiveStudent(s) { return studentStatus(s) === 'Active'; }
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
   // Non PEF document checklist: purane record mein fields na hon to default
   // false (baqi) show hota hai; stored data change/delete nahi hota.
   const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
-    docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true };
-  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; }
+    docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true,
+    status: studentStatus(s), detainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0) };
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; }
   return out;
 }
 
@@ -300,6 +307,9 @@ function requiredStudentError(res, missing) {
 app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
+  // Staff ko sirf active students (attendance ke liye); Principal ko
+  // Pass Out bhi milte hain taake search mein badge ke sath nazar ayen.
+  if (req.role !== 'principal') list = list.filter(isActiveStudent);
   if (req.query.class) list = list.filter((s) => s.class === req.query.class);
   res.json(list.map((s) => publicStudent(s, req.role)));
 });
@@ -332,6 +342,8 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     docPhoto: docBool(docPhoto),
     docBFormCopy: docBool(docBFormCopy),
     docFatherCnicCopy: docBool(docFatherCnicCopy),
+    status: 'Active',
+    detainedCount: 0,
     source: 'Manual',
   };
   data.students.push(student);
@@ -639,6 +651,114 @@ app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   res.json({ ok: true });
 });
 
+// ---- Promote / Detain (Principal only) ----
+// One by one, class wise, ya all school (new session). Promote = agli
+// class (Nursery->Prep->1->...->10); Class 10 promote = Pass Out (data
+// delete nahi hota). Detain = wohi class repeat + detainedCount barhta
+// hai taake card par nishan rahe. Har batch se pehle snapshot
+// data.promoteHistory mein save hota hai; Undo akhri batch ko wapas
+// purani class/status/detainedCount par le jata hai.
+function nextClass(cls) {
+  const i = CLASSES.indexOf(cls);
+  return i >= 0 && i < CLASSES.length - 1 ? CLASSES[i + 1] : null;
+}
+function promoteHistory(data) {
+  if (!Array.isArray(data.promoteHistory)) data.promoteHistory = [];
+  return data.promoteHistory;
+}
+app.get('/api/students/promote/last', requirePrincipal, (req, res) => {
+  const data = loadData();
+  const hist = Array.isArray(data.promoteHistory) ? data.promoteHistory : [];
+  const last = hist[hist.length - 1];
+  res.json(last
+    ? { canUndo: true, label: last.label, at: last.at, count: last.changes.length }
+    : { canUndo: false });
+});
+app.post('/api/students/promote', requirePrincipal, (req, res) => {
+  const { mode, action, id, class: cls } = req.body || {};
+  if (!['one', 'class', 'all'].includes(mode)) return res.status(400).json({ error: 'Invalid promote mode.' });
+  if (!['promote', 'detain'].includes(action)) return res.status(400).json({ error: 'Invalid action.' });
+  if (mode === 'all' && action === 'detain') return res.status(400).json({ error: 'All school detain nahi hota. Class select karke detain karein.' });
+  const data = loadData();
+  let targets = [];
+  if (mode === 'one') {
+    const s = data.students.find((x) => x.id === id);
+    if (!s) return res.status(404).json({ error: 'Student not found.' });
+    if (!isActiveStudent(s)) return res.status(400).json({ error: s.name + ' pehle se Pass Out hai.' });
+    targets = [s];
+  } else if (mode === 'class') {
+    if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
+    targets = data.students.filter((s) => isActiveStudent(s) && s.class === cls);
+    if (!targets.length) return res.status(400).json({ error: 'Class ' + cls + ' mein koi active student nahi hai.' });
+  } else {
+    targets = data.students.filter(isActiveStudent);
+    if (!targets.length) return res.status(400).json({ error: 'School mein koi active student nahi hai.' });
+  }
+  // Snapshot pehle, phir change -- Undo isi se wapas karega.
+  const changes = targets.map((s) => ({
+    id: s.id,
+    prevClass: s.class,
+    prevStatus: studentStatus(s),
+    prevDetainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0),
+  }));
+  const movements = {};
+  const now = new Date().toISOString();
+  targets.forEach((s) => {
+    const from = s.class;
+    let to;
+    if (action === 'detain') {
+      s.detainedCount = Math.max(0, parseInt(s.detainedCount, 10) || 0) + 1;
+      s.lastDetainedAt = now;
+      to = from + ' (Detained)';
+    } else if (from === '10') {
+      s.status = 'Pass Out';
+      s.passOutAt = now;
+      to = 'Pass Out';
+    } else {
+      const nx = nextClass(from);
+      if (!nx) { to = from; return; }
+      s.class = nx;
+      to = nx;
+    }
+    const key = from + ' -> ' + to;
+    movements[key] = (movements[key] || 0) + 1;
+  });
+  const verb = action === 'detain' ? 'Detain' : 'Promote';
+  const label = mode === 'one'
+    ? verb + ': ' + targets[0].name + ' (' + changes[0].prevClass + ' -> ' + (action === 'detain' ? changes[0].prevClass + ' Detained' : (studentStatus(targets[0]) === 'Pass Out' ? 'Pass Out' : targets[0].class)) + ')'
+    : mode === 'class'
+      ? verb + ' Class ' + cls + ' (' + targets.length + ' students)'
+      : 'Promote All School — New Session (' + targets.length + ' students)';
+  const hist = promoteHistory(data);
+  hist.push({ id: crypto.randomUUID(), at: now, mode, action, label, changes });
+  if (hist.length > 20) hist.splice(0, hist.length - 20);
+  saveData(data);
+  res.json({
+    ok: true, label, count: targets.length,
+    movements: Object.entries(movements).map(([move, count]) => ({ move, count })),
+    canUndo: true,
+  });
+});
+app.post('/api/students/promote/undo', requirePrincipal, (req, res) => {
+  const data = loadData();
+  const hist = promoteHistory(data);
+  const last = hist[hist.length - 1];
+  if (!last) return res.status(400).json({ error: 'Undo ke liye koi promote/detain action nahi hai.' });
+  let restored = 0;
+  last.changes.forEach((ch) => {
+    const s = data.students.find((x) => x.id === ch.id);
+    if (!s) return; // student baad mein Drop ho gaya ho to skip, baqi wapas
+    s.class = ch.prevClass;
+    s.status = ch.prevStatus;
+    s.detainedCount = ch.prevDetainedCount;
+    if (ch.prevStatus !== 'Pass Out') delete s.passOutAt;
+    restored++;
+  });
+  hist.pop();
+  saveData(data);
+  res.json({ ok: true, label: last.label, count: restored, canUndo: hist.length > 0 });
+});
+
 // ---- Attendance ----
 // GET /api/attendance?date=YYYY-MM-DD&class=Prep
 app.get('/api/attendance', (req, res) => {
@@ -646,7 +766,7 @@ app.get('/api/attendance', (req, res) => {
   if (!date) return res.status(400).json({ error: 'date is required.' });
   const data = loadData();
   const day = data.attendance[date] || {};
-  let students = data.students;
+  let students = data.students.filter(isActiveStudent); // Pass Out attendance mein nahi
   if (cls) students = students.filter((s) => s.class === cls);
   res.json({
     date,
@@ -675,7 +795,7 @@ app.get('/api/absent', requirePrincipal, (req, res) => {
   if (!date) return res.status(400).json({ error: 'date is required.' });
   const data = loadData();
   const day = data.attendance[date] || {};
-  let absent = data.students.filter((s) => day[s.id] === 'Absent');
+  let absent = data.students.filter((s) => isActiveStudent(s) && day[s.id] === 'Absent');
   if (cls) absent = absent.filter((s) => s.class === cls);
   res.json(absent.map((s) => ({ ...publicStudent(s, 'principal'), waNumber: toWaNumber(s.whatsappNumber) })));
 });
@@ -688,7 +808,7 @@ app.get('/api/attendance-report', requirePrincipal, (req, res) => {
   const days = period === 'weekly' ? 7 : period === 'monthly' ? 30 : 365;
   const from = new Date(Date.now() - (days-1)*86400000).toISOString().slice(0,10);
   const data = loadData();
-  const students = (data.students || []).filter(s => !cls || s.class === cls);
+  const students = (data.students || []).filter(s => isActiveStudent(s) && (!cls || s.class === cls));
   const out = students.map(s => {
     let present=0, absent=0;
     Object.entries(data.attendance || {}).forEach(([date, recs]) => {

@@ -29,6 +29,15 @@
   .docBadge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;margin-bottom:4px}
   .docBadge.complete{background:#dcfce7;color:#166534;border:1px solid #86efac}
   .docBadge.pending{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+  .pdPanel{border:2px solid #7c3aed;background:#f5f3ff;border-radius:16px;padding:14px;margin:14px 0}
+  .pdPanel h3{margin:0 0 4px;color:#5b21b6;text-align:center}
+  .pdPanel p{font-size:13px;color:#444;text-align:center;margin:4px 0 8px}
+  .pdBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .pdBtns .btn{margin-top:6px}
+  .statusBadge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;margin:4px 6px 0 0}
+  .statusBadge.passout{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}
+  .statusBadge.detained{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+  .homeTotal.passout{background:linear-gradient(180deg,#a78bfa,#6d28d9);box-shadow:0 5px 0 #4c1d95,0 9px 14px #0003,inset 0 2px 3px #fff8}
   .docItem{display:block;color:#444}
   .docItem .ok{color:#166534;font-weight:800}
   .docItem .no{color:#b91c1c;font-weight:800}
@@ -390,6 +399,21 @@
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
   <div id="studentSearchWrap">
+  <div class="pdPanel" id="promotePanel">
+    <h3>🎓 New Session Promote / Detain</h3>
+    <p>One by one har student card par Promote / Detain button hai. Yahan poori class ya all school ko new session promote karein. Class 10 promote = Pass Out (data delete nahi hota). Galti ho jaye to Undo se akhri action wapas ho jayega.</p>
+    <label>Class select karein</label>
+    <select id="pdClass"></select>
+    <div class="pdBtns">
+      <button class="btn" id="promoteClassBtn" type="button">⬆ Promote This Class</button>
+      <button class="btn red" id="detainClassBtn" type="button">⏸ Detain This Class</button>
+    </div>
+    <div class="pdBtns">
+      <button class="btn purple" id="promoteAllBtn" type="button">🎓 Promote All School (New Session)</button>
+      <button class="btn grey" id="undoPromoteBtn" type="button" style="display:none">↩ Undo Last Promote/Detain</button>
+    </div>
+    <div class="msg" id="pdMsg" style="text-align:center;font-weight:800"></div>
+  </div>
   <div class="searchFilters">
     <div><label>PEF / Non PEF Category</label><select id="searchCategory"><option value="">All Students</option><option value="PEF">PEF Students</option><option value="Non PEF">Non PEF Students</option></select></div>
     <div><label>Class</label><select id="searchClass"></select></div>
@@ -583,7 +607,7 @@ function fillClassSelect(el, allLabel){
   el.innerHTML = allLabel ? '<option value="">'+allLabel+'</option>' : '';
   CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; el.appendChild(o); });
 }
-fillClassSelect($('fClass'),'Class select karein *'); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes');
+fillClassSelect($('fClass'),'Class select karein *'); fillClassSelect($('attClass')); fillClassSelect($('searchClass'),'All Classes'); fillClassSelect($('pdClass'));
 fillClassSelect($('absClass'),'All Classes'); fillClassSelect($('noticeClass'),'All Classes'); fillClassSelect($('sClassIncharge'),'None'); fillClassSelect($('repClass'),'All Classes');
 $('attDate').value = today(); $('absDate').value = today();
 function toWa(raw){
@@ -640,6 +664,7 @@ function showApp(){
   document.querySelectorAll('nav button[data-tab]').forEach(b=>{
     b.style.display = (staffOnly && b.dataset.tab !== 'attendance') ? 'none' : '';
   });
+  if($('promotePanel')) $('promotePanel').style.display = staffOnly ? 'none' : '';
   if(staffOnly){ goTab('attendance'); } else { goTab('home'); loadStaff(); }
 }
 async function api(url, opts){
@@ -846,6 +871,11 @@ $('sisOkBtn').addEventListener('click',()=>{
 let students = [];
 let searchResults = [];
 let allStudents = [];
+// Pass Out students Home totals/graph/Payment/Attendance mein count nahi
+// hote; search mein badge ke sath milte hain, data delete nahi hota.
+function isPassOut(s){ return s && s.status==='Pass Out'; }
+function activeStudents(){ return allStudents.filter(s=>!isPassOut(s)); }
+function nextClassOf(cls){ const i=CLASSES.indexOf(cls); return i>=0 && i<CLASSES.length-1 ? CLASSES[i+1] : null; }
 async function loadStudents(){
   sisCheckBookletStatus();
   allStudents = await api('/api/students');
@@ -854,6 +884,7 @@ async function loadStudents(){
   // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
   try{ loadTodayGraph(); }catch(e){}
+  try{ refreshUndoBtn(); }catch(e){}
 }
 function renderClassCounts(){
   renderHomeTotals();
@@ -861,11 +892,14 @@ function renderClassCounts(){
 }
 function renderHomeTotals(){
   const box=$('homeTotals'); if(!box) return;
-  const pef=allStudents.filter(s=>(s.category||'Non PEF')==='PEF').length;
-  const nonPef=allStudents.length-pef;
-  box.innerHTML='<span class="homeTotal all">👥 Total Students: '+allStudents.length+'</span>'
+  const active=activeStudents();
+  const pef=active.filter(s=>(s.category||'Non PEF')==='PEF').length;
+  const nonPef=active.length-pef;
+  const passOut=allStudents.length-active.length;
+  box.innerHTML='<span class="homeTotal all">👥 Total Students: '+active.length+'</span>'
     +'<span class="homeTotal pef">🟢 PEF: '+pef+'</span>'
-    +'<span class="homeTotal nonpef">🟠 Non PEF: '+nonPef+'</span>';
+    +'<span class="homeTotal nonpef">🟠 Non PEF: '+nonPef+'</span>'
+    +(passOut?'<span class="homeTotal passout">🎓 Pass Out: '+passOut+'</span>':'');
 }
 function bookletStudents(){
   // Sirf alag booklet data; main students list se koi link nahi.
@@ -1023,15 +1057,16 @@ function printBookletList(list,title){
 function renderClassGraph(){
   const box=$('classGraph'); if(!box) return; box.innerHTML='';
   const palette=['#16a34a','#d97706','#2563eb','#db2777','#7c3aed','#0891b2','#dc2626','#65a30d','#ea580c','#4f46e5','#0d9488','#b45309'];
+  const active=activeStudents();
   const data=CLASSES.map((c,i)=>{
-    const inClass=allStudents.filter(s=>s.class===c);
+    const inClass=active.filter(s=>s.class===c);
     return {cls:c,total:inClass.length,color:palette[i%palette.length],
       boys:inClass.filter(s=>s.gender!=='Female').length,
       girls:inClass.filter(s=>s.gender==='Female').length};
   });
   const total=data.reduce((a,d)=>a+d.total,0);
-  const totalBoys=allStudents.filter(s=>s.gender!=='Female').length;
-  const totalGirls=allStudents.filter(s=>s.gender==='Female').length;
+  const totalBoys=active.filter(s=>s.gender!=='Female').length;
+  const totalGirls=active.filter(s=>s.gender==='Female').length;
   const segments=data.map(d=>({
     label:'Class '+d.cls,value:d.total,color:d.color,
     legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')'
@@ -1050,6 +1085,12 @@ function studentCard(s){
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
+    if(isPassOut(s) || (s.detainedCount||0)>0){
+      const sb=document.createElement('div');
+      if(isPassOut(s)){ const b=document.createElement('span'); b.className='statusBadge passout'; b.textContent='🎓 Pass Out'; sb.appendChild(b); }
+      if((s.detainedCount||0)>0){ const b=document.createElement('span'); b.className='statusBadge detained'; b.textContent='⏸ Detained'+(s.detainedCount>1?(' ×'+s.detainedCount):''); sb.appendChild(b); }
+      d.querySelector('.info').appendChild(sb);
+    }
     if((s.category||'Non PEF')!=='PEF'){
       // Non PEF document checklist status (purane record mein fields na hon to sab baqi)
       const docs=[['Student Photo',s.docPhoto===true],['B-Form Copy',s.docBFormCopy===true],['Father CNIC Copy',s.docFatherCnicCopy===true]];
@@ -1073,7 +1114,15 @@ function studentCard(s){
     eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fDocPhoto').checked=s.docPhoto===true; $('fDocBFormCopy').checked=s.docBFormCopy===true; $('fDocFatherCnicCopy').checked=s.docFatherCnicCopy===true; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); } };
-    acts.append(eb,db); d.appendChild(acts);
+    acts.append(eb,db);
+    if(appRole!=='staff' && !isPassOut(s)){
+      const pb=document.createElement('button'); pb.className='btn small'; pb.textContent='⬆ Promote';
+      pb.onclick=()=>promoteOne(s,'promote',pb);
+      const tb=document.createElement('button'); tb.className='btn small purple'; tb.textContent='⏸ Detain';
+      tb.onclick=()=>promoteOne(s,'detain',tb);
+      acts.append(pb,tb);
+    }
+    d.appendChild(acts);
     return d;
 }
 let searchAll=false;
@@ -1123,6 +1172,80 @@ function renderStudentSearch(){
   if(searchResults.length) $('printSearchList').style.display='block';
 }
 function renderStudents(){ renderStudentSearch(); }
+// ---- Promote / Detain (one by one, class wise, all school) ----
+let pdBusy=false;
+function pdSetBusy(busy){
+  pdBusy=busy;
+  ['promoteClassBtn','detainClassBtn','promoteAllBtn','undoPromoteBtn'].forEach(id=>{ const el=$(id); if(el) el.disabled=busy; });
+}
+async function refreshUndoBtn(){
+  const btn=$('undoPromoteBtn'); if(!btn || appRole==='staff') return;
+  try{
+    const r=await api('/api/students/promote/last');
+    if(r.canUndo){ btn.style.display=''; btn.textContent='↩ Undo Last Promote/Detain ('+r.label+')'; btn.dataset.label=r.label; }
+    else { btn.style.display='none'; btn.dataset.label=''; }
+  }catch(e){ btn.style.display='none'; }
+}
+async function doPromote(payload,btn,successMsg){
+  if(pdBusy) return;
+  pdSetBusy(true); if(btn) btn.disabled=true;
+  try{
+    const r=await api('/api/students/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    await loadStudents();
+    $('pdMsg').textContent=successMsg||('Ho gaya ✓ '+r.label);
+    $('studentMsg').textContent='Ho gaya ✓ '+r.label;
+  }catch(e){
+    $('pdMsg').textContent=e.message; $('studentMsg').textContent=e.message;
+  }finally{ pdSetBusy(false); if(btn) btn.disabled=false; }
+}
+function promoteOne(s,action,btn){
+  const dest = action==='detain' ? ('Class '+s.class+' hi repeat (Detained)') : (s.class==='10' ? 'Pass Out' : 'Class '+nextClassOf(s.class));
+  const msg = action==='detain'
+    ? 'Detain karein?\n'+s.name+'\nClass '+s.class+' → '+dest+'\nBacha wohi class repeat karega, card par Detained nishan lag jayega.'
+    : 'Promote karein?\n'+s.name+'\nClass '+s.class+' → '+dest+(s.class==='10'?'\nData delete nahi hoga, student Pass Out ho jayega.':'');
+  if(!confirm(msg)) return;
+  doPromote({mode:'one',action:action,id:s.id},btn);
+}
+function promoteClass(action){
+  const cls=$('pdClass').value;
+  const list=activeStudents().filter(s=>s.class===cls);
+  if(!list.length){ $('pdMsg').textContent='Class '+cls+' mein koi active student nahi hai.'; return; }
+  const dest = action==='detain' ? ('Class '+cls+' hi repeat (Detained)') : (cls==='10' ? 'Pass Out' : 'Class '+nextClassOf(cls));
+  const msg = action==='detain'
+    ? 'Detain This Class?\nClass '+cls+' ke '+list.length+' students → '+dest+'\nSab par Detained nishan lag jayega.'
+    : 'Promote This Class?\nClass '+cls+' ke '+list.length+' students → '+dest+(cls==='10'?'\nData delete nahi hoga, sab Pass Out ho jayenge.':'');
+  if(!confirm(msg)) return;
+  doPromote({mode:'class',action:action,class:cls},action==='detain'?$('detainClassBtn'):$('promoteClassBtn'));
+}
+function promoteAllSchool(){
+  const active=activeStudents();
+  if(!active.length){ $('pdMsg').textContent='School mein koi active student nahi hai.'; return; }
+  const lines=CLASSES.map(c=>{
+    const n=active.filter(s=>s.class===c).length;
+    if(!n) return '';
+    return 'Class '+c+' ke '+n+' students → '+(c==='10'?'Pass Out':'Class '+nextClassOf(c));
+  }).filter(Boolean);
+  const preview='Promote All School (New Session)?\n\n'+lines.join('\n')+'\n\nTotal: '+active.length+' students aik class agay jayenge, Class 10 walay Pass Out hon ge (data delete nahi hoga).';
+  if(!confirm(preview)) return;
+  if(!confirm('Pakka confirm karein?\nTamam '+active.length+' students promote ho jayenge.\nGalti ho jaye to ↩ Undo Last Promote/Detain se wapas ho sakta hai.')) return;
+  doPromote({mode:'all',action:'promote'},$('promoteAllBtn'));
+}
+$('promoteClassBtn').addEventListener('click',()=>promoteClass('promote'));
+$('detainClassBtn').addEventListener('click',()=>promoteClass('detain'));
+$('promoteAllBtn').addEventListener('click',promoteAllSchool);
+$('undoPromoteBtn').addEventListener('click',async()=>{
+  if(pdBusy) return;
+  const label=$('undoPromoteBtn').dataset.label||'akhri promote/detain';
+  if(!confirm('Undo karein?\n'+label+'\nStudents purani class/status par wapas aa jayenge.')) return;
+  pdSetBusy(true);
+  try{
+    const r=await api('/api/students/promote/undo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    await loadStudents();
+    $('pdMsg').textContent='Undo ho gaya ✓ '+r.label+' — '+r.count+' students wapas purani halat mein.';
+    $('studentMsg').textContent='Undo ho gaya ✓ '+r.count+' students wapas.';
+  }catch(e){ $('pdMsg').textContent=e.message; }
+  finally{ pdSetBusy(false); }
+});
 function searchFiltersChanged(){ searchPerformed=false; clearSearchResults(true); }
 $('studentSearch').addEventListener('input', searchFiltersChanged);
 $('studentSearch').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('searchStudentsBtn').click(); } });
@@ -1199,7 +1322,7 @@ $('absClass').addEventListener('change', loadAbsentGraph);
 document.querySelector('nav button[data-tab="absent"]').addEventListener('click', loadAbsentGraph);
 $('loadAtt').addEventListener('click', async()=>{
   const date=$('attDate').value, cls=$('attClass').value;
-  const all = await api('/api/students?class='+encodeURIComponent(cls));
+  const all = (await api('/api/students?class='+encodeURIComponent(cls))).filter(s=>!isPassOut(s));
   const saved = await api('/api/attendance?date='+date+'&class='+encodeURIComponent(cls));
   attState = {}; saved.records.forEach(r=>{ if(r.status) attState[r.studentId]=r.status; });
   const box=$('attList'); box.innerHTML = all.length ? '' : '<p>No students in this class.</p>';
@@ -1268,7 +1391,7 @@ $('buildNotice').addEventListener('click', async()=>{
   };
   if(to==='parents'||to==='all'||to==='class'){
     const all = await api('/api/students'+(to==='class'&&cls?'?class='+encodeURIComponent(cls):''));
-    all.forEach(s=>addRow(s.name+' — Class '+s.class,'Parent',s.whatsappNumber));
+    all.filter(s=>!isPassOut(s)).forEach(s=>addRow(s.name+' — Class '+s.class,'Parent',s.whatsappNumber));
   }
   if(to==='staff'||to==='all'){
     const all = await api('/api/staff');
@@ -1346,7 +1469,7 @@ let payCounts = null; // manual counts; null = take from app PEF students
 let payGenerated = false; // payment shows only after Calculate is pressed
 function payAppCounts(){
   const counts = {};
-  CLASSES.forEach(c=>{ counts[c]=allStudents.filter(s=>s.category==='PEF' && s.class===c).length; });
+  CLASSES.forEach(c=>{ counts[c]=activeStudents().filter(s=>s.category==='PEF' && s.class===c).length; });
   return counts;
 }
 function payCalculate(counts){
