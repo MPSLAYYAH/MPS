@@ -1277,13 +1277,27 @@ function studentCard(s){
     eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fDocPhoto').checked=s.docPhoto===true; $('fDocBFormCopy').checked=s.docBFormCopy===true; $('fDocFatherCnicCopy').checked=s.docFatherCnicCopy===true; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     acts.appendChild(eb);
     if(isDropped(s)){
-      // Dropped card: sirf Restore (Promote/Detain/Drop nahi).
-      const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Restore / Wapas Active Karein';
-      rb.onclick=async()=>{ if(confirm(s.name+' ko wapas Active karein?\nData waisa hi hai, student dobara active list, attendance aur counts mein aa jayega.')){ rb.disabled=true; try{ await api('/api/students/'+s.id+'/restore',{method:'POST'}); await loadStudents(); }catch(e){ alert(e.message); rb.disabled=false; } } };
-      acts.appendChild(rb);
+      // Dropped card: class select (purani class default) + Reactive.
+      // Principal nayi class choose kar sakta hai; student usi class
+      // mein Active ho kar class data/counts/attendance mein wapas aata
+      // hai. (Promote/Detain/Drop buttons nahi.)
+      const cs=document.createElement('select'); cs.className='btn small'; cs.title='Reactive class choose karein';
+      cs.setAttribute('aria-label','Reactive class');
+      CLASSES.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; if(c===s.class) o.selected=true; cs.appendChild(o); });
+      if(!CLASSES.includes(s.class)) cs.value=CLASSES[0];
+      const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Reactive Karein';
+      rb.onclick=async()=>{
+        const chosen=cs.value;
+        if(confirm(s.name+' ko Class '+chosen+' mein Reactive karein?\nData waisa hi hai, student Class '+chosen+' ke active data, attendance aur counts mein aa jayega.')){
+          rb.disabled=true; cs.disabled=true;
+          try{ await api('/api/students/'+s.id+'/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({class:chosen})}); await loadStudents(); }
+          catch(e){ alert(e.message); rb.disabled=false; cs.disabled=false; }
+        }
+      };
+      acts.append(cs,rb);
     } else {
       const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
-      db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein naam/father/reg se check kar sakte hain aur Restore karke wapas Active bhi kar sakte hain.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };
+      db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein Dropped Students list mein naam/father/reg se check kar sakte hain aur wahan class choose karke Reactive bhi kar sakte hain.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };
       acts.appendChild(db);
     }
     if(appRole!=='staff' && isActiveStu(s)){
@@ -2512,7 +2526,7 @@ function renderAiStudents(){
   if(noWa>0) lines.push('📲 '+noWa+' active students ka WhatsApp number nahi hai — absent message nahi ja sakay ga.');
   if(docsBaqi>0) lines.push('📋 '+docsBaqi+' Non PEF students ke documents incomplete hain (Photo / B-Form Copy / Father CNIC Copy).');
   if(!lines.length) lines.push('Sab theek hai ✓ Duplicate Reg No nahi, sab ke WhatsApp number hain, Non PEF documents complete hain.');
-  lines.push('🚫 Dropped students: '+dropped+' (search mein Dropped Students filter se check/restore ho sakte hain).');
+  lines.push('🚫 Dropped students: '+dropped+' (search mein Dropped Students filter se check aur class choose karke Reactive ho sakte hain).');
   aiSet('aiStudents','✨ AI Check',lines);
 }
 function renderAiAttendance(){

@@ -317,7 +317,7 @@ function publicStudent(s, role) {
   const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
     docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true,
     status: studentStatus(s), detainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0) };
-  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; delete out.droppedAt; delete out.statusBeforeDrop; }
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; delete out.droppedAt; delete out.statusBeforeDrop; delete out.lastDroppedAt; delete out.reactivatedAt; delete out.dropHistory; }
   return out;
 }
 
@@ -725,14 +725,29 @@ app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   }
   res.json({ ok: true, student: publicStudent(s, 'principal') });
 });
-// Restore: Dropped student wapas Active (ya drop se pehle Pass Out tha
-// to Pass Out), tamam data waisa hi rehta hai.
+// Restore/Reactive: Dropped student ko Principal ki chosen class mein
+// wapas Active karo. Body mein { class: '5' } aye to wahi class lagti
+// hai (Nursery-Class 10 valid hi ho; galat class par error aur student
+// Dropped hi rehta hai). Class na bheji jaye to purani class hi rehti
+// hai. Drop se pehle Pass Out tha tab bhi chosen class mein Active hota
+// hai, kyunke Principal khud class choose kar raha hai. Tamam data
+// waisa hi rehta hai; drop/reactivate ki tareekh history ke liye andar
+// record rehti hai (card par show nahi hoti).
 app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
   const data = loadData();
   const s = data.students.find((x) => x.id === req.params.id);
   if (!s) return res.status(404).json({ error: 'Student not found.' });
   if (studentStatus(s) !== 'Dropped') return res.status(400).json({ error: s.name + ' Dropped nahi hai.' });
-  s.status = s.statusBeforeDrop === 'Pass Out' ? 'Pass Out' : 'Active';
+  const rawClass = req.body && req.body.class !== undefined && req.body.class !== null ? String(req.body.class).trim() : '';
+  const chosenClass = rawClass || s.class;
+  if (!CLASSES.includes(chosenClass)) return res.status(400).json({ error: 'Invalid class. Nursery se Class 10 tak ki class choose karein.' });
+  const now = new Date().toISOString();
+  if (!Array.isArray(s.dropHistory)) s.dropHistory = [];
+  s.dropHistory.push({ droppedAt: s.droppedAt || null, classBeforeDrop: s.class, statusBeforeDrop: s.statusBeforeDrop || 'Active', reactivatedAt: now, reactivatedClass: chosenClass });
+  s.lastDroppedAt = s.droppedAt || s.lastDroppedAt || null;
+  s.reactivatedAt = now;
+  s.class = chosenClass;
+  s.status = 'Active';
   delete s.droppedAt;
   delete s.statusBeforeDrop;
   saveData(data);
