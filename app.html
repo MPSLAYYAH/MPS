@@ -450,6 +450,9 @@
   <div class="studentActions" id="sisResetWrap" style="display:none">
     <button class="btn red" id="resetBookletBtn" type="button">↺ Reset Booklet</button>
   </div>
+  <div class="studentActions" id="sisUndoWrap" style="display:none">
+    <button class="btn purple" id="undoResetBookletBtn" type="button">↩ Undo Reset — Purani Booklet Wapas Layen</button>
+  </div>
   <input type="file" id="sisFile" accept="application/pdf,.pdf" style="display:none">
   <div class="msg" id="sisMsg" style="text-align:center"></div>
   <div id="bookletDetails"></div>
@@ -844,6 +847,10 @@ let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=fa
 // data alag store hota hai aur sirf isi page par show hota hai.
 let sisBookletDone=false;
 let bookletData=[];
+// Reset undo: server par purani booklet ka backup ho to yahan us ki
+// maloomat (available/total) rehti hai, refresh/re-login par bhi
+// status API se wapas aa jati hai. Nayi upload par khatam ho jati hai.
+let sisUndoReset=null;
 function sisApplyBookletVisibility(){
   // Booklet page: upload se pehle Upload SIS Booklet; upload ho jaye to
   // wahan Done show hota hai aur neeche Reset ka option aata hai.
@@ -854,22 +861,43 @@ function sisApplyBookletVisibility(){
   if($('uploadSisBtn')) $('uploadSisBtn').style.display=sisBookletDone?'none':'';
   if($('sisDoneBadge')) $('sisDoneBadge').style.display=sisBookletDone?'':'none';
   if($('sisResetWrap')) $('sisResetWrap').style.display=(!staff&&sisBookletDone)?'flex':'none';
+  const undoAvail=!staff&&!sisBookletDone&&sisUndoReset&&sisUndoReset.available;
+  if($('sisUndoWrap')) $('sisUndoWrap').style.display=undoAvail?'flex':'none';
+  if(undoAvail&&$('undoResetBookletBtn')) $('undoResetBookletBtn').textContent='↩ Undo Reset — Purani Booklet Wapas Layen ('+(sisUndoReset.total||0)+' students)';
   renderBookletDetails();
   try{ renderAiBooklet(); }catch(e){}
 }
 async function resetBookletPage(){
-  if(!confirm('Reset karne se Booklet page ka data hat jayega aur new upload option aa jayega. App ke students data par koi asar nahi parega. Reset karein?')) return;
+  // Confirm mein tadad sahi aye, is liye pehle server se fresh status lo.
+  try{ const st=await api('/api/sis-booklet-status'); if(st.uploaded&&Array.isArray(st.students)) bookletData=st.students; }catch(e){}
+  const total=bookletData.length;
+  if(!confirm('⚠️ Booklet Reset karein?\n\nBooklet ke '+total+' students ka data is page se reset ho jayega aur new upload option aa jayega.\nMain students data delete NAHI hoga, us par koi asar nahi parega.\n\nGalti se OK ho jaye to "Undo Reset" se purani booklet wapas aa sakti hai (nayi booklet upload karne tak).\n\nOK = Reset karein, Cancel = Wapas')) return;
   try{
-    await api('/api/sis-booklet-reset',{method:'POST'});
+    const r=await api('/api/sis-booklet-reset',{method:'POST'});
     sisBookletDone=false; bookletData=[];
-    if($('sisMsg')) $('sisMsg').textContent='Booklet page reset ho gaya. Ab new booklet upload kar sakte hain.';
+    sisUndoReset=(r&&r.undo&&r.undo.available)?r.undo:{available:true,total:total};
+    if($('sisMsg')) $('sisMsg').textContent='Booklet page reset ho gaya. Galti se hua hai to neeche "Undo Reset" dabayen, purani booklet ('+total+' students) wapas aa jayegi. Ya ab new booklet upload kar sakte hain.';
     sisApplyBookletVisibility();
   }catch(e){ alert(e.message||'Reset nahi ho saka. Dobara try karein.'); }
 }
+async function undoResetBookletPage(){
+  const btn=$('undoResetBookletBtn'); if(btn) btn.disabled=true;
+  try{
+    const st=await api('/api/sis-booklet-undo-reset',{method:'POST'});
+    sisBookletDone=Boolean(st.uploaded);
+    bookletData=Array.isArray(st.students)?st.students:[];
+    sisUndoReset=null;
+    if($('sisMsg')) $('sisMsg').textContent='Purani booklet wapas aa gayi hai ('+bookletData.length+' students). Done, status counts aur list sab restore ho gaye hain.';
+    sisApplyBookletVisibility();
+  }catch(e){
+    alert(e.message||'Undo nahi ho saka. Dobara try karein.');
+    sisCheckBookletStatus();
+  }finally{ if(btn) btn.disabled=false; }
+}
 async function sisCheckBookletStatus(){
-  if(appRole==='staff'){ sisBookletDone=true; bookletData=[]; sisApplyBookletVisibility(); return; }
+  if(appRole==='staff'){ sisBookletDone=true; bookletData=[]; sisUndoReset=null; sisApplyBookletVisibility(); return; }
   for(let i=0;i<3;i++){
-    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); bookletData=Array.isArray(st.students)?st.students:[]; break; }
+    try{ const st=await api('/api/sis-booklet-status'); sisBookletDone=Boolean(st.uploaded); bookletData=Array.isArray(st.students)?st.students:[]; sisUndoReset=(st.undo&&st.undo.available)?st.undo:null; break; }
     catch(e){ if(i<2) await new Promise(res=>setTimeout(res,1500)); }
   }
   sisApplyBookletVisibility();
@@ -884,6 +912,7 @@ function sisCloseModal(){ if(sisUploading) return; $('sisModal').classList.remov
 function sisSetProgress(p){ $('sisProgressBar').style.width=p+'%'; $('sisProgressText').textContent=p+'%'; }
 $('uploadSisBtn').addEventListener('click',()=>$('sisFile').click());
 $('resetBookletBtn').addEventListener('click',resetBookletPage);
+$('undoResetBookletBtn').addEventListener('click',undoResetBookletPage);
 $('sisFile').addEventListener('change',()=>{
   const file=$('sisFile').files[0]; if(!file) return;
   sisPendingFile=file;
@@ -980,6 +1009,8 @@ $('sisOkBtn').addEventListener('click',()=>{
       // Sirf Booklet page update hota hai; main students/Home/graphs/
       // Payment/Attendance reload ya change nahi hote.
       bookletData=Array.isArray(r.students)?r.students:[];
+      // Nayi booklet upload ho gayi: purana Undo Reset ab band hai.
+      sisUndoReset=null;
       if(r.sisBookletUploaded){ sisBookletDone=true; sisApplyBookletVisibility(); }
       sisShowView('done');
     }catch(e){

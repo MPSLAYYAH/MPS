@@ -148,6 +148,11 @@ function saveData(data) {
 // absent / verify hue), is liye us ka data alag file booklet.json mein
 // store hota hai, data.json (main students) ko haath nahi lagta.
 const BOOKLET_FILE = path.join(DATA_DIR, 'booklet.json');
+// Reset safety (Principal 2026-12-24): reset se pehle purani booklet ka
+// backup alag file mein mehfooz rehta hai taake galti se OK ho jaye to
+// Undo Reset se wohi booklet wapas aa sakay. Nayi booklet upload hote hi
+// backup khatam ho jata hai, taake nayi booklet purani se overwrite na ho.
+const BOOKLET_BACKUP_FILE = path.join(DATA_DIR, 'booklet-backup.json');
 function loadBooklet() {
   try {
     const b = JSON.parse(fs.readFileSync(BOOKLET_FILE, 'utf8'));
@@ -160,6 +165,32 @@ function saveBooklet(booklet) {
   const tmp = BOOKLET_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(booklet, null, 2));
   fs.renameSync(tmp, BOOKLET_FILE);
+}
+function loadBookletBackup() {
+  try {
+    const b = JSON.parse(fs.readFileSync(BOOKLET_BACKUP_FILE, 'utf8'));
+    if (b && b.booklet && Array.isArray(b.booklet.students)) return b;
+  } catch (e) {}
+  return null;
+}
+function saveBookletBackup(booklet) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = BOOKLET_BACKUP_FILE + '.tmp';
+  const backup = { resetAt: new Date().toISOString(), booklet };
+  fs.writeFileSync(tmp, JSON.stringify(backup, null, 2));
+  fs.renameSync(tmp, BOOKLET_BACKUP_FILE);
+  return backup;
+}
+function clearBookletBackup() {
+  try { fs.unlinkSync(BOOKLET_BACKUP_FILE); } catch (e) {}
+}
+// Undo sirf tab available hai jab current booklet reset ho chuki ho aur
+// backup mojood ho. Nayi booklet aa jaye to undo band (backup clear).
+function bookletUndoInfo() {
+  if (loadBooklet()) return { available: false, total: 0, resetAt: null };
+  const backup = loadBookletBackup();
+  if (!backup) return { available: false, total: 0, resetAt: null };
+  return { available: true, total: backup.booklet.students.length, resetAt: backup.resetAt || null };
 }
 function bookletUploaded() {
   const b = loadBooklet();
@@ -505,12 +536,14 @@ async function processSisBuffer(buf) {
   const presentVerify = countStatus('Present/Verify');
   const report = bookletStudents.map((st) => st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-') + ' — Last Status: ' + (st.lastStatus || 'Not Set') + ' — Nadra: ' + (st.nadraStatus || 'Not Set'));
   saveBooklet({ done: true, at: new Date().toISOString(), total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, students: bookletStudents });
-  res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true });
+  // Nayi booklet aa gayi: purana reset-undo backup khatam, undo band.
+  clearBookletBackup();
+  res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true, undo: { available: false, total: 0, resetAt: null } });
   return res;
 }
-app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
+function bookletStatusPayload() {
   const b = loadBooklet();
-  if (!b || !b.done) return res.json({ uploaded: false, info: null, students: [] });
+  if (!b || !b.done) return { uploaded: false, info: null, students: [], undo: bookletUndoInfo() };
   const { students, ...info } = b;
   const list = (students || []).map((st) => ({ ...st, lastStatus: normalizeLastStatus(st.lastStatus) }));
   const cnt = (v) => list.filter((st) => st.lastStatus === v).length;
@@ -518,13 +551,47 @@ app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
   info.absentNotVerified = cnt('Absent/Not Verified');
   info.notAvailable = cnt('Not Available/Not Available');
   info.presentVerify = cnt('Present/Verify');
-  res.json({ uploaded: true, info, students: list });
+  return { uploaded: true, info, students: list, undo: { available: false, total: 0, resetAt: null } };
+}
+app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
+  res.json(bookletStatusPayload());
 });
-// Booklet page Reset: sirf alag booklet.json data hat-ta hai taake new
-// booklet upload ho sake. Main students data ko haath nahi lagta.
+// Booklet page Reset: pehle purani booklet ka backup booklet-backup.json
+// mein mehfooz hota hai (Undo ke liye), phir sirf alag booklet.json
+// hat-ta hai taake new booklet upload ho sake. Main students data
+// (data.json) ko haath nahi lagta, kuch delete nahi hota.
 app.post('/api/sis-booklet-reset', requirePrincipal, (req, res) => {
+  const current = loadBooklet();
+  if (!current) {
+    // Pehle se reset hai: maujooda undo backup ko haath na lagao.
+    return res.json({ ok: true, uploaded: false, undo: bookletUndoInfo() });
+  }
+  let backup;
+  try { backup = saveBookletBackup(current); }
+  catch (e) {
+    console.error('Booklet backup save error:', e);
+    return res.status(500).json({ error: 'Booklet reset nahi ho saka. Dobara try karein.' });
+  }
   try { fs.unlinkSync(BOOKLET_FILE); } catch (e) {}
-  res.json({ ok: true, uploaded: false });
+  res.json({ ok: true, uploaded: false, undo: { available: true, total: current.students.length, resetAt: backup.resetAt } });
+});
+// Undo Reset: galti se reset ho gaya ho to backup wali purani booklet
+// bilkul waisi hi wapas aa jati hai. Nayi booklet upload ho chuki ho to
+// undo band hai, taake nayi booklet purani se overwrite na ho.
+app.post('/api/sis-booklet-undo-reset', requirePrincipal, (req, res) => {
+  if (loadBooklet()) {
+    clearBookletBackup();
+    return res.status(409).json({ error: 'Nayi booklet upload ho chuki hai, ab Undo nahi ho sakta.' });
+  }
+  const backup = loadBookletBackup();
+  if (!backup) return res.status(404).json({ error: 'Undo ke liye purani booklet ka backup nahi hai.' });
+  try { saveBooklet(backup.booklet); }
+  catch (e) {
+    console.error('Booklet undo restore error:', e);
+    return res.status(500).json({ error: 'Purani booklet wapas nahi aa saki. Dobara try karein.' });
+  }
+  clearBookletBackup();
+  res.json({ ok: true, ...bookletStatusPayload() });
 });
 app.post('/api/students/upload-sis', requirePrincipal, async (req, res) => {
   let buf = null;
