@@ -2739,12 +2739,249 @@ function isEnglishMessage(t){
   const romanHits=words.filter(w=>ROMAN_URDU_WORDS[w] && EN_TO_URDU_WORDS[w]===undefined).length;
   return enHits>romanHits;
 }
+// ---- Proper English notice sentences (SMS wali tooti English nahi) ----
+// Aam school messages ko mukammal sahi jumlon mein badalta hai. Roman Urdu,
+// Urdu script aur English short message teeno se kaam karta hai.
+function properEnglishBody(short){
+  let raw=String(short||'').trim();
+  if(!raw) return '';
+  // Urdu digits -> English digits, tareekh/waqt mehfooz rahe
+  raw=raw.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  // Urdu script ke aam lafz Roman tokens mein, taake wohi patterns chalein
+  const urduKeys=[['پرسوں','parson'],['کل','kal'],['آج','aaj'],['پیر','peer'],['منگل','mangal'],['بدھ','budh'],['جمعرات','jumerat'],['جمعہ','juma'],['ہفتہ','hafta'],['اتوار','itwar'],
+    ['سکول','school'],['بند','band'],['کھلے گا','khulay ga'],['کھلے گی','khulay ga'],['چھٹیاں','chuttiyan'],['چھٹی','chutti'],['بارش','barish'],['سردیوں','sardiyon'],['گرمیوں','garmiyon'],['وجہ سے','ki wajah se'],
+    ['ریاضی','math'],['انگریزی','english'],['اردو','urdu'],['سائنس','science'],['ٹیسٹ','test'],['امتحان','exam'],['تیاری','tayyari'],['نتیجہ','result'],
+    ['داخلے','admission'],['داخلہ','admission'],['کھلے ہیں','khulay hain'],['مفت','muft'],['کتابیں','kitabein'],['ماہانہ فیس','monthly fee'],['فیس','fee'],['صفر','zero'],
+    ['والدین','parents'],['عملہ','staff'],['میٹنگ','meeting'],['بجے','bajay'],['غیر حاضر','absent'],['حاضر','present'],['حاضری','hazri'],['لازمی','lazmi'],
+    ['وجہ','wajah'],['بتائیں','batayen'],['دستاویزات','documents'],['والد کے شناختی کارڈ','father cnic'],['شناختی کارڈ','cnic'],['نقل','copy'],['تصویر','photo'],['لائیں','layen'],['لے کر آئیں','layen'],
+    ['اوقات','timing'],['تبدیل','tabdeel'],['صبح','subah'],['دوپہر','dopahar'],['وقت پر','waqt par'],['آئیں','ayen'],['یونیفارم','uniform'],['ہوم ورک','homework'],['پروگرام','program'],['تقریب','function'],
+    ['جماعت','class'],['بچہ','bacha'],['بچے','bachay'],['تمام','tamam'],['سے','se'],['تک','tak'],['اور','aur'],['ہے','hai'],['ہیں','hain'],['ہوگی','hogi'],['ہوگا','hoga'],['کریں','karein'],['کر کے','karke']];
+  if(isUrduScript(raw)){ for(const [u,r] of urduKeys){ raw=raw.split(u).join(' '+r+' '); } }
+  let n=' '+raw.toLowerCase().replace(/[’‘]/g,"'").replace(/parents'/g,'parents').replace(/father's/g,'father').replace(/child's/g,'child')+' ';
+  // SMS short forms hamesha proper lafz banein
+  const sms=[['plz','please'],['pls','please'],['tmro','kal'],['tmrw','kal'],['tomorrow','kal'],['day after tomorrow','parson'],['today','aaj'],['yesterday','guzra kal'],
+    ['schol','school'],['schl','school'],['scool','school'],['msg','message'],['u','you'],['ur','your'],['thnx','thank you'],['bcz','because'],['govt','government'],
+    ['monday','peer'],['tuesday','mangal'],['wednesday','budh'],['thursday','jumerat'],['friday','juma'],['saturday','hafta'],['sunday','itwar']];
+  // parson pehle, warna "day after tomorrow" ka tomorrow pehle badal jayega
+  n=n.replace(/\bday after tomorrow\b/g,' parson ');
+  for(const [a,b] of sms){ if(a==='day after tomorrow') continue; n=n.replace(new RegExp('\\b'+a+'\\b','g'),' '+b+' '); }
+  // English jumlon ko bhi unhi tokens mein lao jin par patterns bane hain
+  const enMap=[
+    [/will remain closed|will be closed|is closed|remains closed|remain closed/g,' band '],
+    [/will reopen|reopens|reopen|will open again|will open|opens again/g,' khulay ga '],
+    [/due to rain|because of rain/g,' barish ki wajah se '],[/due to cold( weather)?/g,' sardi ki wajah se '],[/due to hot weather/g,' garmi ki wajah se '],
+    [/winter holidays/g,' sardiyon chuttiyan '],[/summer holidays/g,' garmiyon chuttiyan '],[/holidays/g,' chuttiyan '],[/holiday/g,' chutti '],
+    [/admissions are (now )?open|admission is open|admissions open/g,' admission khulay hain '],
+    [/admission is (completely )?free|free admission/g,' admission muft '],[/books are (provided )?free( of cost)?|free books|books free/g,' kitabein muft '],
+    [/monthly fee is (rs\.?\s*)?zero|monthly fee is rs\.?\s*0|monthly fee rs\.?\s*0|fee rs\.?\s*0|no monthly fee|there is no fee/g,' monthly fee zero '],
+    [/education is (completely )?free( of cost)?/g,' taleem muft '],
+    [/parents meeting/g,' parents meeting '],[/staff meeting/g,' staff meeting '],
+    [/was absent/g,' absent tha '],[/is absent|remained absent/g,' absent hai '],
+    [/reason for (the )?absence|reason/g,' wajah '],[/please inform|please tell|inform the school|let us know/g,' batayen '],
+    [/please bring|bring/g,' layen '],[/copy of (the )?child b-?form|b-?form copy/g,' b-form copy '],[/copy of (the )?father cnic|father cnic copy/g,' father cnic copy '],
+    [/timing has been changed|timings have been changed|new timing|timing is changed/g,' timing tabdeel '],
+    [/mathematics/g,' math '],[/fully prepared|come prepared|be prepared|prepare well|preparation/g,' tayyari '],
+    [/attendance is compulsory|attendance is mandatory/g,' hazri lazmi '],[/come on time|reach (school )?on time|arrive on time/g,' waqt par ayen '],
+    [/complete and clean uniform|clean uniform|complete uniform/g,' uniform '],[/complete (the )?homework|do (the )?homework/g,' homework mukammal '],
+    [/result will be announced|result will be declared/g,' result milega '],[/books will be distributed/g,' kitabein milen gi '],
+    [/are requested to attend|please attend|must attend/g,' shirkat karein '],[/are requested to participate|please participate/g,' shirkat karein ']
+  ];
+  for(const [re,repl] of enMap){ n=n.replace(re,repl); }
+  n=n.replace(/[.,;!?۔،؟]/g,' ').replace(/\s+/g,' ');
+  const has=re=>re.test(n);
+  const MONTHS={january:'January',february:'February',march:'March',april:'April',may:'May',june:'June',july:'July',august:'August',september:'September',october:'October',november:'November',december:'December'};
+  const dates=[]; let dm;
+  const dateRe=/\b(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b|\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})\b/g;
+  while((dm=dateRe.exec(n))!==null){ dates.push(dm[1]?(dm[1]+' '+MONTHS[dm[2]]):(dm[4]+' '+MONTHS[dm[3]])); }
+  function fmtTime(h,m,mer,ctx){
+    h=parseInt(h,10); m=m?parseInt(m,10):0;
+    let ap=mer?mer.toUpperCase():null;
+    if(!ap){
+      if(h===12) return '12:'+String(m).padStart(2,'0')+' noon';
+      if(ctx==='start') ap=(h>=6&&h<=11)?'AM':'PM';
+      else if(ctx==='end') ap=(h>=1&&h<=5)?'PM':'AM';
+      else ap=(h>=1&&h<=7)?'PM':'AM';
+    }
+    return h+':'+String(m).padStart(2,'0')+' '+ap;
+  }
+  function explicitTime(){
+    const m=n.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|bajay|baje|bajey)\b/);
+    if(!m) return '';
+    return fmtTime(m[1],m[2],(m[3]==='am'||m[3]==='pm')?m[3]:null,'meeting');
+  }
+  const DAY_PHRASE={kal:'tomorrow',parson:'the day after tomorrow',aaj:'today',peer:'on Monday',mangal:'on Tuesday',budh:'on Wednesday',jumerat:'on Thursday',juma:'on Friday',hafta:'on Saturday',itwar:'on Sunday'};
+  function dayTokens(){
+    const out=[]; const re=/\b(parson|kal|aaj|peer|mangal|budh|jumerat|juma|hafta|itwar)\b/g; let m;
+    while((m=re.exec(n))!==null){ if(m[1]==='kal'&&/\bguzra\s+kal\b/.test(n.slice(Math.max(0,m.index-7),m.index+3))) continue; out.push({day:m[1],at:m.index}); }
+    return out;
+  }
+  function nearestDay(keywordRe){
+    const km=n.search(keywordRe); const days=dayTokens();
+    if(!days.length) return '';
+    if(km<0) return DAY_PHRASE[days[0].day];
+    const before=days.filter(d=>d.at<km);
+    if(before.length) return DAY_PHRASE[before[before.length-1].day];
+    return DAY_PHRASE[days[0].day];
+  }
+  function anyDay(){ const d=dayTokens(); return d.length?DAY_PHRASE[d[0].day]:''; }
+  let classPhrase='';
+  const cm=n.match(/\bclass\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/);
+  if(cm){ const cw={one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10'}; classPhrase=' for Class '+(cw[cm[1]]||cm[1]); }
+  else if(has(/\bnursery\b/)) classPhrase=' for Nursery';
+  else if(has(/\bprep\b/)) classPhrase=' for Prep';
+  else if(has(/\bmatric\b/)) classPhrase=' for Matric';
+  const SUBJECTS=[['math','Mathematics'],['english','English'],['urdu','Urdu'],['science','Science'],['islamiyat','Islamiyat'],['computer','Computer'],['pak studies','Pakistan Studies'],['social studies','Social Studies'],['quran','Quran'],['physics','Physics'],['chemistry','Chemistry'],['biology','Biology']];
+  let subject='';
+  for(const [k,v] of SUBJECTS){ if(new RegExp('\\b'+k+'\\b').test(n)){ subject=v; break; } }
+  const S=[]; // proper jumlay
+  const isWinter=has(/\bsardiyon\b/), isSummer=has(/\bgarmiyon\b/);
+  const holidayWord=has(/\bchuttiyan\b/);
+  let closureDone=false;
+  if((isWinter||isSummer||holidayWord)&&dates.length>=2){
+    const season=isWinter?' for the winter holidays':(isSummer?' for the summer holidays':' for the holidays');
+    S.push('The school will remain closed'+season+' from '+dates[0]+' to '+dates[1]+'.');
+    closureDone=true;
+  } else if((isWinter||isSummer||holidayWord)&&dates.length===1){
+    const season=isWinter?' for the winter holidays':(isSummer?' for the summer holidays':' for the holidays');
+    if(has(/\bse\b[^]*\bchuttiyan\b/)||has(/\bchuttiyan\b[^]*\bse\b/)) S.push('The school will remain closed'+season+' from '+dates[0]+'.');
+    else S.push('The school will remain closed'+season+' until '+dates[0]+'.');
+    closureDone=true;
+  }
+  if(!closureDone&&(has(/\bband\b/)||has(/\bchutti\b/))){
+    let reason='';
+    if(has(/\bbarish\b/)) reason='Due to rain, ';
+    else if(has(/\bsardi\b/)) reason='Due to cold weather, ';
+    else if(has(/\bgarmi\b/)) reason='Due to hot weather, ';
+    else if(has(/\bbimari\b/)) reason='Due to illness, ';
+    const closeDay=nearestDay(/\bband\b|\bchutti\b/);
+    const theSchool=reason?'the school':'The school';
+    S.push(reason+theSchool+' will remain closed'+(closeDay?' '+closeDay:'')+'.');
+    closureDone=true;
+    if(has(/\bkhul\w*\s+(ga|gi)\b/)){
+      let reopenDay=nearestDay(/\bkhul/);
+      if(reopenDay===closeDay){ const days=dayTokens(); const other=days.find(d=>DAY_PHRASE[d.day]!==closeDay); reopenDay=other?DAY_PHRASE[other.day]:''; }
+      S.push('It will reopen'+(reopenDay?' '+reopenDay:'')+'.');
+    }
+  } else if(!closureDone&&has(/\bkhul\w*\s+(ga|gi)\b/)){
+    const reopenDay=nearestDay(/\bkhul/);
+    S.push('The school will reopen'+(reopenDay?' '+reopenDay:'')+'.');
+    closureDone=true;
+  }
+  // Timing change
+  if(has(/\btiming\b/)){
+    const tm=n.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:se|to|-)\s*(?:dopahar\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+    if(tm){
+      S.push('The school timing has been changed.');
+      S.push('The school will now start at '+fmtTime(tm[1],tm[2],tm[3],'start')+' and close at '+fmtTime(tm[4],tm[5],tm[6],'end')+'.');
+    } else if(has(/\btabdeel\b/)){
+      const t=explicitTime();
+      S.push('The school timing has been changed.'+(t?' The school will now start at '+t+'.':''));
+    }
+  }
+  // Test / exam
+  if(has(/\b(test|exam|paper)\b/)&&!has(/\bresult\b/)){
+    const kind=has(/\bexam\b/)?'examination':(has(/\bpaper\b/)&&!has(/\btest\b/)?'paper':'test');
+    const day=nearestDay(/\b(test|exam|paper)\b/);
+    S.push('There will be '+((subject&&/^[AEIO]/.test(subject))?'an ':'a ')+(subject?subject+' ':'')+kind+classPhrase+(day?' '+day:'')+'.');
+    if(has(/\btayyari\b/)) S.push('All students are requested to come fully prepared.');
+  }
+  // Result
+  if(has(/\bresult\b/)){
+    const day=nearestDay(/\bresult\b/);
+    S.push('The result'+classPhrase+' will be announced'+(day?' '+day:'')+'.');
+    if(has(/\bwalidain\b|\bparents\b/)) S.push('All parents are requested to come to the school to receive the result.');
+  }
+  // Admission / free education
+  const admOpen=has(/\badmission\b/)&&(has(/\bkhul/)||has(/\bdakhla\b/)||has(/\bopen\b/));
+  if(admOpen||(has(/\badmission\b/)&&(has(/\bmuft\b/)||has(/\bkitabein\b/)||has(/\bfee\b/)))){
+    if(admOpen) S.push('Admissions are now open'+(classPhrase?classPhrase.replace(' for ',' for '):'')+'.');
+    const parts=[];
+    if(has(/\badmission\b[^]*\bmuft\b/)||has(/\bmuft\b[^]*\badmission\b/)||has(/\bfree admission\b/)) parts.push('admission is completely free');
+    if(has(/\bkitabein\b/)&&has(/\bmuft\b/)) parts.push('books are provided free of cost');
+    if(has(/\bmonthly fee zero\b/)||has(/\bfee zero\b/)||has(/\bfee nahi\b/)) parts.push('the monthly fee is Rs. 0');
+    if(parts.length){
+      const joined=parts.length===1?parts[0].charAt(0).toUpperCase()+parts[0].slice(1)
+        :parts.slice(0,-1).join(', ')+', and '+parts[parts.length-1];
+      S.push((parts.length===1?joined:joined.charAt(0).toUpperCase()+joined.slice(1))+'.');
+    }
+  } else if(has(/\bmonthly fee zero\b/)||has(/\bfee zero\b/)||has(/\bfee nahi hai\b/)||has(/\btaleem muft\b/)){
+    S.push('There is no monthly fee. Education is completely free of cost, and the monthly fee is Rs. 0.');
+  }
+  // Meeting / function
+  const time=explicitTime();
+  if(has(/\bparents meeting\b/)){
+    const day=nearestDay(/\bparents meeting\b/);
+    S.push('A parents\u2019 meeting will be held'+(day?' '+day:'')+(time?' at '+time:'')+'.');
+    S.push('All parents are requested to attend on time.');
+  } else if(has(/\bstaff meeting\b/)){
+    const day=nearestDay(/\bstaff meeting\b/);
+    S.push('A staff meeting will be held'+(day?' '+day:'')+(time?' at '+time:'')+'.');
+    S.push('All staff members are requested to attend on time.');
+  } else if(has(/\bmeeting\b/)){
+    const day=nearestDay(/\bmeeting\b/);
+    S.push('A meeting will be held'+(day?' '+day:'')+(time?' at '+time:'')+'.');
+    S.push('All concerned are requested to attend on time.');
+  }
+  if(has(/\b(function|program|event)\b/)&&!has(/\bmeeting\b/)){
+    const day=nearestDay(/\b(function|program|event)\b/);
+    S.push('A school '+(has(/\bfunction\b/)?'function':'program')+' will be held'+(day?' '+day:'')+(time?' at '+time:'')+'.');
+    S.push('All parents and students are requested to participate.');
+  }
+  // Absent bacha
+  if(has(/\babsent\b/)){
+    let when='today';
+    if(has(/\bguzra kal\b/)||has(/\babsent tha\b/)) when='yesterday';
+    else { const d=nearestDay(/\babsent\b/); if(d) when=d; }
+    S.push('Your child was absent from school '+when+'.');
+    if(has(/\bwajah\b/)||has(/\bbatayen\b/)) S.push('Please inform the school about the reason for the absence.');
+  }
+  // Documents lana
+  const docs=[];
+  if(has(/\bb-?form\b/)) docs.push('a copy of the child\u2019s B-Form');
+  if(has(/\bfather cnic\b/)||has(/\bwalid\b[^]*\bcnic\b/)) docs.push('a copy of the father\u2019s CNIC');
+  else if(has(/\bcnic\b/)) docs.push('a copy of the CNIC');
+  if(has(/\bphoto\b/)||has(/\btasveer\b/)) docs.push('a passport-size photograph of the child');
+  if(docs.length&&(has(/\blayen\b/)||has(/\blana\b/)||has(/\bjama\b/)||has(/\bdocuments\b/)||has(/\bcopy\b/))){
+    const joined=docs.length===1?docs[0]:docs.slice(0,-1).join(', ')+' and '+docs[docs.length-1];
+    const day=nearestDay(/\blayen\b|\blana\b/);
+    S.push('Please bring '+joined+' to the school office'+(day?' '+day:'')+'.');
+  } else if(has(/\bdocuments\b/)&&(has(/\blayen\b/)||has(/\blana\b/))){
+    S.push('Please bring the required documents to the school office.');
+  }
+  // Kitabein milna
+  if(has(/\bkitabein\b/)&&has(/\bmilen\b/)&&!has(/\bmuft\b/)){
+    const day=nearestDay(/\bkitabein\b/);
+    S.push('Books will be distributed to the students'+(day?' '+day:'')+'.');
+  }
+  // Uniform, homework, hazri, waqt par
+  if(has(/\buniform\b/)) S.push('All students must come to school in complete and clean uniform.');
+  if(has(/\bhomework\b/)) S.push('Please ensure that your child completes the homework regularly and brings it to school.');
+  if(has(/\bhazri\b/)&&has(/\blazmi\b/)&&has(/\bwaqt par\b/)){
+    S.push('Attendance is compulsory for all students. Please ensure that your child reaches school on time every day.');
+  } else if(has(/\bhazri\b/)&&has(/\blazmi\b/)){
+    S.push('Attendance is compulsory for all students.');
+  } else if(has(/\bwaqt par\b/)){
+    S.push('Please ensure that your child reaches school on time every day.');
+  }
+  if(S.length) return S.join(' ');
+  // Koi pattern na mile to bhi SMS short form na aye
+  if(isEnglishMessage(raw)){
+    let t=' '+raw+' ';
+    const fix=[[/\bplz\b/gi,'please'],[/\bpls\b/gi,'please'],[/\btmro\b|\btmrw\b/gi,'tomorrow'],[/\bschol\b|\bschl\b/gi,'school'],[/\bu\b/gi,'you'],[/\bur\b/gi,'your'],[/\bmsg\b/gi,'message'],[/\bthnx\b/gi,'thank you'],[/\bbcz\b/gi,'because'],
+      [/\bschool will closed\b/gi,'the school will remain closed'],[/\bschool is close\b/gi,'the school is closed'],[/\bwill closed\b/gi,'will remain closed'],[/\bwill open tomorrow\b/gi,'will reopen tomorrow']];
+    for(const [re,repl] of fix) t=t.replace(re,repl);
+    return cleanEnglish(t.trim());
+  }
+  let t=romanUrduToEnglish(raw.replace(/\bplz\b/gi,'baraye meharbani').replace(/\btmro\b|\btmrw\b/gi,'kal').replace(/\bschol\b|\bschl\b/gi,'school'));
+  t=t.replace(/\bplz\b/gi,'please').replace(/\btmro\b/gi,'tomorrow').replace(/\bschol\b/gi,'school').replace(/\bu\b/gi,'you');
+  return cleanEnglish(t);
+}
 function buildAiNoticeBoth(custom){
   let urduBody='', englishBody='';
   const short=String(custom||'').trim();
-  if(isUrduScript(short)){ urduBody=short.replace(/\.$/,'۔'); if(!/[۔؟!]$/.test(urduBody)) urduBody+='۔'; englishBody=urduScriptToEnglish(short); }
-  else if(isEnglishMessage(short)){ englishBody=cleanEnglish(short); urduBody=englishToUrdu(short); }
-  else { urduBody=romanUrduToUrdu(short); englishBody=romanUrduToEnglish(short); }
+  if(isUrduScript(short)){ urduBody=short.replace(/\.$/,'۔'); if(!/[۔؟!]$/.test(urduBody)) urduBody+='۔'; englishBody=properEnglishBody(short); }
+  else if(isEnglishMessage(short)){ englishBody=properEnglishBody(short); urduBody=englishToUrdu(short); }
+  else { urduBody=romanUrduToUrdu(short); englishBody=properEnglishBody(short); }
   // Fee hamesha Rs. 0 likhi jaye, PKR 0 ya fee zero nahi
   englishBody=englishBody.replace(/\bPKR\s*0\b/gi,'Rs. 0').replace(/\bfee\s+zero\b/gi,'fee Rs. 0').replace(/\bzero\s+fee\b/gi,'Rs. 0 fee');
   urduBody=urduBody.replace(/\bPKR\s*0\b/gi,'Rs. 0').replace(/فیس\s+(صفر|zero)/gi,'فیس Rs. 0').replace(/(صفر|zero)\s+فیس/gi,'Rs. 0 فیس');
