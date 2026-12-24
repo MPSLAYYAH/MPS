@@ -53,6 +53,28 @@
   .pa button{border:1px solid #bbb;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
   .pa button.selP{background:#16a34a;color:#fff;border-color:#16a34a}
   .pa button.selA{background:#dc2626;color:#fff;border-color:#dc2626}
+  /* Student attendance Option 1: sab Present, sirf absent par tap */
+  .attHint{background:#f0fdf4;border:2px solid #bbf7d0;border-radius:14px;padding:12px 14px;margin:12px 0 8px;font-size:14px;line-height:1.6;color:#14532d}
+  .attCounts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 4px;font-weight:900;font-size:15px}
+  .attCounts span{border-radius:999px;padding:7px 16px;border:2px solid}
+  .attCounts .cP{background:#dcfce7;border-color:#22c55e;color:#14532d}
+  .attCounts .cA{background:#fee2e2;border-color:#ef4444;color:#991b1b}
+  .attCounts .cL{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+  .attCounts .cT{background:#eff6ff;border-color:#60a5fa;color:#1e3a8a}
+  .attRow{display:flex;gap:8px;margin:8px 0;align-items:stretch}
+  .attMain{flex:1;text-align:left;border:2px solid #86efac;background:#f0fdf4;border-radius:14px;padding:13px 14px;cursor:pointer;min-height:60px;font-family:inherit}
+  .attMain b{font-size:16px;color:#14532d}
+  .attMain small{display:block;color:#6b7280;font-size:12px;margin-top:2px}
+  .attBadge{float:right;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:900;background:#16a34a;color:#fff}
+  .attRow.absent .attMain{background:#fef2f2;border-color:#fca5a5}
+  .attRow.absent .attMain b{color:#991b1b}
+  .attRow.absent .attBadge{background:#dc2626}
+  .attRow.late .attMain{background:#fffbeb;border-color:#fcd34d}
+  .attRow.late .attMain b{color:#92400e}
+  .attRow.late .attBadge{background:#d97706}
+  .attLateBtn{border:2px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:14px;padding:0 16px;font-weight:900;font-size:14px;cursor:pointer;min-width:78px;font-family:inherit}
+  .attRow.late .attLateBtn{background:#f59e0b;color:#fff}
+  @media(max-width:420px){.attLateBtn{min-width:64px;padding:0 8px}.attMain{padding:12px 10px}}
   .sent{opacity:.55}
   .msg{font-size:13px;color:#166534;margin-top:8px;min-height:16px}
   .formError{display:none;background:#fef2f2;color:#b91c1c;border:2px solid #dc2626;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;font-weight:800;line-height:1.5;text-align:left}
@@ -623,13 +645,15 @@
   <div id="todayGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:10px 0;text-align:center">
     <div style="font-weight:bold;font-size:15px">📊 Today's Attendance</div>
     <div id="todayDonut"></div>
-    <div id="todayCounts" style="font-size:13px">Present: — | Absent: — | Total Students: —</div>
+    <div id="todayCounts" style="font-size:13px">Present: — | Late: — | Absent: — | Total Students: —</div>
   </div>
   <div class="row">
     <div><label>Date</label><input type="date" id="attDate"></div>
     <div><label>Class</label><select id="attClass"></select></div>
   </div>
   <button class="btn" id="loadAtt">Load Class</button>
+  <div id="attHint" class="attHint" style="display:none">✅ Sab bachay <b>Present</b> hain. Jo bacha nahi aya, sirf us ke <b>naam par tap</b> karein — woh <b style="color:#b91c1c">Absent</b> laal ho jayega. Dobara tap se wapas Present. Dair se aya ho to <b>Late</b> dabayen, phir neeche <b>Save Attendance</b> dabayen.</div>
+  <div id="attLiveCounts" class="attCounts" style="display:none"></div>
   <div id="attList" style="margin-top:12px"></div>
   <button class="btn gold" id="saveAtt" style="display:none">Save Attendance</button>
   <div class="msg" id="attMsg"></div>
@@ -667,7 +691,7 @@
   <div id="absentGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:12px 0 10px;text-align:center">
     <div style="font-weight:bold;font-size:15px">📊 Today's Attendance</div>
     <div id="absentDonut"></div>
-    <div id="absentCounts" style="font-size:13px">Present: — | Absent: — | Total Students: —</div>
+    <div id="absentCounts" style="font-size:13px">Present: — | Late: — | Absent: — | Total Students: —</div>
   </div>
   <div id="absList" style="margin-top:12px"></div>
 </section>
@@ -1826,24 +1850,64 @@ $('saveStudent').addEventListener('click', async()=>{
   }catch(e){ showStudentFormError(e.message); }
 });
 let attState = {};
+let todayAttRecords = []; // aaj ki saved hazri (graph live update ke liye)
+// Graph: Late hazir mein gina jata hai, magar alag peela hissa/count bhi
+// dikhta hai. Centre % = (Present+Late) / Total Students.
+function attGraphRender(donutId,countsId,records){
+  const total=records.length;
+  const present=records.filter(x=>x.status==='Present').length;
+  const late=records.filter(x=>x.status==='Late').length;
+  const absent=records.filter(x=>x.status==='Absent').length;
+  const pct=total?Math.round((present+late)/total*100):0;
+  const box=$(donutId); box.innerHTML='';
+  donutChart(box,[
+    {label:'Present',value:present,color:'#16a34a',legend:'Present: '+present},
+    {label:'Late',value:late,color:'#f59e0b',legend:'Late: '+late},
+    {label:'Absent',value:absent,color:'#dc2626',legend:'Absent: '+absent}
+  ],pct+'%','HAZIR');
+  $(countsId).textContent='Present: '+present+' | Late: '+late+' | Absent: '+absent+' | Total Students: '+total;
+}
 async function loadTodayGraph(){
   try{
     const date=$('attDate').value || new Date().toISOString().slice(0,10);
     const r=await api('/api/attendance?date='+date);
-    const total=r.records.length;
-    const present=r.records.filter(x=>x.status==='Present').length;
-    const absent=r.records.filter(x=>x.status==='Absent').length;
-    const pct=total?Math.round(present/total*100):0;
-    const box=$('todayDonut'); box.innerHTML='';
-    donutChart(box,[
-      {label:'Present',value:present,color:'#16a34a',legend:'Present: '+present},
-      {label:'Absent',value:absent,color:'#dc2626',legend:'Absent: '+absent}
-    ],pct+'%','PRESENT');
-    $('todayCounts').textContent='Present: '+present+' | Absent: '+absent+' | Total Students: '+total;
-    if(date===today()){ aiTodayAtt={date:date,records:r.records||[]}; try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){} }
+    attGraphRender('todayDonut','todayCounts',r.records||[]);
+    if(date===today()){
+      todayAttRecords=r.records||[];
+      aiTodayAtt={date:date,records:r.records||[],lowAttendance:r.lowAttendance||[],lowAttendanceTotal:r.lowAttendanceTotal||0};
+      try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){}
+    }
   }catch(e){}
 }
-$('attDate').addEventListener('change', loadTodayGraph);
+// Tap karte hi aaj ka graph bhi live badal jaye (Save se pehle sirf
+// screen par; asal save Save Attendance dabane par hota hai).
+function attLiveGraph(){
+  if($('attDate').value!==today() || !todayAttRecords.length) return;
+  const seen=new Set();
+  const merged=todayAttRecords.map(r=>{
+    seen.add(r.studentId);
+    return Object.prototype.hasOwnProperty.call(attState,r.studentId) ? {...r,status:attState[r.studentId]} : r;
+  });
+  Object.entries(attState).forEach(([id,status])=>{ if(!seen.has(id)) merged.push({studentId:id,class:$('attClass').value,status:status}); });
+  attGraphRender('todayDonut','todayCounts',merged);
+}
+function attUpdateCounts(){
+  const vals=Object.values(attState);
+  const present=vals.filter(v=>v==='Present').length;
+  const absent=vals.filter(v=>v==='Absent').length;
+  const late=vals.filter(v=>v==='Late').length;
+  $('attLiveCounts').innerHTML='<span class="cP">✅ Present: '+present+'</span><span class="cA">❌ Absent: '+absent+'</span><span class="cL">🕐 Late: '+late+'</span><span class="cT">Total: '+vals.length+'</span>';
+  attLiveGraph();
+}
+function attClearList(){
+  attState={};
+  $('attList').innerHTML='';
+  $('saveAtt').style.display='none';
+  $('attHint').style.display='none';
+  $('attLiveCounts').style.display='none';
+}
+$('attDate').addEventListener('change', ()=>{ loadTodayGraph(); attClearList(); });
+$('attClass').addEventListener('change', attClearList);
 // Absent page par bhi wahi Today's Attendance circle chart, absent list
 // ke upar. Date/Class Absent page ke apne controls se liye jate hain.
 async function loadAbsentGraph(){
@@ -1851,43 +1915,63 @@ async function loadAbsentGraph(){
     const date=$('absDate').value || new Date().toISOString().slice(0,10);
     const cls=$('absClass').value;
     const r=await api('/api/attendance?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
-    const total=r.records.length;
-    const present=r.records.filter(x=>x.status==='Present').length;
-    const absent=r.records.filter(x=>x.status==='Absent').length;
-    const pct=total?Math.round(present/total*100):0;
-    const box=$('absentDonut'); box.innerHTML='';
-    donutChart(box,[
-      {label:'Present',value:present,color:'#16a34a',legend:'Present: '+present},
-      {label:'Absent',value:absent,color:'#dc2626',legend:'Absent: '+absent}
-    ],pct+'%','PRESENT');
-    $('absentCounts').textContent='Present: '+present+' | Absent: '+absent+' | Total Students: '+total;
+    attGraphRender('absentDonut','absentCounts',r.records||[]);
   }catch(e){}
 }
 $('absDate').addEventListener('change', loadAbsentGraph);
 $('absClass').addEventListener('change', loadAbsentGraph);
 document.querySelector('nav button[data-tab="absent"]').addEventListener('click', loadAbsentGraph);
+// Option 1: class load karte hi sab Active bachay Present. Jo nahi aya
+// sirf us ke naam par tap = Absent laal, dobara tap = wapas Present.
+// Late button dair se anay walay ke liye, dobara dabane/naam tap se
+// Present wapas. Saved hazri ho to waisi hi show hoti hai.
 $('loadAtt').addEventListener('click', async()=>{
   const date=$('attDate').value, cls=$('attClass').value;
-  const all = (await api('/api/students?class='+encodeURIComponent(cls))).filter(isActiveStu);
-  const saved = await api('/api/attendance?date='+date+'&class='+encodeURIComponent(cls));
-  attState = {}; saved.records.forEach(r=>{ if(r.status) attState[r.studentId]=r.status; });
-  const box=$('attList'); box.innerHTML = all.length ? '' : '<p>No students in this class.</p>';
-  all.forEach(s=>{
-    const d=document.createElement('div'); d.className='card';
-    const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b>'; info.querySelector('b').textContent=s.name+' (Reg: '+(s.registrationNo||'-')+')';
-    const pa=document.createElement('div'); pa.className='pa';
-    const pb=document.createElement('button'); pb.textContent='Present';
-    const ab=document.createElement('button'); ab.textContent='Absent';
-    const paint=()=>{ pb.className = attState[s.id]==='Present' ? 'selP':''; ab.className = attState[s.id]==='Absent' ? 'selA':''; };
-    pb.onclick=()=>{ attState[s.id]='Present'; paint(); };
-    ab.onclick=()=>{ attState[s.id]='Absent'; paint(); };
-    paint(); pa.append(pb,ab); d.append(info,pa); box.appendChild(d);
-  });
-  $('saveAtt').style.display = all.length ? 'inline-block':'none';
+  try{
+    const all = (await api('/api/students?class='+encodeURIComponent(cls))).filter(isActiveStu);
+    const saved = await api('/api/attendance?date='+date+'&class='+encodeURIComponent(cls));
+    const savedMap={}; (saved.records||[]).forEach(r=>{ if(r.status) savedMap[r.studentId]=r.status; });
+    attState = {};
+    const box=$('attList'); box.innerHTML = all.length ? '' : '<p>No students in this class.</p>';
+    all.forEach(s=>{
+      attState[s.id]=['Present','Absent','Late'].includes(savedMap[s.id]) ? savedMap[s.id] : 'Present';
+      const row=document.createElement('div'); row.className='attRow';
+      const main=document.createElement('button'); main.type='button'; main.className='attMain';
+      main.innerHTML='<span class="attBadge"></span><b></b><small></small>';
+      main.querySelector('b').textContent=s.name;
+      main.querySelector('small').textContent='Reg: '+(s.registrationNo||'-')+(s.fatherName?' | Father: '+s.fatherName:'');
+      const badge=main.querySelector('.attBadge');
+      const lateBtn=document.createElement('button'); lateBtn.type='button'; lateBtn.className='attLateBtn'; lateBtn.textContent='🕐 Late';
+      const paint=()=>{
+        const st=attState[s.id];
+        row.className='attRow '+(st==='Absent'?'absent':st==='Late'?'late':'present');
+        badge.textContent=st==='Absent'?'❌ Absent':st==='Late'?'🕐 Late':'✅ Present';
+        lateBtn.setAttribute('aria-pressed', st==='Late'?'true':'false');
+      };
+      main.onclick=()=>{ attState[s.id]=attState[s.id]==='Present'?'Absent':'Present'; paint(); attUpdateCounts(); };
+      lateBtn.onclick=()=>{ attState[s.id]=attState[s.id]==='Late'?'Present':'Late'; paint(); attUpdateCounts(); };
+      paint();
+      row.append(main,lateBtn);
+      box.appendChild(row);
+    });
+    $('saveAtt').style.display = all.length ? 'inline-block':'none';
+    $('attHint').style.display = all.length ? 'block':'none';
+    $('attLiveCounts').style.display = all.length ? 'flex':'none';
+    if(all.length) attUpdateCounts();
+    $('attMsg').textContent = !all.length ? '' : (Object.keys(savedMap).length
+      ? 'Is date ki saved hazri show ho rahi hai — badal kar dobara Save kar sakte hain.'
+      : 'Sab Present hain — sirf absent bachon ke naam par tap karein, phir Save Attendance dabayen.');
+  }catch(e){ $('attMsg').textContent=e.message; }
 });
 $('saveAtt').addEventListener('click', async()=>{
-  await api('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('attDate').value, class:$('attClass').value, records:attState})});
-  $('attMsg').textContent='Attendance saved for '+$('attDate').value+'.'; loadTodayGraph(); loadAbsentGraph();
+  const btn=$('saveAtt'); btn.disabled=true;
+  try{
+    await api('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('attDate').value, class:$('attClass').value, records:attState})});
+    const vals=Object.values(attState);
+    $('attMsg').textContent='Attendance save ho gayi ✓ Present: '+vals.filter(v=>v==='Present').length+', Late: '+vals.filter(v=>v==='Late').length+', Absent: '+vals.filter(v=>v==='Absent').length+' — '+$('attDate').value+'.';
+    loadTodayGraph(); loadAbsentGraph(); aiLoadTodayAttendance();
+  }catch(e){ $('attMsg').textContent=e.message; }
+  btn.disabled=false;
 });
 $('loadReport').addEventListener('click', async()=>{
   const r = await api('/api/attendance-report?period='+$('repPeriod').value+'&class='+encodeURIComponent($('repClass').value));
@@ -1896,7 +1980,7 @@ $('loadReport').addEventListener('click', async()=>{
     const d=document.createElement('div'); d.className='card';
     d.innerHTML='<div class="info"><b></b><small></small></div>';
     d.querySelector('b').textContent=s.name+' — Class '+s.class;
-    d.querySelector('small').textContent='Present: '+s.present+' | Absent: '+s.absent+' | Total Days: '+s.total+' | Attendance: '+s.percent+'%';
+    d.querySelector('small').textContent='Present: '+s.present+' | Late: '+(s.late||0)+' | Absent: '+s.absent+' | Total Days: '+s.total+' | Attendance: '+s.percent+'%';
     box.appendChild(d);
   });
 });
@@ -3077,14 +3161,15 @@ function aiAttCounts(){
   if(!aiTodayAtt) return null;
   const recs=aiTodayAtt.records||[];
   const present=recs.filter(r=>r.status==='Present').length;
+  const late=recs.filter(r=>r.status==='Late').length;
   const absent=recs.filter(r=>r.status==='Absent').length;
-  return {total:recs.length,present:present,absent:absent,marked:present+absent,records:recs};
+  return {total:recs.length,present:present,late:late,absent:absent,hazir:present+late,marked:present+late+absent,records:recs};
 }
 async function aiLoadTodayAttendance(){
   if(!appToken) return;
   try{
     const r=await api('/api/attendance?date='+today());
-    aiTodayAtt={date:today(),records:r.records||[]};
+    aiTodayAtt={date:today(),records:r.records||[],lowAttendance:r.lowAttendance||[],lowAttendanceTotal:r.lowAttendanceTotal||0};
   }catch(e){ aiTodayAtt=null; }
   try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){}
 }
@@ -3106,7 +3191,7 @@ function renderAiHome(){
   const lines=[];
   // Sab se aham alerts pehle (zyada se zyada 3), phir summary line
   if(aiPendingCount>0) lines.push('⚠️ '+aiPendingCount+' staff GPS hazri Pending hai — Staff page mein Accept/Reject karein.');
-  if(att && att.marked>0) lines.push('📅 Aaj Present '+att.present+', Absent '+att.absent+' ('+Math.round(att.present/att.marked*100)+'% present, '+att.marked+'/'+att.total+' ki attendance lagi).');
+  if(att && att.marked>0) lines.push('📅 Aaj Present '+att.present+(att.late?', Late '+att.late:'')+', Absent '+att.absent+' ('+Math.round(att.hazir/att.marked*100)+'% hazir, '+att.marked+'/'+att.total+' ki attendance lagi).');
   else if(att) lines.push('📅 Aaj attendance nahi lagi.');
   else lines.push('📅 Aaj ki attendance ka data nahi mila.');
   if(docsBaqi>0 && lines.length<3) lines.push('📋 '+docsBaqi+' Non PEF students ke documents baqi hain.');
@@ -3134,11 +3219,23 @@ function renderAiStudents(){
   lines.push('🚫 Dropped students: '+dropped+' (search mein Dropped Students filter se check karein; Reactive par update form khulay ga, Save se naya data ke sath Active honge).');
   aiSet('aiStudents','✨ AI Check',lines);
 }
+function aiLowAttLine(){
+  const list=(aiTodayAtt && aiTodayAtt.lowAttendance)||[];
+  if(!list.length) return '';
+  const total=(aiTodayAtt && aiTodayAtt.lowAttendanceTotal)||list.length;
+  const shown=list.slice(0,3).map(s=>s.name+' (Class '+s.class+', '+s.percent+'%)').join(', ');
+  return '⚠️ Kam hazri (75% se kam, pichlay 30 din): '+shown+(total>3?' aur '+(total-3)+' aur':'')+' — parents se rabta karein.';
+}
 function renderAiAttendance(){
   const att=aiAttCounts();
+  const lowLine=aiLowAttLine();
   if(!att){ aiSet('aiAttendance','✨ AI Insight',['Aaj ki attendance ka data nahi mila.']); return; }
-  if(!att.marked){ aiSet('aiAttendance','✨ AI Insight',['Aaj attendance nahi lagi — class select karke Load Class se hazri lagayen.']); return; }
-  const lines=['📅 Aaj Present '+att.present+', Absent '+att.absent+' — '+Math.round(att.present/att.marked*100)+'% present ('+att.marked+'/'+att.total+' students ki attendance lagi).'];
+  if(!att.marked){
+    const lines=['Aaj attendance nahi lagi — class select karke Load Class dabayen, sab Present hon ge, sirf absent par tap karein.'];
+    if(lowLine) lines.push(lowLine);
+    aiSet('aiAttendance','✨ AI Insight',lines); return;
+  }
+  const lines=['📅 Aaj Present '+att.present+(att.late?', Late '+att.late:'')+', Absent '+att.absent+' — '+Math.round(att.hazir/att.marked*100)+'% hazir ('+att.marked+'/'+att.total+' students ki attendance lagi).'];
   const byClass={};
   att.records.filter(r=>r.status==='Absent').forEach(r=>{
     let cls=r.class;
@@ -3151,6 +3248,7 @@ function renderAiAttendance(){
     const topClasses=entries.filter(e=>e[1]===top).map(e=>'Class '+e[0]);
     lines.push('📌 Sab se zyada absent: '+topClasses.join(', ')+' ('+top+' absent).');
   } else lines.push('🎉 Aaj koi absent nahi hai.');
+  if(lowLine) lines.push(lowLine);
   aiSet('aiAttendance','✨ AI Insight',lines);
 }
 function renderAiAbsent(){

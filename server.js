@@ -1205,6 +1205,30 @@ app.post('/api/students/promote/undo', requirePrincipal, (req, res) => {
 });
 
 // ---- Attendance ----
+// Kam hazri walay bachay: pichlay 30 din mein (Present+Late)/marked
+// 75% se kam aur kam az kam 5 marked din. Attendance page ke AI
+// Insight alert ke liye GET /api/attendance ke sath bheja jata hai
+// (staff login ko bhi, naam/class pehle hi attendance list mein hai).
+function lowAttendanceList(data) {
+  const from = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
+  const counts = {};
+  Object.entries(data.attendance || {}).forEach(([date, recs]) => {
+    if (date < from || !recs || typeof recs !== 'object') return;
+    Object.entries(recs).forEach(([id, status]) => {
+      if (!['Present', 'Absent', 'Late'].includes(status)) return;
+      if (!counts[id]) counts[id] = { present: 0, late: 0, absent: 0 };
+      counts[id][status.toLowerCase()]++;
+    });
+  });
+  const list = (data.students || []).filter(isActiveStudent).map((s) => {
+    const c = counts[s.id] || { present: 0, late: 0, absent: 0 };
+    const marked = c.present + c.late + c.absent;
+    const percent = marked ? Math.round(((c.present + c.late) / marked) * 100) : 0;
+    return { studentId: s.id, name: s.name, class: s.class, present: c.present, late: c.late, absent: c.absent, marked, percent };
+  }).filter((s) => s.marked >= 5 && ((s.present + s.late) / s.marked) * 100 < 75)
+    .sort((a, b) => a.percent - b.percent || b.marked - a.marked);
+  return { list: list.slice(0, 20), total: list.length };
+}
 // GET /api/attendance?date=YYYY-MM-DD&class=Prep
 app.get('/api/attendance', (req, res) => {
   const { date, class: cls } = req.query;
@@ -1213,27 +1237,39 @@ app.get('/api/attendance', (req, res) => {
   const day = data.attendance[date] || {};
   let students = data.students.filter(isActiveStudent); // Pass Out/Dropped attendance mein nahi
   if (cls) students = students.filter((s) => s.class === cls);
+  const low = lowAttendanceList(data);
   res.json({
     date,
     // class bhi bheja jata hai taake Attendance AI insight staff login par
     // bhi sab se zyada absent wali class bata sakay (koi sensitive data nahi)
     records: students.map((s) => ({ studentId: s.id, class: s.class, status: day[s.id] || '' })),
+    lowAttendance: low.list,
+    lowAttendanceTotal: low.total,
   });
 });
 
-// POST /api/attendance  { date, class, records: { studentId: "Present"|"Absent" } }
+// POST /api/attendance  { date, class, records: { studentId: "Present"|"Absent"|"Late" } }
+// Option 1 flow: sab Present default, sirf absent par tap, Late alag.
+// Galat status aye to poori save reject (aadhi hazri save nahi hoti).
 app.post('/api/attendance', (req, res) => {
   const { date, records } = req.body || {};
-  if (!date || !records || typeof records !== 'object') {
+  if (!date || !records || typeof records !== 'object' || Array.isArray(records)) {
     return res.status(400).json({ error: 'date and records are required.' });
+  }
+  const validStatuses = ['Present', 'Absent', 'Late'];
+  for (const status of Object.values(records)) {
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: 'Galat attendance status hai. Sirf Present, Absent ya Late ho sakta hai. Hazri save nahi hui.' });
+    }
   }
   const data = loadData();
   if (!data.attendance[date]) data.attendance[date] = {};
   // Sirf active students ki hazri lage; Dropped/Pass Out ki nahi
-  // (purana attendance record mehfooz rehta hai).
+  // (purana attendance record mehfooz rehta hai). Dusri class ki usi
+  // date ki hazri ko haath nahi lagta -- sirf bheje gaye records badalte hain.
   const activeIds = new Set(data.students.filter(isActiveStudent).map((s) => s.id));
   for (const [studentId, status] of Object.entries(records)) {
-    if (activeIds.has(studentId) && (status === 'Present' || status === 'Absent')) data.attendance[date][studentId] = status;
+    if (activeIds.has(studentId)) data.attendance[date][studentId] = status;
   }
   saveData(data);
   res.json({ ok: true, date });
@@ -1260,14 +1296,16 @@ app.get('/api/attendance-report', requirePrincipal, (req, res) => {
   const data = loadData();
   const students = (data.students || []).filter(s => isActiveStudent(s) && (!cls || s.class === cls));
   const out = students.map(s => {
-    let present=0, absent=0;
+    let present=0, late=0, absent=0;
     Object.entries(data.attendance || {}).forEach(([date, recs]) => {
       if (date < from) return;
       if (recs[s.id]==='Present') present++;
+      else if (recs[s.id]==='Late') late++;
       else if (recs[s.id]==='Absent') absent++;
     });
-    const total = present+absent;
-    return { id:s.id, name:s.name, class:s.class, present, absent, total, percent: total?Math.round(present/total*100):0 };
+    const total = present+late+absent;
+    // Hazri % = (Present+Late) / kul marked din x 100 (Late hazir hai)
+    return { id:s.id, name:s.name, class:s.class, present, late, absent, total, percent: total?Math.round((present+late)/total*100):0 };
   });
   res.json({ period, from, students: out });
 });
