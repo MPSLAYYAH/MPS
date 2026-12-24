@@ -603,6 +603,7 @@
   <div class="searchActions" id="searchActions">
     <button class="btn red" id="resetSearch" type="button">↺ Reset Search</button>
     <button class="btn gold printBtn" id="printSearchList" type="button">🖨 Print Students</button>
+    <button class="btn gold printBtn" id="printAdmissionForms" type="button" style="display:none">🖨 Admission Forms</button>
   </div>
   <div id="studentSearchResults"></div>
   </div>
@@ -1602,6 +1603,91 @@ if($('slcReason')) $('slcReason').addEventListener('change',()=>{ $('slcReasonOt
 if($('slcCancelBtn')) $('slcCancelBtn').addEventListener('click',closeLeavingCert);
 if($('slcPrintBtn')) $('slcPrintBtn').addEventListener('click',printLeavingCert);
 if($('slcModal')) $('slcModal').addEventListener('click',e=>{ if(e.target===$('slcModal')) closeLeavingCert(); });
+
+// ---- Admission Form Print (Principal only) ----
+// Print karke file mein rakhne aur monitor visit par check karane ke
+// liye A4 form. Category form par kahin nahi likhi jati. Jo data app
+// mein na ho wahan khali line aati hai hath se likhne ke liye.
+function admissionFormPage(s,printDate){
+  const blank='<span class="blank"></span>';
+  const val=v=>{ const t=String(v==null?'':v).trim(); return t?escHtml(t):blank; };
+  const rows=[
+    ['Admission / Reg No',val(s.registrationNo)],
+    ['Student Name',val(s.name)],
+    ['Father Name',val(s.fatherName)],
+    ['Class',val(certClassLabel(s.class))],
+    ['Gender',val(s.gender)],
+    ['Date of Birth',val(fmtCertDate(s.dateOfBirth))],
+    ['B-Form No',val(s.bFormNo)],
+    ['Father CNIC',val(s.fatherCnic)],
+    ['Mother CNIC',val(s.motherCnic)],
+    ['Admission Date',val(fmtCertDate(s.admissionDate))],
+    ['WhatsApp Number',val(s.whatsappNumber)]
+  ].map(r=>'<tr><td class="k">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  const docs=[['Student Photo',s.docPhoto===true],['B-Form Copy',s.docBFormCopy===true],['Father CNIC Copy',s.docFatherCnicCopy===true]];
+  const docRows=docs.map(d=>'<tr><td class="box">'+(d[1]?'✓':'☐')+'</td><td>'+d[0]+'</td></tr>').join('');
+  const logo=window.location.origin+'/logo.jpg';
+  return '<div class="page"><div class="form"><div class="inner">'
+    +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
+    +'<h1>MADINA PUBLIC SCHOOL</h1>'
+    +'<p class="addr">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<p class="motto">&quot;Building Nation With Quality Education&quot;</p>'
+    +'<p class="contact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</p></div>'
+    +'<hr class="rule"><div class="title">ADMISSION FORM</div>'
+    +'<div class="meta"><span>Admission / Reg No: '+val(s.registrationNo)+'</span><span>Print Date: '+escHtml(printDate)+'</span></div>'
+    +'<table><tbody>'+rows+'</tbody></table>'
+    +'<h2>Documents Checklist</h2>'
+    +'<table class="docs"><tbody>'+docRows+'</tbody></table>'
+    +'<p class="decl">Declaration: Upar di gayi maloomat durust hain.</p>'
+    +'<div class="sign"><span class="stamp">SCHOOL<br>STAMP</span>'
+    +'<div><b>Parent / Guardian</b><span>Signature &amp; Name</span></div>'
+    +'<div><b>Principal</b><span>Ghulam Mustafa</span></div></div>'
+    +'</div></div></div>';
+}
+function admissionFormsHtml(list){
+  const printDate=new Date().toLocaleDateString('en-GB');
+  const pages=list.map(s=>admissionFormPage(s,printDate)).join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Admission Form'+(list.length>1?'s ('+list.length+')':' — '+escHtml(list[0].name||''))+'</title><style>'
+    +'@page{size:A4 portrait;margin:10mm}'
+    +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:Arial,Helvetica,sans-serif;color:#1c2b21;margin:0;background:#fff}'
+    +'.page{page-break-after:always;break-after:page}'
+    +'.page:last-child{page-break-after:auto;break-after:auto}'
+    +'.form{border:4px solid #065f2e;padding:6px;background:#fffdf4}'
+    +'.inner{border:1.5px solid #c9a227;padding:16px 30px 22px}'
+    +'.head{text-align:center}'
+    +'.logo{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #c9a227}'
+    +'h1{font-family:Georgia,serif;font-size:29px;letter-spacing:2px;color:#064e2b;margin:6px 0 2px}'
+    +'h2{font-size:17px;color:#064e2b;margin:16px 0 7px}'
+    +'.addr{font-size:15px;color:#444;margin:2px 0}'
+    +'.motto{font-family:Georgia,serif;font-style:italic;font-size:15px;color:#a87e0a;margin:3px 0}'
+    +'.contact{font-size:14px;color:#333;margin:3px 0 0}'
+    +'.rule{border:0;border-top:2px solid #c9a227;margin:10px 0 12px}'
+    +'.title{background:#065f2e;color:#fff;text-align:center;font-family:Georgia,serif;font-size:21px;font-weight:bold;letter-spacing:2px;padding:10px 6px;border-radius:10px}'
+    +'.meta{display:flex;justify-content:space-between;gap:16px;font-size:15px;font-weight:bold;color:#064e2b;padding:11px 2px 9px;border-bottom:2px solid #c9a227;margin-bottom:12px}'
+    +'table{width:100%;border-collapse:collapse;font-size:15px}'
+    +'td{border:1px solid #b9d2c0;padding:7px 12px;text-align:left;vertical-align:middle}'
+    +'td.k{width:40%;font-weight:bold;color:#064e2b}'
+    +'tr:nth-child(odd) td{background:#eef6f0}'
+    +'table.docs td.box{width:52px;text-align:center;font-size:19px;font-weight:bold;color:#065f2e}'
+    +'.blank{display:inline-block;min-width:230px;border-bottom:1.5px solid #666;height:18px;vertical-align:bottom}'
+    +'.decl{font-family:Georgia,serif;font-size:15px;color:#064e2b;margin:16px 0 0}'
+    +'.sign{position:relative;display:flex;justify-content:space-between;margin-top:74px}'
+    +'.sign div{width:38%;text-align:center;border-top:1.5px solid #333;padding-top:7px}'
+    +'.sign b{font-size:16px;color:#064e2b}.sign span{display:block;font-size:13px;color:#555;margin-top:2px}'
+    +'.stamp{position:absolute;right:9%;top:-58px;width:88px;height:88px;border:2.5px solid #2e7d4f;border-radius:50%;outline:1.5px solid #2e7d4f;outline-offset:-8px;color:#2e7d4f;font-weight:bold;font-size:12.5px;text-align:center;line-height:1.35;padding-top:25px;transform:rotate(-8deg);opacity:.8}'
+    +'</style></head><body>'+pages
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+function printAdmissionForms(list){
+  if(appRole==='staff') return;
+  list=(list||[]).filter(Boolean);
+  if(!list.length){ alert('Pehle search karke student layen, phir Admission Form print karein.'); return; }
+  const w=window.open('','_blank');
+  if(!w){ alert('Print window band ho gayi hai (pop-up blocked). Browser mein pop-ups allow karke dobara Admission Form dabayen.'); return; }
+  w.document.write(admissionFormsHtml(list));
+  w.document.close();
+}
 function renderClassGraph(){
   const box=$('classGraph'); if(!box) return; box.innerHTML='';
   const palette=['#16a34a','#d97706','#2563eb','#db2777','#7c3aed','#0891b2','#dc2626','#65a30d','#ea580c','#4f46e5','#0d9488','#b45309'];
@@ -1690,6 +1776,11 @@ function studentCard(s){
       tb.onclick=()=>promoteOne(s,'detain',tb);
       acts.append(pb,tb);
     }
+    if(appRole!=='staff'){
+      const af=document.createElement('button'); af.className='btn small gold'; af.textContent='🖨 Admission Form';
+      af.onclick=()=>printAdmissionForms([s]);
+      acts.appendChild(af);
+    }
     d.appendChild(acts);
     return d;
 }
@@ -1710,6 +1801,7 @@ function clearSearchResults(hint){
   searchResults=[]; students=[];
   if($('searchActions')) $('searchActions').style.display='none';
   if($('printSearchList')) $('printSearchList').style.display='none';
+  if($('printAdmissionForms')) $('printAdmissionForms').style.display='none';
 }
 function renderStudentSearch(){
   const box=$('studentSearchResults'); if(!box) return;
@@ -1719,6 +1811,7 @@ function renderStudentSearch(){
   box.innerHTML=''; searchResults=[];
   $('searchActions').style.display='none';
   $('printSearchList').style.display='none';
+  if($('printAdmissionForms')) $('printAdmissionForms').style.display='none';
   searchResults=allStudents.filter(s=>
     (!q || [s.name,s.fatherName,s.registrationNo].some(v=>String(v||'').toLowerCase().includes(q))) &&
     (!cls || s.class===cls) &&
@@ -1738,6 +1831,10 @@ function renderStudentSearch(){
   searchResults.forEach(s=>box.appendChild(studentCard(s)));
   $('searchActions').style.display='flex';
   if(searchResults.length) $('printSearchList').style.display='block';
+  if(searchResults.length && appRole!=='staff' && $('printAdmissionForms')){
+    $('printAdmissionForms').textContent='🖨 Admission Forms ('+searchResults.length+')';
+    $('printAdmissionForms').style.display='block';
+  }
 }
 function renderStudents(){ renderStudentSearch(); }
 // ---- Promote / Detain (one by one card par; All School sirf New Session Promote) ----
@@ -1807,6 +1904,7 @@ $('studentSearch').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preve
 ['searchClass','searchGender','searchCategory'].forEach(id=>$(id).addEventListener('change', searchFiltersChanged));
 $('searchStudentsBtn').addEventListener('click', ()=>{ searchPerformed=true; renderStudentSearch(); });
 $('printSearchList').addEventListener('click', ()=>printStudentList(searchResults,searchTitle()));
+if($('printAdmissionForms')) $('printAdmissionForms').addEventListener('click', ()=>printAdmissionForms(searchResults));
 $('resetSearch').addEventListener('click', ()=>{
   searchAll=false; searchPerformed=false;
   $('studentSearch').value=''; $('searchClass').value=''; $('searchGender').value=''; $('searchCategory').value='';
