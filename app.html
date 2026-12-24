@@ -424,7 +424,7 @@
   .aiCard .aiOk{color:#166534;font-weight:800}
   @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
-  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates */
+  /* Services page (Principal only): Letter Pad, Attendance Register, Result Sheet, School Time Table, ID Cards, Certificates, Verification Register */
   #services h2{color:#0f766e;text-shadow:0 2px 0 #99f6e4,0 4px 8px #0002}
   .svcCard{border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px;margin:16px auto;max-width:760px;text-align:left}
   .svcCard h3{margin:0 0 6px;color:#115e59;text-align:center}
@@ -437,7 +437,7 @@
   .svcSubjRow input{padding:9px;font-size:14px}
   .svcSubjRow .btn{margin-top:0}
   .svcMsg.err{color:#b91c1c;font-weight:800}
-  /* Services home: pehle sirf 6 cards, click par wohi service khulay */
+  /* Services home: pehle sirf 7 cards, click par wohi service khulay */
   .svcHome{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:16px auto}
   .svcMenuCard{font:inherit;text-align:left;cursor:pointer;border:2px solid #99f6e4;background:linear-gradient(180deg,#fff,#f0fdfa);border-radius:18px;box-shadow:0 5px 0 #5eead4,0 10px 20px #0001;padding:16px 18px;color:#1f2937;width:100%}
   .svcMenuCard:hover,.svcMenuCard:focus{border-color:#14b8a6;box-shadow:0 5px 0 #14b8a6,0 12px 22px #0002;outline:none}
@@ -537,6 +537,36 @@
   .certSignName{color:#074220;font-weight:900;font-size:clamp(12px,3.4vw,19px)}
   .certSignSmall{font-size:clamp(9.5px,2.7vw,14.5px);line-height:1.5}
   .certFooter{background:#0b5e2e;color:#fff;text-align:center;font-family:Arial,sans-serif;font-weight:800;font-size:clamp(8px,2.3vw,12.5px);padding:8px 6px;margin:14px -2% -1%}
+  /* Verification Register (Services, Principal only): sirf Certificates
+     aur Letter ki issued copy, serial/naam se verify, copy preview */
+  .verifBanner{display:none;border-radius:14px;padding:13px 15px;margin:12px 0;font-size:15px;line-height:1.6;text-align:left}
+  .verifBanner.ok{display:block;background:#dcfce7;border:2px solid #16a34a;color:#14532d}
+  .verifBanner.no{display:block;background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d}
+  .verifBanner b{font-size:16.5px}
+  .verifList{margin-top:8px}
+  .verifRow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border:1.5px solid #99f6e4;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;text-align:left}
+  .verifRow b{color:#14532d}
+  .verifRow small{display:block;color:#6b7280;line-height:1.5}
+  .verifRow .btn{margin-top:0}
+  .verifBtns{display:flex;flex-wrap:wrap;gap:7px}
+  .verifCopy{margin-top:16px;border:2px solid #99f6e4;border-radius:14px;background:#fff;padding:14px;overflow:hidden}
+  .verifCopy h4{margin:0 0 10px;text-align:center;color:#115e59;font-size:16px}
+  .verifLetter{max-width:640px;margin:0 auto;background:#fff;border:1.5px solid #d1d5db;border-radius:8px;padding:20px 22px;color:#1c2b21;font-size:14.5px;line-height:1.7;overflow-wrap:anywhere}
+  .verifLetter .vlHead{text-align:center}
+  .verifLetter .vlHead img{width:70px;height:70px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a227}
+  .verifLetter .vlSchool{font-family:Georgia,serif;font-size:23px;font-weight:900;color:#064e2b;letter-spacing:1px}
+  .verifLetter .vlAddr{font-size:12.5px;color:#444}
+  .verifLetter .vlMotto{font-family:Georgia,serif;font-style:italic;color:#a87e0a;font-size:13px}
+  .verifLetter .vlContact{font-size:12px;color:#333}
+  .verifLetter .vlRule{border:0;border-top:3px solid #065f2e;box-shadow:0 2px 0 #c9a227;margin:10px 0}
+  .verifLetter .vlMeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:800;color:#064e2b;font-size:13.5px}
+  .verifLetter .vlSubject{font-weight:900;color:#064e2b;margin:10px 0 4px}
+  .verifLetter p{margin:0 0 11px;text-align:justify}
+  .verifLetter .vlSign{margin-top:54px;text-align:right}
+  .verifLetter .vlSignLine{border-top:1.5px solid #333;width:230px;max-width:70%;margin:0 0 6px auto}
+  .verifTable{width:100%;max-width:640px;margin:0 auto;border-collapse:collapse;font-size:14px}
+  .verifTable td{border:1px solid #b9d2c0;padding:8px 11px;text-align:left;overflow-wrap:anywhere}
+  .verifTable td.k{width:42%;font-weight:800;color:#064e2b;background:#eef6f0}
 </style>
 </head>
 <body>
@@ -982,6 +1012,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="verification">
+      <h3>📁 Verification Register</h3>
+      <ul>
+        <li>Issue kiye documents ki copy</li>
+        <li>Serial/Naam se verify</li>
+        <li>Dobara print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
   </div>
   <div id="svcBackWrap"><button class="btn grey small" id="svcBack" type="button">← Back to Services</button></div>
 
@@ -989,7 +1028,7 @@
     <h3>📄 Letter Pad</h3>
     <div class="row">
       <div><label>Date</label><input id="lpDate" type="date"></div>
-      <div><label>Ref No <span class="opt">(Optional)</span></label><input id="lpRef" placeholder="e.g. MPS/2026/001"></div>
+      <div><label>Ref No <span class="opt">(Optional — khali ho to MPS-L-001-26 khud banega)</span></label><input id="lpRef" placeholder="Khali chhoren to auto Ref No banega"></div>
     </div>
     <label>To</label>
     <input id="lpTo" value="The Director FAS, Punjab Education Foundation, Lahore." placeholder="The Director FAS, Punjab Education Foundation, Lahore.">
@@ -997,7 +1036,8 @@
     <input id="lpSubject" placeholder="Letter ka subject likhein">
     <label>Letter</label>
     <textarea id="lpBody" rows="9" dir="auto" placeholder="Letter ki tehreer yahan likhein..."></textarea>
-    <button class="btn gold small printBtn" id="printLetterPad" type="button">🖨 Print Letter Pad</button>
+    <button class="btn gold small printBtn" id="printLetterPad" type="button">🖨 Issue &amp; Print — Copy Save</button>
+    <p class="svcTtNote" style="text-align:left">Ye button dabane par pehle letter ki <b>copy system mein save</b> hogi, phir print khulay ga — taake kal koi verify karwaye to 📁 Verification Register se pata chal jaye ke letter waqai school ne issue kiya tha. Ref No khali ho to <b>MPS-L-001-26</b> tarteeb se khud banega, khud likha ho to wohi rahega.</p>
     <div class="msg svcMsg" id="lpMsg"></div>
   </div>
 
@@ -1208,6 +1248,35 @@
     <h4 class="svcSubHead">📚 Issued Certificates</h4>
     <p class="svcTtNote" style="text-align:left">Dobara wohi certificate chahiye to <b>Reprint</b> dabayen — wohi purana Serial No ayega, naya serial zaya nahi hoga.</p>
     <div class="certIssuedList" id="certIssuedList"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelVerification">
+    <h3>📁 Verification Register</h3>
+    <p class="svcTtNote" style="text-align:left">Sirf <b>Certificates</b> (Character, Experience, School Leaving) aur <b>Letter Pad</b> ki issue ki hui copy yahan save rehti hai. Koi document le kar aye to <b>Serial No, Naam, Reg No, Ref No ya Subject</b> likh kar search karein — record mil jaye to matlab document waqai Madina Public School ne issue kiya tha.</p>
+    <div class="row">
+      <div><label>Search — Serial / Naam / Reg No / Ref No / Subject</label>
+        <input id="verifSearch" placeholder="e.g. MPS-CC-001-26, Ahmed, MPS-101, MPS-L-001-26"></div>
+      <div><label>Filter</label>
+        <select id="verifFilter">
+          <option value="all" selected>All</option>
+          <option value="character">🎓 Character Certificate</option>
+          <option value="experience">👩‍🏫 Experience Certificate</option>
+          <option value="leaving">🎓 School Leaving Certificate</option>
+          <option value="letter">📄 Letter</option>
+        </select></div>
+    </div>
+    <div class="svcBtnRow">
+      <button class="btn small" id="verifSearchBtn" type="button">🔍 Verify Karein</button>
+      <button class="btn grey small" id="verifClearBtn" type="button">↺ Clear</button>
+    </div>
+    <div class="verifBanner" id="verifBanner"></div>
+    <div class="svcCount" id="verifCount"></div>
+    <div class="msg svcMsg" id="verifMsg"></div>
+    <div class="verifList" id="verifList"></div>
+    <div class="verifCopy" id="verifCopyBox" style="display:none">
+      <h4 id="verifCopyTitle">👁 Save Shuda Copy</h4>
+      <div id="verifCopy"></div>
+    </div>
   </div>
 </section>
 <section id="payment">
@@ -4063,10 +4132,10 @@ function renderAllAi(){
 // save kar sakay: Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan,
 // baqi classes QAT 25/25. Staff ko ye page/tab bilkul nahi milta.
 let svcSavedSettings = null;
-// Services home par sirf 6 cards; card click par wohi service complete
+// Services home par sirf 7 cards; card click par wohi service complete
 // khulti hai, baaki band. Hide/show hi hota hai, koi form dobara
 // render nahi hota, is liye likhi hui unsaved values zaya nahi hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -4079,6 +4148,7 @@ function svcOpenService(name){
   Object.entries(SVC_PANELS).forEach(([key,id])=>{ if($(id)) $(id).classList.toggle('open', key===name); });
   if(name==='idcards' && typeof idRefresh==='function') idRefresh();
   if(name==='certificates' && typeof certOpen==='function') certOpen();
+  if(name==='verification' && typeof verifOpen==='function') verifOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
 function svcSubjects(list){ return list.map(s=>({name:s[0],marks:s[1]})); }
@@ -4221,12 +4291,18 @@ function svcChunkPages(list, size){
   return pages.length?pages:[[]];
 }
 // ---- Letter Pad ----
-function svcLetterHtml(){
-  const dateVal=$('lpDate').value||today();
+// data diya jaye to save shuda copy se print hota hai (Verification
+// Register Reprint), warna form ki maujooda values se.
+function svcLetterHtml(data){
+  const src=data||{
+    date:$('lpDate').value, refNo:$('lpRef').value,
+    to:$('lpTo').value, subject:$('lpSubject').value, body:$('lpBody').value
+  };
+  const dateVal=src.date||today();
   const d=new Date(dateVal+'T00:00:00');
   const dateText=isNaN(d)?dateVal:d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
-  const ref=$('lpRef').value.trim(), to=$('lpTo').value.trim(), subject=$('lpSubject').value.trim();
-  const body=$('lpBody').value.trim();
+  const ref=String(src.refNo||'').trim(), to=String(src.to||'').trim(), subject=String(src.subject||'').trim();
+  const body=String(src.body||'').trim();
   const paragraphs=body.split(/\n\s*\n/).map(p=>'<p dir="auto">'+escHtml(p).replace(/\n/g,'<br>')+'</p>').join('');
   const logo=window.location.origin+'/logo.jpg';
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Letter Pad — Madina Public School</title><style>'
@@ -4255,11 +4331,40 @@ function svcLetterHtml(){
     +'<span class="lpLine">Contact: 03052604160</span></div></div>'
     +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
 }
-function svcPrintLetterPad(){
+// Issue & Print — Copy Save: pehle letter ki copy server save hoti
+// hai (Ref khali ho to MPS-L-001-26 auto), save kamyab ho tab hi
+// print khulta hai. Save fail ho to print bilkul nahi khulta taake
+// baghair record ke letter issue na ho. Sirf letter likhne/preview
+// se copy save nahi hoti.
+async function svcPrintLetterPad(){
   if(appRole==='staff') return;
-  if(!$('lpBody').value.trim()){ svcMsg('lpMsg','Please write the letter first. Letter khali hai, print nahi khulay ga.','err'); $('lpBody').focus(); return; }
-  svcMsg('lpMsg','','');
-  svcOpenPrint(svcLetterHtml(),'lpMsg');
+  const payload={
+    date:$('lpDate').value||today(),
+    refNo:$('lpRef').value.trim(),
+    to:$('lpTo').value.trim(),
+    subject:$('lpSubject').value.trim(),
+    body:$('lpBody').value.trim()
+  };
+  if(!payload.body){ svcMsg('lpMsg','Please write the letter first. Letter khali hai, print nahi khulay ga.','err'); $('lpBody').focus(); return; }
+  const btn=$('printLetterPad'); btn.disabled=true;
+  svcMsg('lpMsg','Letter ki copy save ho rahi hai…','');
+  try{
+    const data=await api('/api/issued-documents/letter',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const rec=data.record||{};
+    const saved={date:rec.date||payload.date,refNo:rec.refNo||payload.refNo,
+      to:rec.to!=null?rec.to:payload.to,subject:rec.subject!=null?rec.subject:payload.subject,
+      body:rec.body||payload.body};
+    const opened=svcOpenPrint(svcLetterHtml(saved),'lpMsg');
+    svcMsg('lpMsg', opened
+      ? '✅ Letter issue ho gaya — Ref No: '+saved.refNo+' — copy 📁 Verification Register mein save hai.'
+      : '✅ Letter ki copy save ho gayi hai — Ref No: '+saved.refNo+' — magar print window block ho gaya. Pop-up allow karke 📁 Verification Register se Reprint kar lein.',
+      opened?'ok':'err');
+  }catch(e){
+    svcMsg('lpMsg','❌ Letter ki copy save nahi hui, is liye print nahi khula. Dobara try karein. ('+e.message+')','err');
+  }finally{ btn.disabled=false; }
 }
 // ---- Attendance Register ----
 function svcMonthLabel(monthVal){
@@ -6122,6 +6227,203 @@ function certInit(){
   certSetKind('character');
 }
 
+// ---- Verification Register (Services, Principal only) ----
+// Sirf Certificates (Character, Experience, School Leaving) aur
+// Letter Pad ki issued copy yahan milti hai. Serial/Naam/Reg No/
+// Ref No/Subject se search karke verify hota hai ke document waqai
+// school ne issue kiya tha. Copy Dekhein se save shuda poori copy,
+// Reprint se wohi serial/ref ke sath dobara print. Record delete ka
+// koi option nahi hai. CNIC/B-Form list aur search mein nahi aata;
+// copy preview mein certificate jaisa issue hua tha waisa hi sirf
+// Principal ko dikhta hai. Staff ko panel/endpoints nahi miltay.
+let verifRecords=[];
+const VERIF_TYPES={
+  character:{icon:'🎓',label:'Character Certificate'},
+  experience:{icon:'👩‍🏫',label:'Experience Certificate'},
+  leaving:{icon:'🎓',label:'School Leaving Certificate'},
+  letter:{icon:'📄',label:'Letter'}
+};
+function verifMeta(type){ return VERIF_TYPES[type]||{icon:'📄',label:type||'Document'}; }
+function verifSearchHay(rec){
+  const m=verifMeta(rec.type);
+  return [rec.serial,rec.name,rec.subject,rec.to,rec.registrationNo,
+    rec.fatherName,rec.class,rec.designation,m.label]
+    .filter(Boolean).join(' ').toLowerCase();
+}
+function verifMatches(rec,query){
+  const q=String(query||'').trim().toLowerCase();
+  if(!q) return true;
+  const hay=verifSearchHay(rec);
+  if(hay.includes(q)) return true;
+  const compact=s=>s.replace(/[^a-z0-9]/g,'');
+  const qc=compact(q);
+  return !!qc && compact(hay).includes(qc);
+}
+function verifDetailText(rec){
+  const m=verifMeta(rec.type);
+  const parts=[m.icon+' '+m.label];
+  if(rec.date) parts.push('Date: '+(certDateLabel(rec.date)||rec.date));
+  if(rec.type==='character'&&rec.class) parts.push(certClassLabel(rec.class));
+  if(rec.type==='leaving'&&rec.class) parts.push('Class Leaving: '+certClassLabel(rec.class));
+  if(rec.type==='experience'&&rec.designation) parts.push(rec.designation);
+  if(rec.registrationNo) parts.push('Reg No: '+idRegDisplay(rec.registrationNo));
+  if(rec.type==='letter'&&rec.to) parts.push('To: '+rec.to);
+  return parts.join(' • ');
+}
+function verifTitleText(rec){
+  if(rec.type==='letter') return rec.serial+' — '+(rec.subject||'(Subject nahi likha)');
+  return rec.serial+' — '+(rec.name||'');
+}
+function verifRender(){
+  if(appRole==='staff' || !$('verifList')) return;
+  const query=$('verifSearch').value.trim();
+  const filter=$('verifFilter').value;
+  const list=verifRecords
+    .filter(r=>filter==='all'||r.type===filter)
+    .filter(r=>verifMatches(r,query));
+  const banner=$('verifBanner');
+  if(query&&list.length){
+    banner.className='verifBanner ok';
+    banner.innerHTML='<b>✅ Verified — Ye document Madina Public School ne issue kiya tha.</b>'
+      +'<br>'+list.length+' record mil gaya hai. Neeche copy dekh kar serial, naam/subject aur date mila lein.';
+  }else if(query){
+    banner.className='verifBanner no';
+    banner.innerHTML='<b>❌ No Record Found — Is serial/naam ka koi issued document system mein nahi hai.</b>'
+      +'<br>Serial/Ref No theek likh kar dobara search karein.';
+  }else{
+    banner.className='verifBanner'; banner.innerHTML='';
+  }
+  $('verifCount').textContent='📁 Issued Copies: '+list.length
+    +(filter==='all'?'':' ('+verifMeta(filter).label+')')
+    +(query?' — search: "'+query+'"':'');
+  const box=$('verifList'); box.innerHTML='';
+  if(!list.length){
+    box.innerHTML='<p class="svcTtNote" style="text-align:left">'
+      +(query?'Is search se koi record nahi mila.':'Abhi koi Certificate ya Letter issue nahi hua. Issue &amp; Print karne par copy yahan save ho jayegi.')
+      +'</p>';
+    return;
+  }
+  list.forEach(rec=>{
+    const row=document.createElement('div'); row.className='verifRow';
+    const left=document.createElement('div');
+    const b=document.createElement('b'); b.textContent=verifTitleText(rec);
+    const sm=document.createElement('small'); sm.textContent=verifDetailText(rec);
+    left.appendChild(b); left.appendChild(sm);
+    const btns=document.createElement('div'); btns.className='verifBtns';
+    const viewBtn=document.createElement('button');
+    viewBtn.className='btn grey small'; viewBtn.type='button'; viewBtn.textContent='👁 Copy Dekhein';
+    viewBtn.addEventListener('click',()=>verifShowCopy(rec));
+    const printBtn=document.createElement('button');
+    printBtn.className='btn gold small printBtn'; printBtn.type='button'; printBtn.textContent='🖨 Reprint';
+    printBtn.addEventListener('click',()=>verifReprint(rec));
+    btns.appendChild(viewBtn); btns.appendChild(printBtn);
+    row.appendChild(left); row.appendChild(btns);
+    box.appendChild(row);
+  });
+}
+function verifLetterPreviewHtml(copy){
+  const logo=window.location.origin+'/logo.jpg';
+  const d=new Date((copy.date||'')+'T00:00:00');
+  const dateText=isNaN(d)?(copy.date||''):d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const paragraphs=String(copy.body||'').split(/\n\s*\n/)
+    .map(p=>'<p dir="auto">'+escHtml(p).replace(/\n/g,'<br>')+'</p>').join('');
+  return '<div class="verifLetter">'
+    +'<div class="vlHead"><img src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div class="vlSchool">MADINA PUBLIC SCHOOL</div>'
+    +'<div class="vlAddr">Basti Khokhar Abad, Tehsil Karor, District Layyah</div>'
+    +'<div class="vlMotto">&quot;Building Nation With Quality Education&quot;</div>'
+    +'<div class="vlContact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</div></div>'
+    +'<hr class="vlRule">'
+    +'<div class="vlMeta"><span>Ref No: '+escHtml(copy.refNo||'')+'</span><span>Date: '+escHtml(dateText)+'</span></div>'
+    +(copy.to?'<p dir="auto" style="margin-top:12px">To,<br>'+escHtml(copy.to).replace(/\n/g,'<br>')+'</p>':'')
+    +(copy.subject?'<p class="vlSubject" dir="auto">Subject: '+escHtml(copy.subject)+'</p>':'')
+    +paragraphs
+    +'<div class="vlSign"><div class="vlSignLine"></div>'
+    +'<b>Principal Sign &amp; Stamp</b><br>Ghulam Mustafa<br>Principal, Madina Public School'
+    +'<br>School Code: 11-LYH-0077<br>Contact: 03052604160</div>'
+    +'</div>';
+}
+function verifLeavingPreviewHtml(rec){
+  const s=(rec.copy&&rec.copy.student)||{};
+  const cert=(rec.copy&&rec.copy.certificate)||{};
+  const val=v=>{ const t=String(v==null?'':v).trim(); return t?escHtml(t):'____________'; };
+  const rows=[
+    ['Certificate No',val(rec.serial)],
+    ['Date',val(fmtCertDate(rec.date))],
+    ['Student Name',val(s.name)],
+    ['Father Name',val(s.fatherName)],
+    ['Date of Birth',val(fmtCertDate(s.dateOfBirth))],
+    ['B-Form No',val(s.bFormNo)],
+    ['Registration No',val(s.registrationNo)],
+    ['Admission Date',val(fmtCertDate(s.admissionDate))],
+    ['Class Admitted',val(certClassLabel(cert.classAdmitted))],
+    ['Class Leaving',val(certClassLabel(cert.classLeaving))],
+    ['Conduct',val(cert.conduct)],
+    ['Reason for Leaving',val(cert.reason)],
+    ['Remarks',val(cert.remarks)]
+  ].map(r=>'<tr><td class="k">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  return '<table class="verifTable"><tbody>'+rows+'</tbody></table>'
+    +'<p class="svcTtNote" style="margin-top:12px">Certified that the above particulars are correct as per school record.'
+    +'<br><b>Class Incharge</b> &nbsp;|&nbsp; <b>Principal Sign &amp; Stamp</b></p>';
+}
+function verifShowCopy(rec){
+  if(appRole==='staff') return;
+  const m=verifMeta(rec.type);
+  $('verifCopyTitle').textContent='👁 Save Shuda Copy — '+m.icon+' '+m.label+' — '+rec.serial;
+  if(rec.type==='letter')
+    $('verifCopy').innerHTML=verifLetterPreviewHtml(rec.copy||{});
+  else if(rec.type==='leaving')
+    $('verifCopy').innerHTML=verifLeavingPreviewHtml(rec);
+  else
+    $('verifCopy').innerHTML=certPageHtml({
+      kind:rec.type,serial:rec.serial,date:rec.date,
+      issuingCnic:(rec.copy&&rec.copy.issuingCnic)||'',
+      fields:(rec.copy&&rec.copy.fields)||{}
+    });
+  $('verifCopyBox').style.display='block';
+  $('verifCopyBox').scrollIntoView({block:'start'});
+}
+function verifReprint(rec){
+  if(appRole==='staff') return;
+  if(rec.type==='letter'){
+    svcOpenPrint(svcLetterHtml(rec.copy||{}),'verifMsg');
+  }else if(rec.type==='leaving'){
+    svcOpenPrint(leavingCertHtml((rec.copy&&rec.copy.student)||{},
+      (rec.copy&&rec.copy.certificate)||{}),'verifMsg');
+  }else{
+    certPrintRecord({type:rec.type,serial:rec.serial,date:rec.date,
+      issuingCnic:(rec.copy&&rec.copy.issuingCnic)||'',
+      fields:(rec.copy&&rec.copy.fields)||{}});
+  }
+}
+async function verifLoad(){
+  if(appRole==='staff') return;
+  try{
+    const data=await api('/api/issued-documents');
+    verifRecords=Array.isArray(data.records)?data.records:[];
+    svcMsg('verifMsg','','');
+  }catch(e){
+    svcMsg('verifMsg','Verification Register load nahi hua: '+e.message,'err');
+  }
+  verifRender();
+}
+function verifOpen(){
+  if(appRole==='staff') return;
+  verifRender();
+  verifLoad();
+}
+function verifInit(){
+  if(!$('svcPanelVerification')) return;
+  $('verifSearch').addEventListener('input',verifRender);
+  $('verifFilter').addEventListener('change',verifRender);
+  $('verifSearchBtn').addEventListener('click',verifRender);
+  $('verifClearBtn').addEventListener('click',()=>{
+    $('verifSearch').value=''; $('verifFilter').value='all';
+    $('verifCopyBox').style.display='none';
+    verifRender();
+  });
+}
+
 function svcInit(){
   if(!$('regClass')) return;
   fillClassSelect($('regClass')); fillClassSelect($('resClass'));
@@ -6161,6 +6463,7 @@ function svcInit(){
   ttInit();
   idInit();
   certInit();
+  verifInit();
   svcApplySettingForClass();
   svcUpdateCounts();
 }

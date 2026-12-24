@@ -2153,6 +2153,137 @@ app.post('/api/certificates/issue', requirePrincipal, (req, res) => {
   res.json({ ok: true, record, counters: data.counters });
 });
 
+// ---- Issued Documents / Verification Register (Principal only) ----
+// Sirf Certificates (Character, Experience, School Leaving) aur Letter
+// Pad ki issued copy system mein save rehti hai taake kal koi verify
+// karwaye to pata chale document waqai school ne issue kiya tha.
+// ID Cards, Admission Form, Attendance Register, Result Sheet aur
+// Time Table ki copy save NAHI hoti. Letter copies aur letter serial
+// counter DATA_DIR/issued-documents.json mein atomic save + .bak ke
+// sath mehfooz hain; Character/Experience purane certificates.json se
+// aur Leaving Certificate student record (data.json) se register mein
+// khud aa jate hain, duplicate nahi bante. Record delete ka koi
+// endpoint nahi hai -- verification record mitna nahi chahiye.
+const ISSUED_DOCUMENTS_FILE = path.join(DATA_DIR, 'issued-documents.json');
+function loadIssuedDocuments() {
+  const data = loadJsonWithBackup(ISSUED_DOCUMENTS_FILE);
+  const out = { letterCounters: {}, letters: [] };
+  if (!data || typeof data !== 'object') return out;
+  if (data.letterCounters && typeof data.letterCounters === 'object') {
+    Object.keys(data.letterCounters).forEach(y => {
+      const n = Math.floor(Number(data.letterCounters[y]));
+      if (/^\d{4}$/.test(y) && Number.isFinite(n) && n > 0) out.letterCounters[y] = n;
+    });
+  }
+  if (Array.isArray(data.letters)) {
+    out.letters = data.letters.filter(r => r && typeof r === 'object' && r.refNo && r.body);
+  }
+  return out;
+}
+function letterSerial(year, num) {
+  return 'MPS-L-' + String(num).padStart(3, '0') + '-' + String(year).slice(2);
+}
+// Letter Issue & Print: pehle copy save, phir client print kholta hai.
+// Save fail ho to error jata hai aur print nahi khulta, taake baghair
+// record ke letter issue na ho. Ref No khali ho to MPS-L-001-26
+// tarteeb se saal wise khud banta hai; Principal khud Ref likhay to
+// wohi rehta hai aur copy usi Ref se save hoti hai.
+app.post('/api/issued-documents/letter', requirePrincipal, (req, res) => {
+  const body = req.body || {};
+  const letterBody = String(body.body || '').trim().slice(0, 20000);
+  if (!letterBody)
+    return res.status(400).json({ error: 'Please write the letter first. Letter khali hai, copy save nahi hogi.' });
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '')
+    ? body.date : new Date().toISOString().slice(0, 10);
+  const data = loadIssuedDocuments();
+  let refNo = String(body.refNo || '').trim().slice(0, 60);
+  if (!refNo) {
+    const year = date.slice(0, 4);
+    let num = (data.letterCounters[year] || 0) + 1;
+    const used = new Set(data.letters.map(r => String(r.refNo).trim().toUpperCase()));
+    while (used.has(letterSerial(year, num).toUpperCase())) num += 1;
+    data.letterCounters[year] = num;
+    refNo = letterSerial(year, num);
+  }
+  const record = {
+    id: 'letter-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+    type: 'letter',
+    refNo,
+    date,
+    to: String(body.to || '').trim().slice(0, 300),
+    subject: String(body.subject || '').trim().slice(0, 300),
+    body: letterBody,
+    issuedAt: new Date().toISOString()
+  };
+  data.letters.push(record);
+  try {
+    saveJsonAtomic(ISSUED_DOCUMENTS_FILE, data);
+  } catch (e) {
+    return res.status(500).json({ error: 'Letter ki copy save nahi hui. Dobara try karein, print abhi nahi khula.' });
+  }
+  res.json({ ok: true, record });
+});
+// Register list: teeno sources mila kar nayi pehle. CNIC/B-Form list
+// ki aham tafseel mein nahi jata; poori copy sirf Principal ko milti
+// hai (ye endpoint hi Principal-only hai) taake Copy Dekhein/Reprint
+// bilkul waisa ho jaisa issue hua tha.
+app.get('/api/issued-documents', requirePrincipal, (req, res) => {
+  const records = [];
+  const seen = new Set();
+  const push = (rec) => {
+    const key = rec.type + '|' + String(rec.serial || '').toUpperCase() + '|' + rec.id;
+    if (seen.has(key)) return;
+    seen.add(key);
+    records.push(rec);
+  };
+  loadIssuedDocuments().letters.forEach(r => {
+    push({
+      id: r.id, type: 'letter', serial: r.refNo, date: r.date || '',
+      issuedAt: r.issuedAt || '', name: '', subject: r.subject || '',
+      to: r.to || '', registrationNo: '',
+      copy: { refNo: r.refNo, date: r.date || '', to: r.to || '', subject: r.subject || '', body: r.body || '' }
+    });
+  });
+  loadCertificates().issued.forEach(r => {
+    const f = r.fields || {};
+    push({
+      id: r.id, type: r.type, serial: r.serial, date: r.date || '',
+      issuedAt: r.issuedAt || '',
+      name: r.type === 'character' ? (f.studentName || '') : (f.teacherName || ''),
+      subject: '', to: '',
+      registrationNo: r.type === 'character' ? (f.registrationNo || '') : '',
+      class: r.type === 'character' ? (f.class || '') : '',
+      fatherName: r.type === 'character' ? (f.fatherName || '') : '',
+      designation: r.type === 'experience' ? (f.designation || 'Teacher') : '',
+      copy: { fields: f, issuingCnic: r.issuingCnic || '' }
+    });
+  });
+  const main = loadData();
+  (main.students || []).forEach(s => {
+    if (!s.leavingCertificate || !s.leavingCertificate.certNo) return;
+    const cert = normalizeLeavingCertificate(s.leavingCertificate);
+    push({
+      id: 'leaving-' + s.id, type: 'leaving', serial: cert.certNo,
+      date: cert.date || '', issuedAt: cert.issuedAt || cert.date || '',
+      name: s.name || '', subject: '', to: '',
+      registrationNo: s.registrationNo || '',
+      class: cert.classLeaving || s.class || '',
+      fatherName: s.fatherName || '', designation: '',
+      copy: {
+        student: {
+          id: s.id, name: s.name || '', fatherName: s.fatherName || '',
+          dateOfBirth: s.dateOfBirth || '', bFormNo: s.bFormNo || '',
+          registrationNo: s.registrationNo || '',
+          admissionDate: s.admissionDate || '', class: s.class || ''
+        },
+        certificate: cert
+      }
+    });
+  });
+  records.sort((a, b) => String(b.issuedAt || b.date || '').localeCompare(String(a.issuedAt || a.date || '')));
+  res.json({ records });
+});
+
 app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   const list = req.body && req.body.profiles;
   if (!Array.isArray(list) || !list.length || list.length > 60) return res.status(400).json({ error: 'Staff list is not valid.' });
