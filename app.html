@@ -1770,7 +1770,7 @@ function studentCard(s){
       // Reactive (update form khulay ga, Save par naya data + Active)
       // aur Leaving Certificate. (Promote/Detain/Drop bhi nahi.)
       if(appRole!=='staff'){
-        const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Reactive Karein';
+        const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Reactive';
         rb.onclick=()=>openStudentForm(s,true);
         acts.appendChild(rb);
         // School Leaving Certificate: Dropped student, sirf Principal.
