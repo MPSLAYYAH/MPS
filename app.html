@@ -20,6 +20,18 @@
   label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
   .req{color:#dc2626;font-weight:800}
   .opt{color:#6b7280;font-weight:400;font-size:12px}
+  .docChecklist{border:2px solid #f59e0b;background:#fffbeb;border-radius:14px;padding:10px 14px;margin:12px 0}
+  .docChecklist h3{margin:2px 0 4px;font-size:15px;color:#92400e}
+  .docChecklist p{margin:0 0 6px;font-size:12px;color:#555}
+  .docCheckItem{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:8px 0;cursor:pointer}
+  .docCheckItem input[type=checkbox]{width:22px;height:22px;flex:0 0 auto;accent-color:#166534;cursor:pointer}
+  .docStatus{margin-top:6px;font-size:13px}
+  .docBadge{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;margin-bottom:4px}
+  .docBadge.complete{background:#dcfce7;color:#166534;border:1px solid #86efac}
+  .docBadge.pending{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+  .docItem{display:block;color:#444}
+  .docItem .ok{color:#166534;font-weight:800}
+  .docItem .no{color:#b91c1c;font-weight:800}
   input,select,textarea{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;font-size:15px}
   .btn{background:#166534;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px;margin-top:12px}
   .btn.gold{background:#ca8a04}.btn.red{background:#b91c1c}.btn.small{padding:6px 10px;font-size:13px;margin-top:0}
@@ -409,6 +421,13 @@
   <select id="fGender"><option value="">Select karein (Optional)</option><option>Male</option><option>Female</option></select>
   <label>Student Category <span class="opt">(Optional — default Non PEF)</span></label>
   <select id="fCategory"><option value="Non PEF">Non PEF Student</option><option value="PEF">PEF Student</option></select>
+  <div class="docChecklist" id="nonPefDocs">
+    <h3>📋 Non PEF Document Checklist <span class="opt">(Optional)</span></h3>
+    <p>Jo document hamare pas aa gaya hai us par tick kar dein, taake pata chale Non PEF ka data complete hai ya baqi hai.</p>
+    <label class="docCheckItem"><input type="checkbox" id="fDocPhoto"> Student Photo</label>
+    <label class="docCheckItem"><input type="checkbox" id="fDocBFormCopy"> B-Form Copy</label>
+    <label class="docCheckItem"><input type="checkbox" id="fDocFatherCnicCopy"> Father CNIC Copy</label>
+  </div>
   <label>Student B-Form No <span class="opt">(Optional)</span></label><input id="fBForm" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
   <label>Father CNIC Number <span class="opt">(Optional)</span></label><input id="fFatherCnic" placeholder="e.g. 33202-1234567-1" inputmode="numeric">
   <label>Student Date of Birth <span class="opt">(Optional)</span></label><input type="date" id="fDob">
@@ -666,8 +685,10 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
 }));
-function showStudentForm(show){ $('studentFormWrap').style.display=show?'block':'none'; if($('studentSearchWrap')) $('studentSearchWrap').style.display=show?'none':'block'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
-$('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; } showStudentForm(show); });
+function syncNonPefDocs(){ const box=$('nonPefDocs'); if(box) box.style.display=($('fCategory').value==='PEF')?'none':'block'; }
+$('fCategory').addEventListener('change', syncNonPefDocs);
+function showStudentForm(show){ syncNonPefDocs(); $('studentFormWrap').style.display=show?'block':'none'; if($('studentSearchWrap')) $('studentSearchWrap').style.display=show?'none':'block'; $('toggleAddStudent').textContent=show?'Hide Add Student Form':'Add Student'; }
+$('toggleAddStudent').addEventListener('click',()=>{ const show=$('studentFormWrap').style.display==='none'; if(show && !$('studentId').value){ $('formTitle').textContent='Add Student'; $('fCategory').value='Non PEF'; ['fDocPhoto','fDocBFormCopy','fDocFatherCnicCopy'].forEach(i=>$(i).checked=false); } showStudentForm(show); });
 let sisPendingFile=null, sisUploading=false, sisCurrentXhr=null, sisCancelled=false, sisFileUploaded=false;
 // SIS Booklet page baqi app se alag hai: upload sirf status information
 // ke liye hai, main students data add/update/change nahi hota. Booklet
@@ -1029,10 +1050,27 @@ function studentCard(s){
     d.querySelector('b').textContent = s.name + ' — Class ' + s.class + ' (' + (s.gender||'Male') + ')';
     d.querySelector('small').textContent = 'Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
     d.querySelector('.extra').textContent = 'Category: '+((s.category||'Non PEF')+' Student')+' | B-Form: '+(s.bFormNo||'-')+' | Father CNIC: '+(s.fatherCnic||'-')+' | Mother CNIC: '+(s.motherCnic||'-')+' | Date of Birth: '+(s.dateOfBirth||'-')+' | Admission Date: '+(s.admissionDate||'-')+' | WhatsApp: '+(s.whatsappNumber||'-');
+    if((s.category||'Non PEF')!=='PEF'){
+      // Non PEF document checklist status (purane record mein fields na hon to sab baqi)
+      const docs=[['Student Photo',s.docPhoto===true],['B-Form Copy',s.docBFormCopy===true],['Father CNIC Copy',s.docFatherCnicCopy===true]];
+      const baqi=docs.filter(([,ok])=>!ok).length;
+      const ds=document.createElement('div'); ds.className='docStatus';
+      const badge=document.createElement('span'); badge.className='docBadge '+(baqi?'pending':'complete');
+      badge.textContent=baqi?('📋 Documents Baqi: '+baqi):'📋 Documents Complete ✓';
+      ds.appendChild(badge);
+      docs.forEach(([label,ok])=>{
+        const line=document.createElement('span'); line.className='docItem';
+        const mark=document.createElement('span'); mark.className=ok?'ok':'no'; mark.textContent=ok?'✓':'✗';
+        line.appendChild(mark);
+        line.appendChild(document.createTextNode(' '+label+' — '+(ok?'mila':'baqi')));
+        ds.appendChild(line);
+      });
+      d.querySelector('.info').appendChild(ds);
+    }
     const acts=document.createElement('div'); acts.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
     acts.appendChild(absentWaAction(s,today(),d));
     const eb=document.createElement('button'); eb.className='btn small gold'; eb.textContent='Update';
-    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
+    eb.onclick=()=>{ $('studentId').value=s.id; $('fName').value=s.name; $('fFather').value=s.fatherName||''; $('fClass').value=s.class; $('fReg').value=s.registrationNo||''; $('fWa').value=s.whatsappNumber||''; $('fGender').value=(s.gender==='Male'||s.gender==='Female')?s.gender:''; $('fCategory').value=s.category==='PEF'?'PEF':'Non PEF'; $('fBForm').value=s.bFormNo||''; $('fFatherCnic').value=s.fatherCnic||''; $('fDob').value=s.dateOfBirth||''; $('fAdmissionDate').value=s.admissionDate||''; $('fMotherCnic').value=s.motherCnic||''; $('fDocPhoto').checked=s.docPhoto===true; $('fDocBFormCopy').checked=s.docBFormCopy===true; $('fDocFatherCnicCopy').checked=s.docFatherCnicCopy===true; $('formTitle').textContent='Update Student'; $('cancelEdit').style.display='inline-block'; goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'}); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
     db.onclick=async()=>{ if(confirm('Drop '+s.name+'? The student will be removed from the list.')){ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); } };
     acts.append(eb,db); d.appendChild(acts);
@@ -1097,7 +1135,7 @@ $('resetSearch').addEventListener('click', ()=>{
   clearSearchResults(true);
   $('studentSearch').focus();
 });
-$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fGender').value=''; $('fClass').value=''; $('fCategory').value='Non PEF'; showStudentForm(false); });
+$('cancelEdit').addEventListener('click', ()=>{ $('studentId').value=''; $('formTitle').textContent='Add Student'; ['fName','fFather','fReg','fWa','fBForm','fFatherCnic','fDob','fAdmissionDate','fMotherCnic'].forEach(i=>$(i).value=''); $('fGender').value=''; $('fClass').value=''; $('fCategory').value='Non PEF'; ['fDocPhoto','fDocBFormCopy','fDocFatherCnicCopy'].forEach(i=>$(i).checked=false); showStudentForm(false); });
 $('saveStudent').addEventListener('click', async()=>{
   // Sirf 4 fields lazmi hain: Student Name, Father Name, Class, Reg No. Baqi sab optional.
   const requiredFields=[['fName','Student Name'],['fFather','Father Name'],['fClass','Class'],['fReg','Reg No']];
@@ -1107,7 +1145,7 @@ $('saveStudent').addEventListener('click', async()=>{
     $(missing[0][0]).focus();
     return;
   }
-  const body={ name:$('fName').value.trim(), fatherName:$('fFather').value.trim(), class:$('fClass').value, registrationNo:$('fReg').value.trim(), whatsappNumber:$('fWa').value.trim(), gender:$('fGender').value, bFormNo:$('fBForm').value.trim(), fatherCnic:$('fFatherCnic').value.trim(), dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value.trim(), category:$('fCategory').value||'Non PEF' };
+  const body={ name:$('fName').value.trim(), fatherName:$('fFather').value.trim(), class:$('fClass').value, registrationNo:$('fReg').value.trim(), whatsappNumber:$('fWa').value.trim(), gender:$('fGender').value, bFormNo:$('fBForm').value.trim(), fatherCnic:$('fFatherCnic').value.trim(), dateOfBirth:$('fDob').value, admissionDate:$('fAdmissionDate').value, motherCnic:$('fMotherCnic').value.trim(), category:$('fCategory').value||'Non PEF', docPhoto:$('fDocPhoto').checked, docBFormCopy:$('fDocBFormCopy').checked, docFatherCnicCopy:$('fDocFatherCnicCopy').checked };
   try{
     const id=$('studentId').value;
     if(id) await api('/api/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

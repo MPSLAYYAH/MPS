@@ -271,10 +271,14 @@ app.use('/api', requireAuth);
 
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
+function docBool(v) { return v === true || v === 'true' || v === 1; }
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
-  const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual') };
-  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; }
+  // Non PEF document checklist: purane record mein fields na hon to default
+  // false (baqi) show hota hai; stored data change/delete nahi hota.
+  const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
+    docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true };
+  if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; }
   return out;
 }
 
@@ -301,7 +305,7 @@ app.get('/api/students', (req, res) => {
 });
 
 app.post('/api/students', requirePrincipal, (req, res) => {
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category, docPhoto, docBFormCopy, docFatherCnicCopy } = req.body || {};
   const cat = normalizeCategory(category) || 'Non PEF';
   const missing = missingRequiredStudentFields({ name, fatherName, class: cls, registrationNo });
   if (missing.length) return requiredStudentError(res, missing);
@@ -324,6 +328,10 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     nadraStatus: cat === 'PEF' ? String(nadraStatus || '').trim() : '',
     lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '',
     category: cat,
+    // Non PEF document checklist (optional; PEF ho tab bhi values preserve)
+    docPhoto: docBool(docPhoto),
+    docBFormCopy: docBool(docBFormCopy),
+    docFatherCnicCopy: docBool(docFatherCnicCopy),
     source: 'Manual',
   };
   data.students.push(student);
@@ -581,7 +589,7 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category } = req.body || {};
+  const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category, docPhoto, docBFormCopy, docFatherCnicCopy } = req.body || {};
   const cat = category !== undefined ? (normalizeCategory(category) || 'Non PEF') : inferredCategory(data.students[idx]);
   const existing = data.students[idx];
   const missing = missingRequiredStudentFields({
@@ -610,6 +618,11 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
     ...(subjectGroup !== undefined ? { subjectGroup: String(subjectGroup || '').trim() } : {}),
     ...(nadraStatus !== undefined ? { nadraStatus: String(nadraStatus || '').trim() } : {}),
     ...(lastStatus !== undefined ? { lastStatus: String(lastStatus || '').trim() } : {}),
+    // Non PEF document checklist: sirf bheji gayi value update hoti hai,
+    // na bheji jaye to purani tick values preserve rehti hain (PEF par bhi).
+    ...(docPhoto !== undefined ? { docPhoto: docBool(docPhoto) } : {}),
+    ...(docBFormCopy !== undefined ? { docBFormCopy: docBool(docBFormCopy) } : {}),
+    ...(docFatherCnicCopy !== undefined ? { docFatherCnicCopy: docBool(docFatherCnicCopy) } : {}),
   };
   saveData(data);
   res.json(publicStudent(data.students[idx], 'principal'));
