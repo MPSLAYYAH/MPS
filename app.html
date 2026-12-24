@@ -1457,15 +1457,27 @@ function printBookletList(list,title,note){
     +'<script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();
 }
-// ---- School Leaving Certificate (sirf Dropped student, Principal) ----
+// ---- School Leaving Certificate (Dropped + Pass Out, Principal) ----
 // Sample design jaisa green/golden A4 portrait certificate print hota
 // hai; sample watermark/laal sample line asli certificate par nahi hai.
-// Certificate No server se auto milta hai (MPS-001...), reprint par wohi
+// Certificate serial server se auto milta hai (MPS-001-26...), reprint par wohi
 // number rehta hai. Jo data app mein na ho wahan blank line aati hai.
 let slcStudent=null;
 function fmtCertDate(v){
   const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? (m[3]+'-'+m[2]+'-'+m[1]) : String(v||'');
+}
+function displayCertNo(cert){
+  // Purana MPS-001 record bhi MPS-001-26 show ho (issue date ka saal).
+  if(!cert||!cert.certNo) return '';
+  const raw=String(cert.certNo).trim().toUpperCase();
+  const m=raw.match(/^MPS-(\d+)(?:-(\d{2}))?$/);
+  if(!m) return raw;
+  const seq=parseInt(cert.certSeq,10)||parseInt(m[1],10)||0;
+  let year=parseInt(cert.certYear,10)||parseInt(cert.year,10)||0;
+  if(!year&&m[2]) year=2000+parseInt(m[2],10);
+  if(!year){ const d=String(cert.date||cert.issuedAt||'').match(/^(\d{4})-/); year=d?parseInt(d[1],10):new Date().getFullYear(); }
+  return 'MPS-'+String(seq).padStart(3,'0')+'-'+String(year).slice(-2).padStart(2,'0');
 }
 function certClassLabel(cls){
   const words={'1':'One','2':'Two','3':'Three','4':'Four','5':'Five','6':'Six','7':'Seven','8':'Eight','9':'Nine','10':'Ten'};
@@ -1483,12 +1495,12 @@ function slcFillClassSelect(el,selected,allowBlank){
   el.value=(selected && CLASSES.includes(selected)) ? selected : (allowBlank?'':CLASSES[0]);
 }
 function openLeavingCert(s){
-  if(appRole==='staff' || !isDropped(s)) return;
+  if(appRole==='staff' || !(isDropped(s)||isPassOut(s))) return;
   slcStudent=s;
   const cert=(s.leavingCertificate&&s.leavingCertificate.certNo)?s.leavingCertificate:null;
   $('slcStudentInfo').textContent=s.name+' — Class '+s.class+' | Father: '+(s.fatherName||'-')+' | Reg No: '+(s.registrationNo||'-');
   const issued=$('slcIssuedInfo');
-  if(cert){ issued.style.display='block'; issued.textContent='🎓 Certificate Issued: '+cert.certNo+', '+fmtCertDate(cert.date)+' — Reprint par wohi number ayega.'; }
+  if(cert){ issued.style.display='block'; issued.textContent='🎓 Certificate Issued: '+displayCertNo(cert)+', '+fmtCertDate(cert.date)+' — Reprint par wohi number ayega.'; }
   else issued.style.display='none';
   $('slcConduct').value=cert&&['Good','Very Good','Excellent'].includes(cert.conduct)?cert.conduct:'Good';
   const reasons=['Parent Request','Migration','Admission in Other School','Other'];
@@ -1522,7 +1534,7 @@ function leavingCertHtml(s,cert){
     ['Remarks',val(cert.remarks)]
   ].map(r=>'<tr><td class="k">'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
   const logo=window.location.origin+'/logo.jpg';
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>School Leaving Certificate — '+escHtml(s.name)+' ('+escHtml(cert.certNo)+')</title><style>'
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>School Leaving Certificate — '+escHtml(s.name)+' ('+escHtml(displayCertNo(cert))+')</title><style>'
     +'@page{size:A4 portrait;margin:10mm}'
     +'*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
     +'body{font-family:Arial,Helvetica,sans-serif;color:#1c2b21;margin:0;background:#fff}'
@@ -1555,7 +1567,7 @@ function leavingCertHtml(s,cert){
     +'<p class="motto">&quot;Building Nation With Quality Education&quot;</p>'
     +'<p class="contact">Contact: 03052604160 &nbsp;|&nbsp; Email: mps.lyh@gmail.com</p></div>'
     +'<hr class="rule"><div class="title">SCHOOL LEAVING CERTIFICATE</div>'
-    +'<div class="meta"><span>Certificate No: '+escHtml(cert.certNo)+'</span><span>Date: '+escHtml(fmtCertDate(cert.date))+'</span></div>'
+    +'<div class="meta"><span>Certificate No: '+escHtml(displayCertNo(cert))+'</span><span>Date: '+escHtml(fmtCertDate(cert.date))+'</span></div>'
     +'<table><tbody>'+rows+'</tbody></table>'
     +'<p class="decl">Certified that the above particulars are correct as per school record.</p>'
     +'<div class="sign">'
@@ -1724,7 +1736,7 @@ function studentCard(s){
     if(isPassOut(s) || isDropped(s) || (s.detainedCount||0)>0 || (s.leavingCertificate&&s.leavingCertificate.certNo)){
       const sb=document.createElement('div');
       if(isDropped(s)){ const b=document.createElement('span'); b.className='statusBadge dropped'; b.textContent='🚫 Dropped'+(s.droppedAt?(' — '+fmtDropDate(s.droppedAt)):''); sb.appendChild(b); }
-      if(s.leavingCertificate&&s.leavingCertificate.certNo){ const b=document.createElement('span'); b.className='statusBadge slc'; b.textContent='🎓 Certificate Issued: '+s.leavingCertificate.certNo+(s.leavingCertificate.date?(', '+fmtCertDate(s.leavingCertificate.date)):''); sb.appendChild(b); }
+      if(s.leavingCertificate&&s.leavingCertificate.certNo){ const b=document.createElement('span'); b.className='statusBadge slc'; b.textContent='🎓 Certificate Issued: '+displayCertNo(s.leavingCertificate)+(s.leavingCertificate.date?(', '+fmtCertDate(s.leavingCertificate.date)):''); sb.appendChild(b); }
       if(isPassOut(s)){ const b=document.createElement('span'); b.className='statusBadge passout'; b.textContent='🎓 Pass Out'; sb.appendChild(b); }
       if((s.detainedCount||0)>0){ const b=document.createElement('span'); b.className='statusBadge detained'; b.textContent='⏸ Detained'+(s.detainedCount>1?(' ×'+s.detainedCount):''); sb.appendChild(b); }
       d.querySelector('.info').appendChild(sb);
@@ -1761,7 +1773,7 @@ function studentCard(s){
         const rb=document.createElement('button'); rb.className='btn small'; rb.textContent='↩ Reactive Karein';
         rb.onclick=()=>openStudentForm(s,true);
         acts.appendChild(rb);
-        // School Leaving Certificate: sirf Dropped student, sirf Principal.
+        // School Leaving Certificate: Dropped student, sirf Principal.
         const cb=document.createElement('button'); cb.className='btn small gold'; cb.textContent='🎓 Leaving Certificate';
         cb.onclick=()=>openLeavingCert(s);
         acts.appendChild(cb);
@@ -1770,6 +1782,12 @@ function studentCard(s){
       const db=document.createElement('button'); db.className='btn small red'; db.textContent='Drop';
       db.onclick=async()=>{ if(confirm('Drop '+s.name+'?\n\nData delete NAHI hoga. Student Dropped ho jayega, active list/attendance/counts se bahar ho jayega, lekin aap Students search mein Dropped Students list mein naam/father/reg se check kar sakte hain aur wahan Reactive dabane par update form khulay ga — class ya koi bhi info badal kar Save karne se student naye data ke sath Active ho jayega.')){ db.disabled=true; try{ await api('/api/students/'+s.id,{method:'DELETE'}); await loadStudents(); }catch(e){ alert(e.message); db.disabled=false; } } };
       acts.appendChild(db);
+    }
+    if(appRole!=='staff' && isPassOut(s)){
+      // School Leaving Certificate: Pass Out student, sirf Principal.
+      const cb=document.createElement('button'); cb.className='btn small gold'; cb.textContent='🎓 Leaving Certificate';
+      cb.onclick=()=>openLeavingCert(s);
+      acts.appendChild(cb);
     }
     if(appRole!=='staff' && isActiveStu(s)){
       const pb=document.createElement('button'); pb.className='btn small'; pb.textContent='⬆ Promote';

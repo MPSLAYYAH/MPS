@@ -453,6 +453,63 @@ function docBool(v) { return v === true || v === 'true' || v === 1; }
 // ya show nahi hote, aur staff ko bhi nazar nahi aate.
 function studentStatus(s) { return s && (s.status === 'Pass Out' || s.status === 'Dropped') ? s.status : 'Active'; }
 function isActiveStudent(s) { return studentStatus(s) === 'Active'; }
+
+// ---- Leaving Certificate serial (MPS-001-26 format) ----
+// Serial = MPS- + 3 digit number + - + 2 digit saal. Saal certificate
+// issue honay wali date ka hota hai; har saal ka counter alag hai
+// (2027 mein MPS-001-27 se shuru). Purana format MPS-001 wala record
+// number wohi rakhta hai, show/print mein akhir mein issue saal lag
+// jata hai (MPS-001-26). Duplicate serial kabhi nahi banta.
+function formatCertNo(seq, year) {
+  return 'MPS-' + String(seq).padStart(3, '0') + '-' + String(year).slice(-2).padStart(2, '0');
+}
+function parseCertNo(v) {
+  const m = String(v || '').trim().toUpperCase().match(/^MPS-(\d+)(?:-(\d{2}))?$/);
+  return m ? { seq: parseInt(m[1], 10) || 0, yearSuffix: m[2] || null } : null;
+}
+function certYearFromValue(v) {
+  const m = String(v || '').match(/^(\d{4})-/);
+  return m ? parseInt(m[1], 10) : null;
+}
+function normalizeLeavingCertificate(cert) {
+  if (!cert || !cert.certNo) return cert;
+  const parsed = parseCertNo(cert.certNo);
+  const seq = parseInt(cert.certSeq, 10) || (parsed ? parsed.seq : 0);
+  if (!seq) return { ...cert };
+  let year = parseInt(cert.certYear, 10) || parseInt(cert.year, 10) || null;
+  if (!year && parsed && parsed.yearSuffix) year = 2000 + parseInt(parsed.yearSuffix, 10);
+  if (!year) year = certYearFromValue(cert.date) || certYearFromValue(cert.issuedAt);
+  if (!year) year = new Date().getFullYear();
+  return { ...cert, certNo: formatCertNo(seq, year), certSeq: seq, certYear: year };
+}
+// Purana aik hi counter (leavingCertificateCounter) saal-wise counters
+// (leavingCertificateCounters) mein migrate hota hai; issued records
+// delete nahi hote aur har saal ka max number mehfooz rehta hai.
+function migrateCertCounters(data) {
+  const hadCounters = data.leavingCertificateCounters && typeof data.leavingCertificateCounters === 'object' && !Array.isArray(data.leavingCertificateCounters);
+  if (!hadCounters) data.leavingCertificateCounters = {};
+  const counters = data.leavingCertificateCounters;
+  let legacyYear = null, legacyMaxSeq = 0;
+  (data.students || []).forEach((x) => {
+    if (x.leavingCertificate && x.leavingCertificate.certNo) {
+      x.leavingCertificate = normalizeLeavingCertificate(x.leavingCertificate);
+      const c = x.leavingCertificate;
+      if (c.certSeq && c.certYear) {
+        counters[c.certYear] = Math.max(parseInt(counters[c.certYear], 10) || 0, c.certSeq);
+        if (c.certSeq > legacyMaxSeq) { legacyMaxSeq = c.certSeq; legacyYear = c.certYear; }
+      }
+    }
+  });
+  if (!hadCounters) {
+    const legacy = parseInt(data.leavingCertificateCounter, 10) || 0;
+    if (legacy > 0) {
+      const y = legacyYear || new Date().getFullYear();
+      counters[y] = Math.max(parseInt(counters[y], 10) || 0, legacy);
+    }
+  }
+  return counters;
+}
+
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
   // Non PEF document checklist: purane record mein fields na hon to default
@@ -460,6 +517,7 @@ function publicStudent(s, role) {
   const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
     docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true,
     status: studentStatus(s), detainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0) };
+  if (role === 'principal' && out.leavingCertificate) out.leavingCertificate = normalizeLeavingCertificate(out.leavingCertificate);
   if (role !== 'principal') { delete out.whatsappNumber; delete out.bFormNo; delete out.fatherCnic; delete out.motherCnic; delete out.dateOfBirth; delete out.admissionDate; delete out.subjectGroup; delete out.nadraStatus; delete out.lastStatus; delete out.category; delete out.source; delete out.docPhoto; delete out.docBFormCopy; delete out.docFatherCnicCopy; delete out.status; delete out.detainedCount; delete out.passOutAt; delete out.lastDetainedAt; delete out.droppedAt; delete out.statusBeforeDrop; delete out.lastDroppedAt; delete out.reactivatedAt; delete out.dropHistory; delete out.leavingCertificate; }
   return out;
 }
@@ -1035,11 +1093,13 @@ app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
   res.json({ ok: true, student: publicStudent(updated, 'principal') });
 });
 
-// ---- School Leaving Certificate (sirf Dropped student, Principal only) ----
-// Dropped student card se certificate issue/print hota hai. Certificate
-// No auto barhta hai (MPS-001, MPS-002...) aur issued record student ke
-// sath save rehta hai, taake dobara print (reprint) par wohi number aye,
-// naya number na bane. Certificate dene se student Dropped hi rehta hai
+// ---- School Leaving Certificate (Dropped + Pass Out, Principal only) ----
+// Dropped ya Pass Out student card se certificate issue/print hota hai.
+// Active student ka certificate nahi banta. Certificate serial saal ke
+// sath auto barhta hai (MPS-001-26, MPS-002-26; naya saal MPS-001-27)
+// aur issued record student ke sath save rehta hai, taake dobara print
+// (reprint) par wohi serial aye, naya number na bane. Certificate dene
+// se student Dropped/Pass Out hi rehta hai
 // -- reactive/delete bilkul nahi hota, koi data delete nahi hota.
 const SLC_CONDUCTS = ['Good', 'Very Good', 'Excellent'];
 const SLC_REASONS = ['Parent Request', 'Migration', 'Admission in Other School', 'Other'];
@@ -1052,8 +1112,8 @@ app.post('/api/students/:id/leaving-certificate', requirePrincipal, (req, res) =
   const data = loadData();
   const s = data.students.find((x) => x.id === req.params.id);
   if (!s) return res.status(404).json({ error: 'Student not found.' });
-  if (studentStatus(s) !== 'Dropped') {
-    return res.status(400).json({ error: 'School Leaving Certificate sirf Dropped student ka banta hai. Pehle student ko Drop karein, phir Dropped list se certificate print karein.' });
+  if (studentStatus(s) !== 'Dropped' && studentStatus(s) !== 'Pass Out') {
+    return res.status(400).json({ error: 'School Leaving Certificate sirf Dropped ya Pass Out student ka banta hai. Active student ka certificate nahi banta.' });
   }
   const body = req.body || {};
   const conduct = String(body.conduct || 'Good').trim();
@@ -1072,18 +1132,32 @@ app.post('/api/students/:id/leaving-certificate', requirePrincipal, (req, res) =
   const date = String(body.date || '').trim() || new Date().toISOString().slice(0, 10);
   if (!slcDateOk(date)) return res.status(400).json({ error: 'Certificate ki date sahi likhein.' });
   const remarks = String(body.remarks || '').trim().slice(0, 500);
-  const existing = (s.leavingCertificate && s.leavingCertificate.certNo) ? s.leavingCertificate : null;
+  // Purana counter/record pehle saal-wise format mein migrate karo,
+  // taake purana MPS-001 bhi MPS-001-26 show ho aur duplicate na bane.
+  const counters = migrateCertCounters(data);
+  const existing = (s.leavingCertificate && s.leavingCertificate.certNo) ? normalizeLeavingCertificate(s.leavingCertificate) : null;
   let cert;
   if (existing) {
-    // Reprint: wohi Certificate No, form ki tafseel update ho sakti hai.
+    // Reprint: wohi serial (number + issue saal), form ki tafseel
+    // update ho sakti hai; date badal bhi jaye to serial nahi badalta.
     cert = { ...existing, date, conduct, reason, remarks, classLeaving, classAdmitted, reprintedAt: new Date().toISOString() };
   } else {
-    const maxSeq = data.students.reduce((m, x) => Math.max(m, parseInt(x.leavingCertificate && x.leavingCertificate.certSeq, 10) || 0), parseInt(data.leavingCertificateCounter, 10) || 0);
-    const seq = maxSeq + 1;
-    data.leavingCertificateCounter = seq;
+    const year = parseInt(date.slice(0, 4), 10);
+    let seq = (parseInt(counters[year], 10) || 0) + 1;
+    // Aik hi saal mein do bachon ka aik number kabhi na ho.
+    const used = new Set(data.students.map((x) => {
+      const c = x.leavingCertificate ? normalizeLeavingCertificate(x.leavingCertificate) : null;
+      return c && c.certYear === year ? c.certSeq : null;
+    }).filter(Boolean));
+    while (used.has(seq)) seq += 1;
+    counters[year] = seq;
+    data.leavingCertificateCounters = counters;
+    // Purana field bhi current saal ke counter ke sath sync rakho.
+    data.leavingCertificateCounter = parseInt(counters[new Date().getFullYear()], 10) || data.leavingCertificateCounter || 0;
     cert = {
-      certNo: 'MPS-' + String(seq).padStart(3, '0'),
+      certNo: formatCertNo(seq, year),
       certSeq: seq,
+      certYear: year,
       studentId: s.id,
       date, conduct, reason, remarks, classLeaving, classAdmitted,
       issuedAt: new Date().toISOString()
