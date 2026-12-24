@@ -50,10 +50,12 @@
   .wa{background:#22c55e;color:#fff;text-decoration:none;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;display:inline-block}
   .noWa{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;display:inline-block}
   .wa.big{padding:15px 22px;font-size:16px;font-weight:800;border-radius:12px;box-shadow:0 4px 0 #14532d}
-  #attSendBox{background:#f0fdf4;border:2px solid #16a34a;border-radius:16px;padding:14px;margin:14px 0}
+  #attSendBox,#bformMsgBox{background:#f0fdf4;border:2px solid #16a34a;border-radius:16px;padding:14px;margin:14px 0}
   .attSendTitle{font-size:17px;font-weight:900;color:#14532d;text-align:center}
   .attSendNote{font-size:13px;color:#374151;text-align:center;margin:6px 0 4px}
-  #attSendBox .card{background:#fff}
+  #attSendBox .card,#bformMsgBox .card{background:#fff}
+  .bformMsgHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .bformMsgHead .attSendTitle{flex:1}
   .pa{display:flex;gap:6px}
   .pa button{border:1px solid #bbb;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
   .pa button.selP{background:#16a34a;color:#fff;border-color:#16a34a}
@@ -585,6 +587,12 @@
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
   <div id="studentSearchWrap">
+  <div id="bformMsgWrap">
+    <div class="studentActions">
+      <button class="btn gold" id="bformMsgBtn" type="button">📲 B-Form Message (0)</button>
+    </div>
+    <div id="bformMsgBox" style="display:none"></div>
+  </div>
   <div class="pdPanel" id="promotePanel">
     <h3>🎓 New Session</h3>
     <p>Promote / Detain one by one har student card par hai. New session par yahan se sirf All School Promote hoga. Class 10 promote = Pass Out (data delete nahi hota). Galti ho jaye to Undo se akhri action wapas ho jayega.</p>
@@ -910,6 +918,9 @@ function goTab(name){
 }
 function showApp(){
   hideAttSendBox();
+  // Login badle to B-Form list band+saaf, taake staff ko parents ke
+  // number kabhi na dikhen. renderBformMsg staff par wrap hide karta hai.
+  try{ bformSentIds=new Set(); hideBformMsgBox(); renderBformMsg(); }catch(e){}
   document.getElementById('lock').style.display='none';
   document.querySelector('main').style.display='block';
   document.querySelector('nav').style.display='flex';
@@ -1266,6 +1277,76 @@ function isPassOut(s){ return s && s.status==='Pass Out'; }
 function isDropped(s){ return s && s.status==='Dropped'; }
 function isActiveStu(s){ return !isPassOut(s) && !isDropped(s); }
 function activeStudents(){ return allStudents.filter(isActiveStu); }
+// B-Form Message: sirf Active Non PEF students jin ka B-Form number
+// app mein khali/adhura hai (mukammal 13 digit nahi). PEF, Dropped aur
+// Pass Out is list/tadad mein nahi aate. Message auto nahi jata —
+// Principal list dekh kar har bachay ke samne khud Send Message dabata
+// hai. Staff ko ye button/list/number bilkul nahi dikhta.
+let bformBoxOpen=false;
+let bformSentIds=new Set();
+function bformMissingStudents(){
+  if(appRole==='staff') return [];
+  return activeStudents()
+    .filter(s=>(s.category||'Non PEF')!=='PEF' && String(s.bFormNo||'').replace(/[^0-9]/g,'').length!==13)
+    .sort((a,b)=>(CLASSES.indexOf(a.class)-CLASSES.indexOf(b.class)) || String(a.name||'').localeCompare(String(b.name||'')));
+}
+function bformMessage(s){
+  return 'السلام علیکم! آپ کے بچے '+s.name+' (کلاس '+s.class+') کا ب فارم ابھی تک اسکول ریکارڈ میں نہیں ہے۔ براہ کرم نادرا سے بچے کا ب فارم بنوا کر اسکول میں جمع کروا دیں، تاکہ بچے کا داخلہ PEF میں ہو سکے اور مفت تعلیم و مفت کتابوں کی سہولت ملتی رہے۔ ساتھ والد اور والدہ کے شناختی کارڈ کی کاپی بھی لے آئیں۔ شکریہ۔\nمدینہ پبلک اسکول، بستی کھوکھر آباد — رابطہ: 03052604160';
+}
+function bformWaAction(s,row){
+  if(validWa(s.whatsappNumber)){
+    const wa=document.createElement('a'); wa.className='wa big'; wa.target='_blank'; wa.rel='noopener';
+    wa.href='https://wa.me/'+toWa(s.whatsappNumber)+'?text='+encodeURIComponent(bformMessage(s));
+    wa.textContent=bformSentIds.has(s.id)?'Sent ✓':'📲 Send Message';
+    wa.setAttribute('aria-label','Send B-Form WhatsApp message to '+s.name+' parent');
+    // Sent nishan lag jaye, magar link waisa hi rahe taake dobara bhi bheja ja sakay.
+    wa.onclick=()=>{ bformSentIds.add(s.id); if(row) row.classList.add('sent'); wa.textContent='Sent ✓'; };
+    return wa;
+  }
+  const no=document.createElement('span'); no.className='noWa';
+  no.textContent='No WhatsApp No';
+  return no;
+}
+function hideBformMsgBox(){
+  bformBoxOpen=false;
+  const b=$('bformMsgBox');
+  if(b){ b.style.display='none'; b.innerHTML=''; }
+}
+function renderBformMsg(){
+  const wrap=$('bformMsgWrap'), btn=$('bformMsgBtn'), box=$('bformMsgBox');
+  if(!wrap || !btn || !box) return;
+  if(appRole==='staff'){ wrap.style.display='none'; hideBformMsgBox(); return; }
+  wrap.style.display='';
+  const list=bformMissingStudents();
+  btn.textContent='📲 B-Form Message ('+list.length+')';
+  if(!bformBoxOpen){ box.style.display='none'; box.innerHTML=''; return; }
+  box.innerHTML=''; box.style.display='block';
+  const head=document.createElement('div'); head.className='bformMsgHead';
+  const title=document.createElement('div'); title.className='attSendTitle';
+  title.textContent=list.length?('📲 B-Form Message — Non PEF: '+list.length):'✅ All Non PEF students have B-Form ✓';
+  const close=document.createElement('button'); close.className='btn grey small'; close.type='button'; close.textContent='✕ Close';
+  close.onclick=()=>hideBformMsgBox();
+  head.appendChild(title); head.appendChild(close); box.appendChild(head);
+  if(!list.length) return;
+  const note=document.createElement('div'); note.className='attSendNote';
+  note.textContent='List dekh kar har bachay ke samne Send Message dabayen — WhatsApp khulay ga, Urdu message tayyar likha hoga, sirf send dabana hai.';
+  box.appendChild(note);
+  list.forEach(s=>{
+    const row=document.createElement('div'); row.className='card'+(bformSentIds.has(s.id)?' sent':'');
+    const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
+    info.querySelector('b').textContent=s.name+' — Class '+s.class;
+    info.querySelector('small').textContent='Father: '+(s.fatherName||'-')+(validWa(s.whatsappNumber)?' | WhatsApp: '+s.whatsappNumber:'');
+    row.appendChild(info);
+    row.appendChild(bformWaAction(s,row));
+    box.appendChild(row);
+  });
+}
+$('bformMsgBtn').addEventListener('click',()=>{
+  if(appRole==='staff') return;
+  bformBoxOpen=!bformBoxOpen;
+  renderBformMsg();
+  if(bformBoxOpen){ try{ $('bformMsgBox').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} }
+});
 function fmtDropDate(v){ const d=new Date(v); return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
 function nextClassOf(cls){ const i=CLASSES.indexOf(cls); return i>=0 && i<CLASSES.length-1 ? CLASSES[i+1] : null; }
 async function loadStudents(){
@@ -1273,6 +1354,10 @@ async function loadStudents(){
   allStudents = await api('/api/students');
   renderClassCounts();
   renderStudents();
+  // B-Form tadad/list fresh data se: B-Form likh dein ya category PEF
+  // kar dein to bacha khud nikal jata hai, naya Non PEF baghair B-Form
+  // add ho to tadad barh jati hai.
+  try{ renderBformMsg(); }catch(e){}
   // Payment counts bhi fresh data se (manual counts reset, Calculate dobara).
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
   try{ loadTodayGraph(); }catch(e){}
@@ -3409,6 +3494,8 @@ function renderAiStudents(){
   const dropped=allStudents.filter(isDropped).length;
   const lines=[];
   if(dupRegs.length) lines.push('⚠️ Duplicate Reg No: '+dupRegs.length+' ('+dupRegs.slice(0,2).join(', ')+(dupRegs.length>2?' +'+(dupRegs.length-2)+' more':'')+')');
+  const bformMissing=bformMissingStudents().length;
+  if(bformMissing>0) lines.push('📄 B-Form Missing (Non PEF): '+bformMissing);
   if(noWa>0) lines.push('📲 No WhatsApp No: '+noWa);
   if(docsPending>0) lines.push('📋 Documents Pending: '+docsPending);
   if(!lines.length) lines.push('✅ All good ✓');
