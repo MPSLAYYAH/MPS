@@ -337,6 +337,13 @@
   .pendBtns{display:flex;flex-direction:column;gap:8px;flex:none}
   .pendBtns .btn{margin-top:0;padding:10px 14px}
   .btn.reject{background:#dc2626;color:#fff}
+  /* AI Assistant cards (har page, halka purple/blue) */
+  .aiCard{max-width:760px;margin:12px auto;padding:11px 14px;border-radius:16px;border:1.5px solid #c4b5fd;background:linear-gradient(135deg,#f5f3ff,#eff6ff);box-shadow:0 4px 0 #ddd6fe,0 8px 18px #7c3aed14;text-align:left}
+  .aiCard h3{margin:0 0 5px;font-size:15px;color:#6d28d9;text-align:left;text-shadow:none}
+  .aiCard ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#334155}
+  .aiCard li{margin:1px 0}
+  .aiCard .aiOk{color:#166534;font-weight:800}
+  @media(max-width:560px){.aiCard{padding:10px 12px;margin:10px auto}.aiCard ul{font-size:13px}}
   @media(max-width:560px){header h1{font-size:20px}h2{font-size:20px}h3,#payment h3,.aiNoticePanel h3{font-size:16px}.studentActions .btn,.staffActions .btn,.payActions .btn{font-size:14px;padding:10px 12px}}
 </style>
 </head>
@@ -413,6 +420,7 @@
 
 <section id="home" class="active">
   <h2>🏠 Home</h2>
+  <div class="aiCard" id="aiHome"></div>
   <div class="homeInfo">
     <h3>Madina Public School</h3>
     <p class="motto">Building Nation With Quality Education</p>
@@ -433,6 +441,7 @@
 </section>
 <section id="booklet">
   <h2>SIS Booklet</h2>
+  <div class="aiCard" id="aiBooklet"></div>
   <p class="payNote">Just For Your Information</p>
   <div class="studentActions" id="sisUploadWrap" style="display:none">
     <button class="btn gold" id="uploadSisBtn" type="button">Upload SIS Booklet</button>
@@ -447,6 +456,7 @@
 </section>
 <section id="students">
   <h2>Students</h2>
+  <div class="aiCard" id="aiStudents"></div>
   <div class="studentActions">
     <button class="btn" id="toggleAddStudent" type="button">Add Student</button>
   </div>
@@ -511,6 +521,7 @@
 </section>
 <section id="attendance">
   <h2>Daily Attendance</h2>
+  <div class="aiCard" id="aiAttendance"></div>
   <div id="todayGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:10px 0;text-align:center">
     <div style="font-weight:bold;font-size:15px">📊 Today's Attendance</div>
     <div id="todayDonut"></div>
@@ -549,6 +560,7 @@
 </section>
 <section id="absent">
   <h2>Absent Students — WhatsApp</h2>
+  <div class="aiCard" id="aiAbsent"></div>
   <div class="row">
     <div><label>Date</label><input type="date" id="absDate"></div>
     <div><label>Class (optional)</label><select id="absClass"><option value="">All Classes</option></select></div>
@@ -564,7 +576,7 @@
 <section id="notice">
   <h2>Notice</h2>
   <div class="aiNoticePanel">
-    <h3>✨ AI Notice Writer</h3>
+    <h3>✨ AI Assistant — AI Notice Writer</h3>
     <p class="aiNote">Upar short message likhein — AI usay Urdu aur English dono mein proper message bana dega. Phir jo version chahiye select karke OK dabayen.</p>
     <label>Short Message Likhein (Roman Urdu / Urdu / English)</label>
     <textarea id="aiNoticeCustom" rows="4" placeholder="e.g. Kal barish ki wajah se school band rahe ga. Bachay ghar par parhai karein."></textarea>
@@ -610,6 +622,7 @@
   </div>
 </section>
 <section id="staff">
+  <div class="aiCard" id="aiStaff"></div>
   <div class="staffActions">
     <button class="btn gold" id="toggleAddStaff" type="button">Add Staff</button>
   </div>
@@ -673,6 +686,7 @@
 </section>
 <section id="payment">
   <h2>PEF Monthly Payment</h2>
+  <div class="aiCard" id="aiPayment"></div>
   <p class="payNote">Students come automatically from the <b>PEF Students</b> in the app, class wise. If the app data is not complete yet, change any Students count yourself, then press <b>Calculate</b> at the end to generate the payment.</p>
   <div class="payControls">
     <label>📅 Select Month</label>
@@ -771,6 +785,9 @@ function showApp(){
   });
   if(staffOnly) loadMyHazriStaff();
   if($('promotePanel')) $('promotePanel').style.display = staffOnly ? 'none' : '';
+  // AI cards: staff ko sirf Attendance/Absent insight, baqi Principal only
+  ['aiHome','aiStudents','aiStaff','aiBooklet','aiPayment'].forEach(id=>{ if($(id)) $(id).style.display = staffOnly ? 'none' : ''; });
+  try{ renderAllAi(); aiLoadTodayAttendance(); if(!staffOnly) aiLoadPendingCount(); }catch(e){}
   if($('staffSalaryWrap')) $('staffSalaryWrap').style.display = staffOnly ? 'none' : 'block';
   if(staffOnly){ goTab('attendance'); } else { goTab('home'); loadStaff(); }
 }
@@ -838,6 +855,7 @@ function sisApplyBookletVisibility(){
   if($('sisDoneBadge')) $('sisDoneBadge').style.display=sisBookletDone?'':'none';
   if($('sisResetWrap')) $('sisResetWrap').style.display=(!staff&&sisBookletDone)?'flex':'none';
   renderBookletDetails();
+  try{ renderAiBooklet(); }catch(e){}
 }
 async function resetBookletPage(){
   if(!confirm('Reset karne se Booklet page ka data hat jayega aur new upload option aa jayega. App ke students data par koi asar nahi parega. Reset karein?')) return;
@@ -996,6 +1014,7 @@ async function loadStudents(){
   try{ payCounts=null; payGenerated=false; renderPayment(); }catch(e){}
   try{ loadTodayGraph(); }catch(e){}
   try{ refreshUndoBtn(); }catch(e){}
+  try{ renderAllAi(); aiLoadTodayAttendance(); aiLoadPendingCount(); }catch(e){}
 }
 function renderClassCounts(){
   renderHomeTotals();
@@ -1082,6 +1101,7 @@ function renderBookletDetails(){
     const g=bookletPrintGroups[btn.dataset.group];
     if(g) printBookletList(g.list,g.title);
   }));
+  try{ renderAiBooklet(); }catch(e){}
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
 
@@ -1402,6 +1422,7 @@ async function loadTodayGraph(){
       {label:'Absent',value:absent,color:'#dc2626',legend:'Absent: '+absent}
     ],pct+'%','PRESENT');
     $('todayCounts').textContent='Present: '+present+' | Absent: '+absent+' | Total Students: '+total;
+    if(date===today()){ aiTodayAtt={date:date,records:r.records||[]}; try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){} }
   }catch(e){}
 }
 $('attDate').addEventListener('change', loadTodayGraph);
@@ -1465,6 +1486,7 @@ $('loadAbs').addEventListener('click', async()=>{
   loadAbsentGraph();
   const date=$('absDate').value, cls=$('absClass').value;
   const list = await api('/api/absent?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
+  aiAbsentList={date:date,cls:cls,list:list}; try{ renderAiAbsent(); }catch(e){}
   const box=$('absList'); box.innerHTML = list.length ? '' : '<p>No absent students for this date.</p>';
   list.forEach(s=>{
     const d=document.createElement('div'); d.className='card';
@@ -1726,6 +1748,7 @@ function renderSalSummary(){
     d.append(info,del);
     box.appendChild(d);
   });
+  try{ renderAiStaff(); }catch(e){}
 }
 async function addSalPayment(){
   const staffId=$('salPayStaff').value;
@@ -1846,8 +1869,9 @@ $('gpsSubmit').addEventListener('click', async()=>{
 async function loadPendingGps(){
   if(appRole==='staff' || !$('pendList')) return;
   let pending=[];
-  try{ const d=await api('/api/staff-salary/gps-pending'); pending=d.pending||[]; }
-  catch(e){ $('pendMsg').textContent='Pending hazri load nahi ho saki: '+e.message; }
+  try{ const d=await api('/api/staff-salary/gps-pending'); pending=d.pending||[]; aiPendingCount=pending.length; }
+  catch(e){ aiPendingCount=null; $('pendMsg').textContent='Pending hazri load nahi ho saki: '+e.message; }
+  try{ renderAiHome(); renderAiStaff(); }catch(e){}
   const box=$('pendList'); box.innerHTML='';
   if(!pending.length){
     const p=document.createElement('p'); p.className='salNote';
@@ -1968,6 +1992,7 @@ function renderPayment(){
   if($('savePayment')) $('savePayment').style.display = payGenerated ? '' : 'none';
   $('payTotalValue').textContent = payGenerated ? fmtRs(calc.total) : '';
   $('payTotalSub').textContent = payGenerated ? ((payMonthLabel()?payMonthLabel()+' — ':'')+'Total Students: '+calc.totalStudents+' | Paid Students: '+calc.totalPaid) : '';
+  try{ renderAiPayment(); }catch(e){}
 }
 function printPaymentSheet(){
   if(!payGenerated){ $('payMsg').textContent='Press Calculate Payment first, then print the payment sheet.'; return; }
@@ -1996,9 +2021,10 @@ let payRecords = [];
 let paySelectedMonth = '';
 async function loadPaymentRecords(){
   if(appRole==='staff' || !$('payRecordList')) return;
-  try{ payRecords = await api('/api/payments'); }
-  catch(e){ payRecords = []; $('payMsg').textContent='Saved payment records load nahi ho sakay: '+e.message; }
+  try{ payRecords = await api('/api/payments'); aiPayRecordsLoaded=true; }
+  catch(e){ payRecords = []; aiPayRecordsLoaded=false; $('payMsg').textContent='Saved payment records load nahi ho sakay: '+e.message; }
   renderPaymentRecords();
+  try{ renderAiPayment(); }catch(e){}
 }
 function renderPaymentRecords(){
   const box=$('payRecordList'); if(!box) return;
@@ -2369,6 +2395,214 @@ $('aiNoticeOk').addEventListener('click',()=>{
   $('noticeMsg').textContent='Ab select karein message kis ko karna hai: Staff, Parents, All School ya Class. Phir "Make Send List" dabayen.';
   $('noticeSendWrap').scrollIntoView({behavior:'smooth',block:'start'});
 });
+
+// ---- AI Assistant cards (har page) ----
+// Koi paid API/key nahi: insight sirf app ke maujooda data ke hisab se
+// banti hai. Data na ho to saaf "data nahi hai" likha jata hai, andaza
+// sirf Payment par wazeh "andaza" likh kar diya jata hai.
+let aiTodayAtt = null;      // {date, records:[{studentId,class,status}]}
+let aiAbsentList = null;    // {date, cls, list} — Absent page par load ki gayi list
+let aiPendingCount = null;  // staff GPS pending tadad (null = data nahi mila)
+let aiPayRecordsLoaded = false;
+function aiSet(id,title,lines){
+  const box=$(id); if(!box) return;
+  box.innerHTML='<h3>'+escHtml(title)+'</h3><ul>'
+    + lines.map(l=>'<li>'+escHtml(l)+'</li>').join('') + '</ul>';
+}
+function aiDocsBaqi(s){
+  return (s.category||'Non PEF')!=='PEF'
+    && !(s.docPhoto===true && s.docBFormCopy===true && s.docFatherCnicCopy===true);
+}
+function aiHasWa(s){ return toWa(s && s.whatsappNumber).length>=10; }
+function aiDuplicateRegs(active){
+  const seen={}, dups={};
+  active.forEach(s=>{
+    const reg=String(s.registrationNo||'').trim().toLowerCase();
+    if(!reg) return;
+    if(seen[reg]) dups[reg]=(dups[reg]||1)+1; else seen[reg]=1;
+  });
+  return dups; // {reg: total students}
+}
+function aiAttCounts(){
+  if(!aiTodayAtt) return null;
+  const recs=aiTodayAtt.records||[];
+  const present=recs.filter(r=>r.status==='Present').length;
+  const absent=recs.filter(r=>r.status==='Absent').length;
+  return {total:recs.length,present:present,absent:absent,marked:present+absent,records:recs};
+}
+async function aiLoadTodayAttendance(){
+  if(!appToken) return;
+  try{
+    const r=await api('/api/attendance?date='+today());
+    aiTodayAtt={date:today(),records:r.records||[]};
+  }catch(e){ aiTodayAtt=null; }
+  try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){}
+}
+async function aiLoadPendingCount(){
+  if(appRole==='staff' || !appToken) return;
+  try{ const d=await api('/api/staff-salary/gps-pending'); aiPendingCount=(d.pending||[]).length; }
+  catch(e){ aiPendingCount=null; }
+  try{ renderAiHome(); renderAiStaff(); }catch(e){}
+}
+function renderAiHome(){
+  if(appRole==='staff') return;
+  const active=activeStudents();
+  const pef=active.filter(s=>(s.category||'Non PEF')==='PEF').length;
+  const dropped=allStudents.filter(isDropped).length;
+  const passOut=allStudents.filter(isPassOut).length;
+  const docsBaqi=active.filter(aiDocsBaqi).length;
+  const dupCount=Object.keys(aiDuplicateRegs(active)).length;
+  const att=aiAttCounts();
+  const lines=[];
+  // Sab se aham alerts pehle (zyada se zyada 3), phir summary line
+  if(aiPendingCount>0) lines.push('⚠️ '+aiPendingCount+' staff GPS hazri Pending hai — Staff page mein Accept/Reject karein.');
+  if(att && att.marked>0) lines.push('📅 Aaj Present '+att.present+', Absent '+att.absent+' ('+Math.round(att.present/att.marked*100)+'% present, '+att.marked+'/'+att.total+' ki attendance lagi).');
+  else if(att) lines.push('📅 Aaj attendance nahi lagi.');
+  else lines.push('📅 Aaj ki attendance ka data nahi mila.');
+  if(docsBaqi>0 && lines.length<3) lines.push('📋 '+docsBaqi+' Non PEF students ke documents baqi hain.');
+  if(dupCount>0 && lines.length<3) lines.push('⚠️ '+dupCount+' Reg No duplicate hain — Students page par AI Check dekhein.');
+  lines.push('👥 Active Students '+active.length+' (PEF '+pef+' | Non PEF '+(active.length-pef)+') | 🚫 Dropped '+dropped+' | 🎓 Pass Out '+passOut+'.');
+  aiSet('aiHome','✨ AI School Summary',lines.slice(0,4));
+}
+function renderAiStudents(){
+  if(appRole==='staff') return;
+  const active=activeStudents();
+  if(!allStudents.length){
+    aiSet('aiStudents','✨ AI Check',['Students ka data nahi hai — pehle Add Student se students add karein.']);
+    return;
+  }
+  const dups=aiDuplicateRegs(active);
+  const dupRegs=Object.keys(dups);
+  const noWa=active.filter(s=>!aiHasWa(s)).length;
+  const docsBaqi=active.filter(aiDocsBaqi).length;
+  const dropped=allStudents.filter(isDropped).length;
+  const lines=[];
+  if(dupRegs.length) lines.push('⚠️ Duplicate Reg No: '+dupRegs.slice(0,3).map(r=>r+' ('+dups[r]+' students)').join(', ')+(dupRegs.length>3?' aur '+(dupRegs.length-3)+' aur':'')+' — theek kar lein.');
+  if(noWa>0) lines.push('📲 '+noWa+' active students ka WhatsApp number nahi hai — absent message nahi ja sakay ga.');
+  if(docsBaqi>0) lines.push('📋 '+docsBaqi+' Non PEF students ke documents incomplete hain (Photo / B-Form Copy / Father CNIC Copy).');
+  if(!lines.length) lines.push('Sab theek hai ✓ Duplicate Reg No nahi, sab ke WhatsApp number hain, Non PEF documents complete hain.');
+  lines.push('🚫 Dropped students: '+dropped+' (search mein Dropped Students filter se check/restore ho sakte hain).');
+  aiSet('aiStudents','✨ AI Check',lines);
+}
+function renderAiAttendance(){
+  const att=aiAttCounts();
+  if(!att){ aiSet('aiAttendance','✨ AI Insight',['Aaj ki attendance ka data nahi mila.']); return; }
+  if(!att.marked){ aiSet('aiAttendance','✨ AI Insight',['Aaj attendance nahi lagi — class select karke Load Class se hazri lagayen.']); return; }
+  const lines=['📅 Aaj Present '+att.present+', Absent '+att.absent+' — '+Math.round(att.present/att.marked*100)+'% present ('+att.marked+'/'+att.total+' students ki attendance lagi).'];
+  const byClass={};
+  att.records.filter(r=>r.status==='Absent').forEach(r=>{
+    let cls=r.class;
+    if(!cls){ const st=allStudents.find(s=>s.id===r.studentId); cls=st?st.class:''; }
+    if(cls) byClass[cls]=(byClass[cls]||0)+1;
+  });
+  const entries=Object.entries(byClass).sort((a,b)=>b[1]-a[1]);
+  if(entries.length){
+    const top=entries[0][1];
+    const topClasses=entries.filter(e=>e[1]===top).map(e=>'Class '+e[0]);
+    lines.push('📌 Sab se zyada absent: '+topClasses.join(', ')+' ('+top+' absent).');
+  } else lines.push('🎉 Aaj koi absent nahi hai.');
+  aiSet('aiAttendance','✨ AI Insight',lines);
+}
+function renderAiAbsent(){
+  let list=null, label='Aaj';
+  if(aiAbsentList && Array.isArray(aiAbsentList.list)){
+    list=aiAbsentList.list;
+    label=(aiAbsentList.date===today()?'Aaj':aiAbsentList.date)+(aiAbsentList.cls?' Class '+aiAbsentList.cls:'');
+  } else if(aiTodayAtt){
+    const absentIds=new Set(aiTodayAtt.records.filter(r=>r.status==='Absent').map(r=>r.studentId));
+    list=allStudents.filter(s=>absentIds.has(s.id));
+    if(appRole==='staff' && !allStudents.length){
+      aiSet('aiAbsent','✨ AI Insight',['Aaj absent students: '+absentIds.size+'. WhatsApp number ki tafseel Principal login mein milti hai.']);
+      return;
+    }
+  }
+  if(!list){ aiSet('aiAbsent','✨ AI Insight',['Absent ka data nahi mila — date select karke Show Absent List dabayen.']); return; }
+  if(!list.length){ aiSet('aiAbsent','✨ AI Insight',[label+' koi absent student nahi hai 🎉']); return; }
+  const withWa=list.filter(aiHasWa).length;
+  const lines=['📲 '+label+' total absent: '+list.length+'.',
+    '✅ '+withWa+' ke WhatsApp number hain — inhein message bhej sakte hain.'];
+  if(list.length-withWa>0) lines.push('⚠️ '+(list.length-withWa)+' ke WhatsApp number nahi hain — pehle Students mein number add karein.');
+  aiSet('aiAbsent','✨ AI Insight',lines);
+}
+function renderAiStaff(){
+  if(appRole==='staff') return;
+  const lines=[];
+  if(aiPendingCount===null) lines.push('⏳ Pending GPS hazri ka data nahi mila.');
+  else if(aiPendingCount>0) lines.push('⏳ '+aiPendingCount+' staff GPS hazri Pending hai — neeche Accept/Reject karein.');
+  else lines.push('⏳ Koi Pending GPS hazri nahi hai ✓');
+  const rows=(salSummary && salSummary.rows)||[];
+  if(!rows.length){
+    lines.push('💰 Salary ka data nahi hai — staff ki Monthly Salary set karein to hisab yahan ayega.');
+  } else {
+    const over=rows.filter(r=>(r.chuttiyan||0)>2);
+    if(over.length) lines.push('🏖 Is mahine 2 se zyada chutti walay: '+over.map(r=>r.name+' ('+r.chuttiyan+' chuttiyan)').join(', ')+' — extra par katoti lagi hai.');
+    else lines.push('🏖 Is mahine kisi staff ki chuttiyan 2 se zyada nahi hain ✓');
+    const t=salSummary.totals||{};
+    if((t.salary||0)>0) lines.push('💰 Is mahine total salary baqi rakam: '+fmtRs(t.baqi||0)+((t.baqi||0)<0?' (staff ne net pay se zyada le li hai)':'')+'.');
+    else lines.push('💰 Salary set nahi hai, is liye baqi rakam ka hisab nahi ban sakta.');
+  }
+  aiSet('aiStaff','✨ AI Alert',lines);
+}
+function aiCanonicalStatus(v){
+  const raw=String(v||'').trim(); if(!raw) return 'Not Set';
+  const key=raw.toLowerCase().replace(/[^a-z]/g,'');
+  if(key==='absentnotverified') return 'Absent/Not Verified';
+  if(key==='notavailablenotavailable') return 'Not Available/Not Available';
+  if(key==='presentverify'||key==='presentverified') return 'Present/Verify';
+  return raw;
+}
+function renderAiBooklet(){
+  if(appRole==='staff') return;
+  const list=bookletData||[];
+  if(!sisBookletDone || !list.length){
+    aiSet('aiBooklet','✨ AI Summary',['Booklet ka data nahi hai — SIS Booklet upload karein to status summary yahan ayegi.']);
+    return;
+  }
+  const absentList=list.filter(s=>aiCanonicalStatus(s.lastStatus)==='Absent/Not Verified');
+  const lines=['📖 Booklet total students: '+list.length+' | 🚫 Absent/Not Verified: '+absentList.length+'.'];
+  if(absentList.length){
+    const byClass={};
+    absentList.forEach(s=>{ const c=s.class||'—'; byClass[c]=(byClass[c]||0)+1; });
+    const entries=Object.entries(byClass).sort((a,b)=>b[1]-a[1]);
+    const top=entries[0][1];
+    const topClasses=entries.filter(e=>e[1]===top).map(e=>'Class '+e[0]);
+    lines.push('📌 Sab se zyada Absent/Not Verified: '+topClasses.join(', ')+' ('+top+' students) — in par khaas tawajjo dein.');
+  } else lines.push('🎉 Booklet mein koi Absent/Not Verified student nahi hai.');
+  aiSet('aiBooklet','✨ AI Summary',lines);
+}
+function renderAiPayment(){
+  if(appRole==='staff') return;
+  const counts=payCounts || payAppCounts();
+  const calc=payCalculate(counts);
+  const lines=[];
+  if(!calc.totalStudents){
+    lines.push('PEF students ka data nahi hai — Students mein PEF category ke students add karein, ya counts khud likhein.');
+  } else {
+    lines.push('🎓 PEF students total: '+calc.totalStudents+' (paid students andazan '+calc.totalPaid+').');
+    lines.push('💰 Andazan payment: '+fmtRs(calc.total)+(payCounts?' (manual counts par)':' (app ke PEF students par)')+' — pakki rakam Calculate Payment dabane se ayegi.');
+  }
+  if(!aiPayRecordsLoaded){
+    lines.push('📚 Pichle saved mahine ka record abhi load nahi hua.');
+  } else {
+    const month=$('payMonth').value || today().slice(0,7);
+    const prev=(payRecords||[]).filter(r=>String(r.month)<month)
+      .sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0];
+    if(prev && calc.totalStudents){
+      const diff=calc.total-Number(prev.total||0);
+      lines.push('📚 Pichla saved mahina '+payMonthLabel(prev.month)+': '+fmtRs(prev.total)+' — is andazay se farq: '+(diff===0?'koi farq nahi':(diff>0?fmtRs(diff)+' zyada':fmtRs(-diff)+' kam'))+'.');
+    } else if(!prev) lines.push('📚 Pichla saved payment record nahi hai.');
+  }
+  aiSet('aiPayment','✨ AI Note',lines);
+}
+function renderAllAi(){
+  try{ renderAiHome(); }catch(e){}
+  try{ renderAiStudents(); }catch(e){}
+  try{ renderAiAttendance(); }catch(e){}
+  try{ renderAiAbsent(); }catch(e){}
+  try{ renderAiStaff(); }catch(e){}
+  try{ renderAiBooklet(); }catch(e){}
+  try{ renderAiPayment(); }catch(e){}
+}
 checkAuth();
 </script>
 </body>

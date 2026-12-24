@@ -793,7 +793,9 @@ app.get('/api/attendance', (req, res) => {
   if (cls) students = students.filter((s) => s.class === cls);
   res.json({
     date,
-    records: students.map((s) => ({ studentId: s.id, status: day[s.id] || '' })),
+    // class bhi bheja jata hai taake Attendance AI insight staff login par
+    // bhi sab se zyada absent wali class bata sakay (koi sensitive data nahi)
+    records: students.map((s) => ({ studentId: s.id, class: s.class, status: day[s.id] || '' })),
   });
 });
 
