@@ -618,10 +618,11 @@ function showApp(){
   document.querySelectorAll('nav button[data-tab]').forEach(b=>{
     b.style.display = (staffOnly && b.dataset.tab !== 'attendance') ? 'none' : '';
   });
-  if(staffOnly){ goTab('attendance'); } else { goTab('home'); }
+  if(staffOnly){ goTab('attendance'); } else { goTab('home'); loadStaff(); }
 }
 async function api(url, opts){
   opts = opts || {};
+  opts.cache = opts.cache || 'no-store';
   opts.headers = Object.assign({}, opts.headers || {}, appToken ? {'x-app-token': appToken} : {});
   const r = await fetch(url, opts);
   if(r.status===401){ appToken=''; appRole=''; localStorage.removeItem('mps_token'); localStorage.removeItem('mps_role'); showLock('PIN required. Please enter the school PIN.'); throw new Error('PIN required'); }
@@ -1232,8 +1233,22 @@ function showStaffView(view){ const form=view==='form'; $('staffFormWrap').style
 function showStaffForm(show){ showStaffView(show?'form':'list'); }
 $('toggleAddStaff').addEventListener('click',()=>{ const open=$('staffFormWrap').style.display!=='none'; if(open){ showStaffView('list'); loadStaff(); } else { if(!$('staffId').value){ $('staffFormTitle').textContent='Add Staff'; } showStaffView('form'); } });
 async function loadStaff(){
-  staffMembers = await api('/api/staff');
-  const box = $('staffList'); box.innerHTML = staffMembers.length ? '' : '<p>No staff added yet.</p>';
+  const box = $('staffList');
+  try{
+    const list = await api('/api/staff');
+    if(!Array.isArray(list)) throw new Error('Staff list load nahi ho saki.');
+    staffMembers = list.filter(s=>s && String(s.name||'').trim());
+  }catch(e){
+    // Pehle error par list khali reh jati thi aur wajah nazar nahi aati thi.
+    box.innerHTML='';
+    const p=document.createElement('p');
+    p.textContent='Staff list load nahi ho saki. Internet check karke dobara try karein.';
+    const rb=document.createElement('button'); rb.className='btn small gold'; rb.type='button';
+    rb.textContent='↻ Dobara Try Karein'; rb.onclick=()=>loadStaff();
+    box.appendChild(p); box.appendChild(rb);
+    return;
+  }
+  box.innerHTML = staffMembers.length ? '' : '<p>No staff added yet.</p>';
   const grid=document.createElement('div'); grid.className='staffGrid'; box.appendChild(grid);
   staffMembers.forEach(s=>{
     const d=document.createElement('div'); d.className='staffCard'+(s.gender==='Female'?' female':'');
@@ -1241,7 +1256,7 @@ async function loadStaff(){
     const nm=document.createElement('b'); nm.textContent=s.name;
     const rl=document.createElement('small'); rl.textContent=(s.role||'')+(s.gender?(' • '+s.gender):'');
     const dt=document.createElement('small'); dt.textContent=(s.classIncharge?('Class Incharge: '+s.classIncharge+' | '):'')+'WhatsApp: '+(s.whatsappNumber||'No number');
-    d.append(icon,nm,rl,dt);
+    d.appendChild(icon); d.appendChild(nm); d.appendChild(rl); d.appendChild(dt);
     const acts=document.createElement('div'); acts.className='acts';
     if(s.whatsappNumber){
       const a=document.createElement('a'); a.className='wa'; a.target='_blank'; a.rel='noopener';
@@ -1252,7 +1267,7 @@ async function loadStaff(){
     eb.onclick=()=>{ $('staffId').value=s.id; $('sName').value=s.name; $('sRole').value=s.role||''; $('sGender').value=s.gender||''; $('sWa').value=s.whatsappNumber||''; $('sClassIncharge').value=s.classIncharge||''; $('staffFormTitle').textContent='Update Staff — '+s.name; $('cancelStaffEdit').style.display='inline-block'; $('staffMsg').textContent='Staff data form mein aa gaya hai — change karke Save Staff dabayen.'; showStaffForm(true); $('staffFormTitle').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('sName').focus(),400); };
     const db=document.createElement('button'); db.className='btn small red'; db.textContent='Resign';
     db.onclick=async()=>{ if(confirm('Resign '+s.name+'? Staff list se hat jayega.')){ await api('/api/staff/'+s.id,{method:'DELETE'}); loadStaff(); } };
-    acts.append(eb,db); d.appendChild(acts); grid.appendChild(d);
+    acts.appendChild(eb); acts.appendChild(db); d.appendChild(acts); grid.appendChild(d);
   });
 }
 $('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });

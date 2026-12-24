@@ -61,38 +61,83 @@ function inferredCategory(st) {
   if (st && (st.source === 'SIS Booklet' || st.nadraStatus || st.lastStatus || st.subjectGroup)) return 'PEF';
   return 'Non PEF';
 }
+const DATA_BACKUP_FILE = DATA_FILE + '.bak';
+function readDataFile(file) {
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid data file');
+  return parsed;
+}
 function loadData() {
+  let parsed = null;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     if (!fs.existsSync(DATA_FILE)) {
-      const empty = { students: [], attendance: {}, staff: DEFAULT_STAFF };
-      fs.writeFileSync(DATA_FILE, JSON.stringify(empty, null, 2));
+      const empty = { students: [], attendance: {}, staff: DEFAULT_STAFF.map(s => ({ ...s })), staffSeeded: true };
+      try { saveData(empty); } catch (e) { /* still return seeded staff below */ }
       return empty;
     }
-    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    try {
+      parsed = readDataFile(DATA_FILE);
+    } catch (e) {
+      // Main file unreadable/corrupt: recover last good backup instead of
+      // returning empty students/staff (that made the Staff list blank).
+      try { parsed = readDataFile(DATA_BACKUP_FILE); } catch (e2) { parsed = null; }
+      if (!parsed) {
+        return { students: [], attendance: {}, staff: DEFAULT_STAFF.map(s => ({ ...s })), staffSeeded: true };
+      }
+    }
     if (!Array.isArray(parsed.students)) parsed.students = [];
     if (!Array.isArray(parsed.staff)) parsed.staff = [];
     if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
     let migrated = false;
+    parsed.students = parsed.students.filter(st => st && typeof st === 'object');
     parsed.students.forEach((st) => {
       const cat = inferredCategory(st);
       if (st.category !== cat) { st.category = cat; migrated = true; }
       if (!st.source) { st.source = cat === 'PEF' ? 'SIS Booklet' : 'Manual'; migrated = true; }
-      if (cat === 'Non PEF' && (st.subjectGroup || st.nadraStatus || st.lastStatus)) {
-        // Keep old values in data; the app hides PEF-only fields for Non PEF.
+    });
+    // Staff: drop only broken entries, keep every added staff member and
+    // their edited details/WhatsApp. Until staffSeeded is set, merge back
+    // any of the original 13 who are missing (by id or name) so the Staff
+    // list always shows them; after that, Resign stays resigned.
+    const staffBefore = parsed.staff.length;
+    parsed.staff = parsed.staff.filter(m => m && typeof m === 'object' && String(m.name || '').trim());
+    if (parsed.staff.length !== staffBefore) migrated = true;
+    if (!parsed.staffSeeded) {
+      DEFAULT_STAFF.forEach(d => {
+        const exists = parsed.staff.some(m => m.id === d.id ||
+          String(m.name).trim().toLowerCase() === d.name.toLowerCase());
+        if (!exists) { parsed.staff.push({ ...d }); migrated = true; }
+      });
+      parsed.staffSeeded = true;
+      migrated = true;
+    }
+    parsed.staff.forEach(m => {
+      if (!m.gender) {
+        const d = DEFAULT_STAFF.find(x => x.id === m.id ||
+          String(m.name).trim().toLowerCase() === x.name.toLowerCase());
+        if (d) { m.gender = d.gender; migrated = true; }
       }
     });
-    if (parsed.staff.length === 0) { parsed.staff = DEFAULT_STAFF; migrated = true; }
-    parsed.staff.forEach(m=>{ if(!m.gender){ const d=DEFAULT_STAFF.find(x=>x.id===m.id); if(d){ m.gender=d.gender; migrated=true; } } });
-    if (migrated) fs.writeFileSync(DATA_FILE, JSON.stringify(parsed, null, 2));
+    if (migrated) {
+      // A failed migration write must not throw away the loaded data.
+      try { saveData(parsed); } catch (e) { /* return parsed anyway */ }
+    }
     return parsed;
   } catch (e) {
-    return { students: [], attendance: {}, staff: [] };
+    if (parsed) return parsed;
+    return { students: [], attendance: {}, staff: DEFAULT_STAFF.map(s => ({ ...s })), staffSeeded: true };
   }
 }
 
 function saveData(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = DATA_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  // Keep the previous good file as backup, then replace atomically so a
+  // crash mid-write can never leave a half-written data.json behind.
+  try { if (fs.existsSync(DATA_FILE)) fs.copyFileSync(DATA_FILE, DATA_BACKUP_FILE); } catch (e) {}
+  fs.renameSync(tmp, DATA_FILE);
 }
 
 // SIS Booklet page is INFORMATION ONLY (Principal's instruction 2026-12-23):
@@ -625,7 +670,8 @@ app.get('/api/attendance-report', requirePrincipal, (req, res) => {
 // ---- Staff (separate from students) ----
 app.get('/api/staff', requirePrincipal, (req, res) => {
   const data = loadData();
-  res.json((data.staff || []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
+  res.set('Cache-Control', 'no-store');
+  res.json((Array.isArray(data.staff) ? data.staff : []).map(s => ({ ...s, waNumber: toWaNumber(s.whatsappNumber) })));
 });
 app.post('/api/staff', requirePrincipal, (req, res) => {
   const { name, gender, role, whatsappNumber, classIncharge } = req.body || {};
