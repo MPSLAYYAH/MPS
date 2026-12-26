@@ -653,6 +653,10 @@
   .dsRow label{margin-top:0}
   .dsDay{font-weight:900;color:#065f46;text-align:center;padding:11px 2px;background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:10px;font-size:13.5px;overflow-wrap:anywhere}
   .dsRow .btn{margin-top:0}
+  .dsClassGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:7px}
+  .dsClassTick{display:flex;align-items:center;gap:9px;margin:0;padding:11px 12px;border:1.5px solid #a7f3d0;border-radius:11px;background:#fff;font-weight:800;color:#14532d;cursor:pointer;font-size:14.5px}
+  .dsClassTick input{width:22px;height:22px;min-width:22px;margin:0;accent-color:#059669;cursor:pointer}
+  .dsClassTick:has(input:checked){background:#dcfce7;border-color:#059669;box-shadow:inset 0 0 0 1px #059669}
   @media(max-width:640px){.dsRow{grid-template-columns:1fr 1fr}.dsRow .dsSubjectWrap{grid-column:span 2}}
   .dsPreview{margin-top:14px}
   .dsPreview h4{color:#065f46;margin:0 0 8px}
@@ -1660,11 +1664,10 @@
 
   <div class="svcCard svcPanel" id="svcPanelDateSheet">
     <h3>📅 Date Sheet</h3>
-    <p class="svcTtNote" style="text-align:left">Exam/Test ki <b>date sheet class wise</b> ya <b>Tamam Classes</b> ke liye banayen. Paper ki <b>Date</b> select karte hi <b>Day khud</b> aa jayega. Jo likhte jayen ge neeche <b>Preview</b> foran update hoga — phir <b>Save</b>, <b>Print</b> ya parents ke liye <b>Urdu copy</b> le lein.</p>
-    <div class="row">
-      <div><label>Exam / Test Name *</label><input id="dsExamName" placeholder="e.g. December Test"></div>
-      <div><label>Class</label><select id="dsClass"></select></div>
-    </div>
+    <p class="svcTtNote" style="text-align:left">Exam/Test ki date sheet banayen — jin <b>Classes</b> ke aage <b>tick (✓)</b> karein ge sirf wohi classes date sheet mein add hongi. Paper ki <b>Date</b> select karte hi <b>Day khud</b> aa jayega. Jo likhte jayen ge neeche <b>Preview</b> foran update hoga — phir <b>Save</b>, <b>Print</b> ya parents ke liye <b>Urdu copy</b> le lein.</p>
+    <div><label>Exam / Test Name *</label><input id="dsExamName" placeholder="e.g. December Test"></div>
+    <label>Classes * <span class="opt">(jin classes ki date sheet hai un par tick karein)</span></label>
+    <div class="dsClassGrid" id="dsClasses"></div>
     <h4 class="svcSubHead">📝 Papers</h4>
     <datalist id="dsSubjects">
       <option value="English"></option><option value="Urdu"></option><option value="Math"></option>
@@ -7672,7 +7675,8 @@ function ieInit(){
 }
 
 // ---- Date Sheet (Services, Principal only) ----
-// Exam date sheet class wise ya Tamam Classes. Paper ki Date select
+// Exam date sheet tick ki hui classes ke liye (har class ke aage
+// tick, multiple select; All Class option nahi hai). Paper ki Date select
 // karte hi Day khud English mein, rows preview/print mein date/time
 // tarteeb se sort. Save server date-sheets.json mein mehfooz hai,
 // saved list se khol kar update/reprint ho sakti hai. Parents ke liye
@@ -7685,9 +7689,34 @@ function dsDayName(date){
   return isNaN(d)?'—':d.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'});
 }
 const DS_DAY_URDU={Monday:'پیر',Tuesday:'منگل',Wednesday:'بدھ',Thursday:'جمعرات',Friday:'جمعہ',Saturday:'ہفتہ',Sunday:'اتوار'};
-function dsClassLabel(cls){
-  if(!cls || cls==='All') return 'Tamam Classes (All Classes)';
-  return 'Class '+cls;
+function dsSheetClasses(sheet){
+  // Nayi records: classes array. Purani records: class single ya
+  // 'All' (Tamam) -- woh bhi khul jati hain, data nahi mitta.
+  if(sheet && Array.isArray(sheet.classes))
+    return CLASSES.filter(c=>sheet.classes.map(String).includes(c));
+  const cls=sheet && typeof sheet==='object' ? sheet.class : sheet;
+  if(cls==='All') return CLASSES.slice();
+  if(CLASSES.includes(String(cls))) return [String(cls)];
+  return [];
+}
+function dsClassLabel(sheet){
+  const classes=dsSheetClasses(sheet);
+  if(!classes.length) return 'No Class Selected';
+  const named=classes.filter(c=>c==='Nursery'||c==='Prep');
+  const numbered=classes.filter(c=>c!=='Nursery'&&c!=='Prep');
+  const parts=named.slice();
+  if(numbered.length) parts.push('Class '+numbered.join(', '));
+  return parts.join(', ');
+}
+function dsSelectedClasses(){
+  return Array.from(document.querySelectorAll('#dsClasses .dsClassCheck:checked'))
+    .map(cb=>cb.value);
+}
+function dsSetClasses(classes){
+  const wanted=dsSheetClasses({classes:classes});
+  document.querySelectorAll('#dsClasses .dsClassCheck').forEach(cb=>{
+    cb.checked=wanted.includes(cb.value);
+  });
 }
 function dsFmtTime(t){
   const m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(t||''));
@@ -7715,13 +7744,14 @@ function dsSortedPapers(papers){
 function dsCurrentSheet(){
   return {
     examName:$('dsExamName').value.trim(),
-    class:$('dsClass').value,
+    classes:dsSelectedClasses(),
     papers:dsReadRows(),
     note:$('dsNote').value.trim()
   };
 }
 function dsValidate(sheet){
   if(!sheet.examName) return 'Please write the Exam / Test Name.';
+  if(!dsSheetClasses(sheet).length) return 'Please tick at least one Class.';
   if(!sheet.papers.length) return 'Please add at least one paper with Date and Subject.';
   for(let i=0;i<sheet.papers.length;i++){
     const p=sheet.papers[i];
@@ -7769,7 +7799,7 @@ function dsSheetHtml(sheet, forPrint){
     +'<div class="dsAddr">Basti Khokhar Abad, Tehsil Karor, District Layyah</div></div>'
     +'<div class="dsTitle">DATE SHEET</div>'
     +'<div class="dsExam">'+escHtml(sheet.examName||'Exam / Test Name')+'</div>'
-    +'<div class="dsClass">'+escHtml(dsClassLabel(sheet.class))+'</div>'
+    +'<div class="dsClass">'+escHtml(dsClassLabel(sheet))+'</div>'
     +'<table><thead><tr><th>Sr.</th><th>Date</th><th>Day</th><th>Subject</th><th>Time</th></tr></thead>'
     +'<tbody>'+(rows||'<tr><td colspan="5" style="text-align:center">Paper add karein — Date aur Subject likhte hi yahan show hoga.</td></tr>')
     +'</tbody></table>'
@@ -7795,7 +7825,7 @@ function dsRenderSaved(){
     const dates=s.papers.map(p=>p.date).sort();
     const range=dates.length?(fmtCertDate(dates[0])+(dates.length>1?' – '+fmtCertDate(dates[dates.length-1]):'')):'';
     return '<div class="dsSavedRow"><b>📅 '+escHtml(s.examName)+'</b>'
-      +'<small>'+escHtml(dsClassLabel(s.class))+' • Papers: '+s.papers.length
+      +'<small>'+escHtml(dsClassLabel(s))+' • Papers: '+s.papers.length
       +(range?' • '+escHtml(range):'')+'</small>'
       +'<div class="ieRowBtns">'
       +'<button class="btn grey small" type="button" data-ds-act="open" data-id="'+escHtml(s.id)+'">✏️ Kholain / Update</button>'
@@ -7822,7 +7852,7 @@ function dsOpen(){
 function dsLoadSheet(sheet){
   dsEditingId=sheet.id||'';
   $('dsExamName').value=sheet.examName||'';
-  $('dsClass').value=sheet.class||'All';
+  dsSetClasses(dsSheetClasses(sheet));
   $('dsNote').value=sheet.note||'';
   $('dsRows').innerHTML='';
   (sheet.papers&&sheet.papers.length?sheet.papers:[{}]).forEach(p=>dsAddRow(p));
@@ -7834,7 +7864,7 @@ function dsLoadSheet(sheet){
 function dsNewSheet(){
   dsEditingId='';
   $('dsExamName').value='';
-  $('dsClass').value='All';
+  dsSetClasses([]);
   $('dsNote').value='';
   $('dsRows').innerHTML='';
   dsAddRow({});
@@ -7861,14 +7891,14 @@ async function dsSave(){
     if(data.sheet) dsEditingId=data.sheet.id;
     dsRenderSaved();
     svcMsg('dsMsg','Date sheet '+(wasEditing?'update':'save')+' ho gayi: '
-      +sheet.examName+' ('+dsClassLabel(sheet.class)+', '+sheet.papers.length+' papers).','ok');
+      +sheet.examName+' ('+dsClassLabel(sheet)+', '+sheet.papers.length+' papers).','ok');
   }catch(e){
     svcMsg('dsMsg','Date sheet save nahi hui: '+e.message,'err');
   }finally{ btn.disabled=false; }
 }
 async function dsDelete(sheet){
   if(appRole==='staff') return;
-  if(!confirm(sheet.examName+' ('+dsClassLabel(sheet.class)+') ki saved date sheet delete kar dein?')) return;
+  if(!confirm(sheet.examName+' ('+dsClassLabel(sheet)+') ki saved date sheet delete kar dein?')) return;
   try{
     const data=await api('/api/date-sheets/'+encodeURIComponent(sheet.id),{method:'DELETE'});
     dsSaved=Array.isArray(data.sheets)?data.sheets:[];
@@ -7902,7 +7932,7 @@ function dsPrint(sheetArg){
     +'</style></head><body>'
     +svcPrintHead('DATE SHEET')
     +'<div class="dsExam">'+escHtml(sheet.examName)+'</div>'
-    +'<div class="dsClass">'+escHtml(dsClassLabel(sheet.class))+'</div>'
+    +'<div class="dsClass">'+escHtml(dsClassLabel(sheet))+'</div>'
     +'<table><thead><tr><th>Sr.</th><th>Date</th><th>Day</th><th>Subject</th><th>Time</th></tr></thead>'
     +'<tbody>'+rows+'</tbody></table>'
     +(sheet.note?'<div class="dsNote"><b>Note:</b> '+escHtml(sheet.note)+'</div>':'')
@@ -7918,7 +7948,7 @@ function dsParentsText(sheet){
   const lines=[
     'السلام علیکم!',
     'محترم والدین، '+sheet.examName+' کی ڈیٹ شیٹ درج ذیل ہے۔',
-    'جماعت: '+dsClassLabel(sheet.class),
+    'جماعت: '+dsClassLabel(sheet),
     ''
   ];
   papers.forEach(p=>{
@@ -7962,16 +7992,22 @@ async function dsParentsCopy(){
 }
 function dsInit(){
   if(!$('svcPanelDateSheet')) return;
-  const cls=$('dsClass');
-  cls.innerHTML='<option value="All" selected>Tamam Classes (All Classes)</option>';
+  const clsBox=$('dsClasses');
+  clsBox.innerHTML='';
   CLASSES.forEach(c=>{
-    const o=document.createElement('option'); o.value=c; o.textContent='Class '+c; cls.appendChild(o);
+    const lbl=document.createElement('label'); lbl.className='dsClassTick';
+    const cb=document.createElement('input');
+    cb.type='checkbox'; cb.className='dsClassCheck'; cb.value=c;
+    lbl.appendChild(cb);
+    lbl.appendChild(document.createTextNode(c==='Nursery'||c==='Prep'?c:'Class '+c));
+    clsBox.appendChild(lbl);
   });
   if(!document.querySelectorAll('#dsRows .dsRow').length) dsAddRow({});
-  ['dsExamName','dsClass','dsNote'].forEach(id=>{
+  ['dsExamName','dsNote'].forEach(id=>{
     $(id).addEventListener('input',dsRenderPreview);
     $(id).addEventListener('change',dsRenderPreview);
   });
+  $('dsClasses').addEventListener('change',dsRenderPreview);
   $('dsRows').addEventListener('input',dsRenderPreview);
   $('dsRows').addEventListener('change',dsRenderPreview);
   $('dsAddPaper').addEventListener('click',()=>{ dsAddRow({}); dsRenderPreview(); });

@@ -1973,7 +1973,9 @@ app.delete('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
 });
 
 // ---- Date Sheet (Principal only, Services page) ----
-// Exam/Test ki date sheet class wise ya Tamam Classes ke liye,
+// Exam/Test ki date sheet tick ki hui classes ke liye (classes array,
+// multiple select; All Class option nahi hai, purani single/Tamam
+// records bhi khul jati hain),
 // DATA_DIR/date-sheets.json mein atomic save + .bak backup ke sath
 // mehfooz -- restart/redeploy par saved date sheets nahi urtin.
 // Har paper ki Date, Subject aur Time save hota hai; Day app mein
@@ -1990,11 +1992,25 @@ function dsCleanTime(v) {
   const s = String(v || '').trim();
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : '';
 }
+function dsNormalizeClasses(s) {
+  // Nayi: classes array. Purani: class single ya 'All' (Tamam).
+  if (s && Array.isArray(s.classes)) {
+    const wanted = s.classes.map(v => String(v));
+    return CLASSES.filter(c => wanted.includes(c));
+  }
+  const cls = s && typeof s === 'object' ? s.class : s;
+  if (cls === 'All') return CLASSES.slice();
+  if (CLASSES.includes(String(cls))) return [String(cls)];
+  return [];
+}
 function dsCleanSheet(s) {
   if (!s || typeof s !== 'object') return null;
   const examName = dsCleanText(s.examName, 160);
   if (!examName) return null;
-  const cls = s.class === 'All' || CLASSES.includes(String(s.class)) ? String(s.class) : 'All';
+  // Purani record mein class kharab/missing ho to data bachane ke
+  // liye tamam classes (purana default 'All' wala rawaiya).
+  const classes = dsNormalizeClasses(s).length ? dsNormalizeClasses(s) : CLASSES.slice();
+  const cls = classes.length === CLASSES.length ? 'All' : classes[0];
   const papers = (Array.isArray(s.papers) ? s.papers : [])
     .map(p => ({
       date: dsCleanDate(p && p.date),
@@ -2008,7 +2024,7 @@ function dsCleanSheet(s) {
   if (!papers.length) return null;
   return {
     id: dsCleanText(s.id, 80) || ('ds-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)),
-    examName, class: cls, papers,
+    examName, classes, class: cls, papers,
     note: dsCleanText(s.note, 600),
     createdAt: dsCleanText(s.createdAt, 40),
     updatedAt: dsCleanText(s.updatedAt, 40)
@@ -2027,9 +2043,13 @@ function saveDateSheets(data) {
 function dsValidateSheet(body) {
   const examName = dsCleanText(body && body.examName, 160);
   if (!examName) return { error: 'Please write the Exam / Test Name.' };
-  const cls = String((body && body.class) || '').trim();
-  if (cls !== 'All' && !CLASSES.includes(cls))
-    return { error: 'Please select a valid Class or Tamam Classes.' };
+  if (body && Array.isArray(body.classes)
+      && body.classes.some(c => !CLASSES.includes(String(c))))
+    return { error: 'Please tick at least one valid Class.' };
+  const classes = dsNormalizeClasses(body || {});
+  if (!classes.length)
+    return { error: 'Please tick at least one Class.' };
+  const cls = classes.length === CLASSES.length ? 'All' : classes[0];
   const sent = Array.isArray(body && body.papers) ? body.papers : null;
   if (!sent || !sent.length)
     return { error: 'Please add at least one paper with Date and Subject.' };
@@ -2054,7 +2074,7 @@ function dsValidateSheet(body) {
   }
   papers.sort((a, b) => a.date.localeCompare(b.date)
     || String(a.timeStart || '99:99').localeCompare(String(b.timeStart || '99:99')));
-  return { sheet: { examName, class: cls, papers, note: dsCleanText(body && body.note, 600) } };
+  return { sheet: { examName, classes, class: cls, papers, note: dsCleanText(body && body.note, 600) } };
 }
 app.get('/api/date-sheets', requirePrincipal, (req, res) => {
   res.json({ sheets: loadDateSheets().sheets });
