@@ -247,8 +247,9 @@
   .modalCard{border:2px solid #bbf7d0}
   .modalIcon{box-shadow:0 6px 0 #fde68a,0 10px 18px #0002}
   #payment h2{color:#b45309;text-shadow:0 2px 0 #fde68a,0 4px 8px #0002}
-  #payment>h2::before{content:"Rs. ";color:#b45309}
-  .rsBadge{display:inline-block;background:linear-gradient(180deg,#fde047,#eab308);color:#14532d;font-weight:900;font-size:11px;border-radius:999px;padding:1px 7px;margin-right:2px;vertical-align:1px;box-shadow:0 2px 0 #a16207}
+  .rsNote{display:inline-flex;align-items:center;gap:.3em;background:linear-gradient(180deg,#f0fdf4,#dcfce7);border:.09em solid #166534;border-radius:.3em;padding:.14em .36em;margin-right:.32em;vertical-align:middle;box-shadow:0 2px 0 #16653455;line-height:1;white-space:nowrap}
+  .rsNote i{width:.34em;height:.34em;border-radius:50%;background:#facc15;flex:none}
+  .rsNote b{display:inline-flex;align-items:center;justify-content:center;border:.08em solid #166534;border-radius:50%;width:2em;height:2em;font-size:.7em;color:#14532d;font-weight:900;letter-spacing:-.03em;text-shadow:none}
   .payControls{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px auto}
   .payControls label{text-align:center}
   .payControls input{width:min(280px,100%);text-align:center;font-weight:800;font-size:17px}
@@ -746,7 +747,7 @@
   <button data-tab="staff">👩‍🏫 Staff</button>
   <button data-tab="services">🛠️ Services</button>
   <button data-tab="booklet">📖 Booklet</button>
-  <button data-tab="payment"><span class="rsBadge">Rs.</span> Payment</button>
+  <button data-tab="payment"><span class="rsNote"><i></i><b>Rs.</b><i></i></span>Payment</button>
   <button id="logoutBtn" style="display:none">🚪 Logout</button>
 </nav>
 <div id="lock">
@@ -1763,7 +1764,7 @@
   </div>
 </section>
 <section id="payment">
-  <h2>PEF Monthly Payment</h2>
+  <h2><span class="rsNote"><i></i><b>Rs.</b><i></i></span>PEF Monthly Payment</h2>
   <div class="aiCard" id="aiPayment"></div>
   <p class="payNote">Students come automatically from the <b>PEF Students</b> in the app, class wise. If the app data is not complete yet, change any Students count yourself, then press <b>Calculate</b> at the end to generate the payment.</p>
   <p class="payNote"><b>Note:</b> Payment counts <b>only PEF category students</b>. Non PEF students are not included in payment. When a Non PEF student is verified by PEF, <b>Update</b> his category to <b>PEF</b> — then he will be included in payment.</p>
@@ -1781,7 +1782,7 @@
     <button class="btn gold" id="calculatePayment" type="button" >🧮 Calculate Payment</button>
   </div>
   <div class="payTotal" id="payTotalBox" style="display:none">
-    <div class="payTotalLabel">Rs. TOTAL PEF PAYMENT</div>
+    <div class="payTotalLabel"><span class="rsNote"><i></i><b>Rs.</b><i></i></span>TOTAL PEF PAYMENT</div>
     <div class="payTotalValue" id="payTotalValue"></div>
     <div class="payTotalSub" id="payTotalSub"></div>
   </div>
