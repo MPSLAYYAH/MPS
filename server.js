@@ -1972,6 +1972,199 @@ app.delete('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
   res.json({ ok: true, entries: loadIncomeExpense().entries });
 });
 
+
+// ---- Income and Expenditure Statement (Principal only, Services) ----
+// Har month ki statement form wali 18 categories + 2 custom rows ke
+// sath DATA_DIR/income-statements.json mein atomic save + .bak backup
+// ke sath mehfooz hai. Rakam Principal khud likhta hai; Total aur
+// Balance (Debit/Credit) server khud hisab karta hai. Pichle month
+// ki saved statement ho to Previous Month Balance us ke Net Balance
+// se khud aata hai, warna Principal khud likh sakta hai. Final Submit
+// ke baad month lock ho jata hai -- phir edit nahi, sirf Print hota hai.
+const INCOME_STATEMENTS_FILE = path.join(DATA_DIR, 'income-statements.json');
+const IS_CATEGORIES = [
+  'Salaries of Teaching Staff', 'Salaries of Non Teaching Staff',
+  'Building Rent', 'Utility Bills', 'Printing/Composing', 'White Wash',
+  'Entertainment', 'Drinking Water Expense', 'Students Furniture',
+  'Office Furniture', 'Advertisement',
+  'Electric Equipment Purchase/Sale',
+  'Building Repair/New Construction', 'Lab/Library Expense',
+  'Class Room Accessories', 'School Registration Expense',
+  'Annual Events/Trip', 'Other Expense'
+];
+function isCleanMonth(v) {
+  const s = String(v || '').trim();
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(s) ? s : '';
+}
+function isPrevMonth(month) {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(month || ''));
+  if (!m) return '';
+  let y = Number(m[1]), mo = Number(m[2]) - 1;
+  if (mo === 0) { mo = 12; y -= 1; }
+  return y + '-' + String(mo).padStart(2, '0');
+}
+function isCleanAmount(v) {
+  if (v === '' || v == null) return 0;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 1000000000) return null;
+  return Math.round(n * 100) / 100;
+}
+function isCleanStatement(s) {
+  if (!s || typeof s !== 'object') return null;
+  const month = isCleanMonth(s.month);
+  if (!month) return null;
+  const rawRows = Array.isArray(s.rows) ? s.rows : [];
+  const rows = [];
+  for (let i = 0; i < 20; i++) {
+    const r = rawRows[i] && typeof rawRows[i] === 'object' ? rawRows[i] : {};
+    const debit = isCleanAmount(r.debit);
+    const credit = isCleanAmount(r.credit);
+    if (debit === null || credit === null) return null;
+    rows.push({
+      description: i < IS_CATEGORIES.length
+        ? IS_CATEGORIES[i]
+        : ieCleanText(r.description, 120),
+      debit, credit
+    });
+  }
+  const prevRaw = s.previousBalance;
+  const prevNum = (prevRaw === '' || prevRaw == null) ? 0 : Number(prevRaw);
+  if (!Number.isFinite(prevNum) || Math.abs(prevNum) > 1000000000) return null;
+  return {
+    month,
+    rows,
+    pefReceivedOn: ieCleanDate(s.pefReceivedOn),
+    pefForMonth: isCleanMonth(s.pefForMonth),
+    previousBalance: Math.round(prevNum * 100) / 100,
+    final: s.final === true,
+    finalAt: ieCleanText(s.finalAt, 40),
+    createdAt: ieCleanText(s.createdAt, 40),
+    updatedAt: ieCleanText(s.updatedAt, 40)
+  };
+}
+function loadIncomeStatements() {
+  const data = loadJsonWithBackup(INCOME_STATEMENTS_FILE);
+  const list = data && Array.isArray(data.statements) ? data.statements : [];
+  const byMonth = new Map();
+  list.map(isCleanStatement).filter(Boolean).forEach(s => byMonth.set(s.month, s));
+  const statements = Array.from(byMonth.values())
+    .sort((a, b) => a.month.localeCompare(b.month));
+  return { statements };
+}
+function saveIncomeStatements(data) {
+  saveJsonAtomic(INCOME_STATEMENTS_FILE, { statements: data.statements });
+}
+// Signed balance: positive = Credit, negative = Debit.
+function isStatementTotals(stmt, byMonth, seen) {
+  const totalDebit = stmt.rows.reduce((sum, r) => sum + r.debit, 0);
+  const totalCredit = stmt.rows.reduce((sum, r) => sum + r.credit, 0);
+  const currentBalance = Math.round((totalCredit - totalDebit) * 100) / 100;
+  const prevMonth = isPrevMonth(stmt.month);
+  const prevStmt = byMonth ? byMonth.get(prevMonth) : null;
+  let previousBalance;
+  let previousAuto = false;
+  if (stmt.final) {
+    // Final month lock hai: Previous Balance final ke waqt wala
+    // snapshot hi rahe ga, pichla month baad mein badle to bhi nahi.
+    previousBalance = stmt.previousBalance;
+    previousAuto = !!prevStmt;
+  } else if (prevStmt && !(seen && seen.has(prevMonth))) {
+    const nextSeen = new Set(seen || []);
+    nextSeen.add(stmt.month);
+    previousBalance = isStatementTotals(prevStmt, byMonth, nextSeen).netBalance;
+    previousAuto = true;
+  } else {
+    previousBalance = stmt.previousBalance;
+  }
+  const netBalance = Math.round((currentBalance + previousBalance) * 100) / 100;
+  return {
+    totalDebit: Math.round(totalDebit * 100) / 100,
+    totalCredit: Math.round(totalCredit * 100) / 100,
+    currentBalance, previousBalance, previousAuto, netBalance
+  };
+}
+function isEnrichStatements(statements) {
+  const byMonth = new Map(statements.map(s => [s.month, s]));
+  return statements.map(s => Object.assign({}, s, isStatementTotals(s, byMonth)));
+}
+function isValidateStatement(month, body) {
+  if (!isCleanMonth(month))
+    return { error: 'Please select a valid Month.' };
+  const rawRows = body && Array.isArray(body.rows) ? body.rows : null;
+  if (!rawRows || rawRows.length !== 20)
+    return { error: 'Statement rows are not correct. Please refresh the app and try again.' };
+  for (let i = 0; i < 20; i++) {
+    const r = rawRows[i] && typeof rawRows[i] === 'object' ? rawRows[i] : {};
+    if (isCleanAmount(r.debit) === null || isCleanAmount(r.credit) === null)
+      return { error: 'Amount is not correct in row ' + (i + 1) + '. Please write amount in Rs. 0 or more.' };
+    if (i >= IS_CATEGORIES.length
+      && (isCleanAmount(r.debit) > 0 || isCleanAmount(r.credit) > 0)
+      && !ieCleanText(r.description, 120))
+      return { error: 'Please write Description in row ' + (i + 1) + ' before writing its amount.' };
+  }
+  const pefReceivedOn = String((body && body.pefReceivedOn) || '').trim();
+  if (pefReceivedOn && !ieCleanDate(pefReceivedOn))
+    return { error: 'Please select a valid Payment Received by PEF date.' };
+  const pefForMonth = String((body && body.pefForMonth) || '').trim();
+  if (pefForMonth && !isCleanMonth(pefForMonth))
+    return { error: 'Please select a valid For The Month of month.' };
+  const prevRaw = body && body.previousBalance;
+  const prevNum = (prevRaw === '' || prevRaw == null) ? 0 : Number(prevRaw);
+  if (!Number.isFinite(prevNum) || Math.abs(prevNum) > 1000000000)
+    return { error: 'Previous Month Balance is not correct. Please write amount in Rs.' };
+  const stmt = isCleanStatement(Object.assign({}, body, { month }));
+  if (!stmt) return { error: 'Statement data is not correct. Please check amounts and try again.' };
+  return { statement: stmt };
+}
+function isSaveStatement(month, body, makeFinal) {
+  const checked = isValidateStatement(month, body);
+  if (checked.error) return checked;
+  const data = loadIncomeStatements();
+  const idx = data.statements.findIndex(s => s.month === month);
+  const existing = idx >= 0 ? data.statements[idx] : null;
+  if (existing && existing.final)
+    return { status: 409, error: ieMonthLabel(month) + ' statement is Final Submitted and locked. It cannot be changed now; only Print is available.' };
+  const now = new Date().toISOString();
+  // Pichle month ki saved statement ho to Previous Balance us ke Net
+  // se khud aye ga -- bheji hui value par bharosa nahi karte.
+  const byMonth = new Map(data.statements.map(s => [s.month, s]));
+  const prevStmt = byMonth.get(isPrevMonth(month));
+  const previousBalance = prevStmt
+    ? isStatementTotals(prevStmt, byMonth).netBalance
+    : checked.statement.previousBalance;
+  const stmt = Object.assign({}, checked.statement, {
+    previousBalance,
+    final: makeFinal ? true : false,
+    finalAt: makeFinal ? now : '',
+    createdAt: existing && existing.createdAt ? existing.createdAt : now,
+    updatedAt: now
+  });
+  if (idx >= 0) data.statements[idx] = stmt;
+  else data.statements.push(stmt);
+  data.statements.sort((a, b) => a.month.localeCompare(b.month));
+  try { saveIncomeStatements(data); }
+  catch (e) { return { status: 500, error: 'Statement could not be saved. Please try again.' }; }
+  const enriched = isEnrichStatements(loadIncomeStatements().statements);
+  return {
+    statement: enriched.find(s => s.month === month),
+    statements: enriched
+  };
+}
+app.get('/api/income-statements', requirePrincipal, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ statements: isEnrichStatements(loadIncomeStatements().statements) });
+});
+app.put('/api/income-statements/:month', requirePrincipal, (req, res) => {
+  const result = isSaveStatement(String(req.params.month || ''), req.body || {}, false);
+  if (result.error) return res.status(result.status || 400).json({ error: result.error });
+  res.json({ ok: true, statement: result.statement, statements: result.statements });
+});
+app.post('/api/income-statements/:month/final', requirePrincipal, (req, res) => {
+  const result = isSaveStatement(String(req.params.month || ''), req.body || {}, true);
+  if (result.error) return res.status(result.status || 400).json({ error: result.error });
+  res.json({ ok: true, statement: result.statement, statements: result.statements });
+});
+
 // ---- Date Sheet (Principal only, Services page) ----
 // Exam/Test ki date sheet tick ki hui classes ke liye (classes array,
 // multiple select; All Class option nahi hai, purani single/Tamam
@@ -3028,7 +3221,8 @@ const BACKUP_RECORD_FILES = [
   'data.json', 'booklet.json', 'booklet-previous.json', 'booklet-backup.json',
   'payments.json', 'staff-salary.json', 'result-settings.json', 'timetable.json',
   'certificates.json', 'issued-documents.json', 'stock-register.json',
-  'income-expense.json', 'date-sheets.json', 'report-cards.json',
+  'income-expense.json', 'income-statements.json', 'date-sheets.json',
+  'report-cards.json',
   'gallery.json', 'staff-profiles.json'
 ];
 function backupPakistanParts(date) {

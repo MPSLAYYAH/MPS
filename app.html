@@ -649,6 +649,27 @@
   .ieRowBtns{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
   .ieRowBtns .btn{margin-top:0}
   .ieLinkedNote{font-size:12.5px;color:#92400e;font-weight:700;margin-top:7px}
+  /* Income and Expenditure Statement (Services Income panel ke andar,
+     Principal only): 18 categories + 2 custom rows, Debit/Credit,
+     Save / Final Submit lock / A4 Print */
+  .isWrap{border:2px solid #f59e0b;border-radius:14px;background:#fffbeb;padding:14px;margin:16px 0 4px;text-align:left}
+  .isWrap .svcSubHead{margin-top:0}
+  .isStatus{border:1.5px solid #f59e0b;background:#fff;border-radius:10px;padding:10px 12px;font-weight:900;color:#92400e;text-align:center}
+  .isStatus.final{border-color:#059669;background:#dcfce7;color:#065f46}
+  .isSavedList{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+  .isSavedChip{border:1.5px solid #a7f3d0;background:#fff;border-radius:999px;padding:7px 12px;font-weight:800;color:#065f46;cursor:pointer;font-size:13px}
+  .isSavedChip.sel{background:#059669;border-color:#059669;color:#fff}
+  .isSavedChip.final{border-color:#f59e0b;background:#fef3c7;color:#92400e}
+  .isSavedChip.final.sel{background:#b45309;border-color:#b45309;color:#fff}
+  .isTableHead,.isRow{display:grid;grid-template-columns:38px 1fr 150px 150px;gap:7px;align-items:center}
+  .isTableHead{background:#065f2e;color:#fff;font-weight:900;text-align:center;border-radius:10px;padding:8px 7px;font-size:13.5px;line-height:1.35}
+  .isRow{margin-top:7px}
+  .isRow .isSr{text-align:center;font-weight:900;color:#065f46}
+  .isRow .isDesc{font-weight:800;color:#14532d;overflow-wrap:anywhere}
+  .isRow input{margin:0}
+  .isRow input:disabled{background:#f3f4f6;color:#6b7280}
+  .isPrevNote{font-size:13px;font-weight:700;color:#92400e;margin-top:7px;line-height:1.55}
+  @media(max-width:640px){.isTableHead,.isRow{grid-template-columns:30px 1fr 104px 104px}.isRow .isDesc{font-size:13.5px}.isTableHead{font-size:12px}}
   /* Date Sheet (Services, Principal only): exam date sheet class wise,
      date par Day khud, live preview, print aur parents copy */
   .dsRow{display:grid;grid-template-columns:1.25fr .8fr 1.2fr .85fr .85fr auto;gap:7px;align-items:end;margin-top:9px}
@@ -1662,6 +1683,38 @@
     </div>
 
     <div class="ieList" id="ieList"></div>
+
+    <div class="isWrap" id="isWrap">
+      <h4 class="svcSubHead">🧾 Income and Expenditure Statement</h4>
+      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har category ke samne <b>Debit (Payments)</b> aur <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
+      <div class="row">
+        <div><label>Statement Month / Year</label><input id="isMonth" type="month"></div>
+        <div><label>Status</label><div class="isStatus" id="isStatus">—</div></div>
+      </div>
+      <div class="isSavedList" id="isSavedList"></div>
+      <div class="isTableHead"><span>Sr.</span><span>Description</span><span>Debit<br>Payments (Rs.)</span><span>Credit<br>Receipts (Rs.)</span></div>
+      <div id="isRows"></div>
+      <div class="row">
+        <div><label>Payment Received by PEF On</label><input id="isPefDate" type="date"></div>
+        <div><label>For The Month of</label><input id="isPefMonth" type="month"></div>
+      </div>
+      <div class="row">
+        <div><label>Previous Month Balance (Rs.)</label><input id="isPrevAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 5270"></div>
+        <div><label>Previous Balance Type</label>
+          <select id="isPrevType">
+            <option value="credit" selected>Credit</option>
+            <option value="debit">Debit</option>
+          </select></div>
+      </div>
+      <div class="isPrevNote" id="isPrevNote"></div>
+      <div class="ieSummary" id="isSummary"></div>
+      <div class="svcBtnRow">
+        <button class="btn small" id="isSaveBtn" type="button">💾 Save Statement</button>
+        <button class="btn gold small" id="isFinalBtn" type="button">✅ Final Submit</button>
+        <button class="btn gold small printBtn" id="isPrintBtn" type="button">🖨 Print Statement</button>
+      </div>
+      <div class="msg svcMsg" id="isMsg"></div>
+    </div>
   </div>
 
   <div class="svcCard svcPanel" id="svcPanelDateSheet">
@@ -7511,6 +7564,7 @@ function ieOpen(){
   if(appRole==='staff') return;
   ieRender();
   ieLoad();
+  if(typeof isOpen==='function') isOpen();
 }
 function ieSetType(type, category){
   ieType=type==='expense'?'expense':'income';
@@ -7674,6 +7728,359 @@ function ieInit(){
     else if(btn.dataset.ieAct==='delete') ieDelete(entry);
   });
   ieRender();
+}
+
+
+// ---- Income and Expenditure Statement (Services, Principal only) ----
+// Income & Expense panel ke andar month wise statement: 18 categories
+// + 2 custom rows, Debit/Credit rakam Principal khud likhta hai,
+// Total/Balance khud. Save par dobara edit, Final Submit par month
+// lock (edit band, sirf Print). Data server income-statements.json.
+let isStatements=[];
+let isLoaded=false;
+let isDirty=false;
+let isCurrentMonth='';
+const IS_CATS=[
+  'Salaries of Teaching Staff','Salaries of Non Teaching Staff',
+  'Building Rent','Utility Bills','Printing/Composing','White Wash',
+  'Entertainment','Drinking Water Expense','Students Furniture',
+  'Office Furniture','Advertisement','Electric Equipment Purchase/Sale',
+  'Building Repair/New Construction','Lab/Library Expense',
+  'Class Room Accessories','School Registration Expense',
+  'Annual Events/Trip','Other Expense'
+];
+function isPrevMonthOf(month){
+  const m=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(month||''));
+  if(!m) return '';
+  let y=Number(m[1]), mo=Number(m[2])-1;
+  if(mo===0){ mo=12; y-=1; }
+  return y+'-'+String(mo).padStart(2,'0');
+}
+function isStmtOf(month){ return isStatements.find(s=>s.month===month)||null; }
+function isRowsTotals(rows){
+  let debit=0, credit=0;
+  (rows||[]).forEach(r=>{
+    const d=Number(r&&r.debit), c=Number(r&&r.credit);
+    if(Number.isFinite(d)&&d>0) debit+=d;
+    if(Number.isFinite(c)&&c>0) credit+=c;
+  });
+  return {totalDebit:Math.round(debit*100)/100,
+    totalCredit:Math.round(credit*100)/100,
+    currentBalance:Math.round((credit-debit)*100)/100};
+}
+// Signed balance: positive = Credit, negative = Debit. Pichle month
+// ki saved statement ho to Previous us ke Net se khud (chain ke sath).
+function isNetOf(stmt, seen){
+  const t=isRowsTotals(stmt.rows);
+  const prev=isStmtOf(isPrevMonthOf(stmt.month));
+  let previous;
+  if(stmt.final){
+    // Final lock: Previous Balance final ke waqt wala snapshot hi.
+    const n=Number(stmt.previousBalance);
+    previous=Number.isFinite(n)?n:0;
+  }else if(prev && !(seen&&seen.has(prev.month))){
+    const next=new Set(seen||[]); next.add(stmt.month);
+    previous=isNetOf(prev,next);
+  }else{
+    const n=Number(stmt.previousBalance);
+    previous=Number.isFinite(n)?n:0;
+  }
+  return Math.round((t.currentBalance+previous)*100)/100;
+}
+function isBalanceText(v){
+  const n=Math.round(Number(v||0)*100)/100;
+  return fmtRs(Math.abs(n))+' '+(n<0?'Debit':'Credit');
+}
+function isReadRows(){
+  return Array.from(document.querySelectorAll('#isRows .isRow')).map((row,i)=>({
+    description:i<IS_CATS.length?IS_CATS[i]:row.querySelector('.isDescInput').value.trim(),
+    debit:row.querySelector('.isDebit').value.trim()===''?0:Number(row.querySelector('.isDebit').value),
+    credit:row.querySelector('.isCredit').value.trim()===''?0:Number(row.querySelector('.isCredit').value)
+  }));
+}
+function isPrevSignedFromForm(){
+  const amt=Number($('isPrevAmount').value);
+  const n=Number.isFinite(amt)&&amt>0?amt:0;
+  return $('isPrevType').value==='debit'?-n:n;
+}
+function isCalc(){
+  const month=$('isMonth').value;
+  const rows=isReadRows();
+  const t=isRowsTotals(rows);
+  const prevStmt=isStmtOf(isPrevMonthOf(month));
+  const curStmt=isStmtOf(month);
+  const previousAuto=!!prevStmt;
+  const previousBalance=(curStmt&&curStmt.final)
+    ? (Number(curStmt.previousBalance)||0)
+    : (previousAuto?isNetOf(prevStmt):isPrevSignedFromForm());
+  const netBalance=Math.round((t.currentBalance+previousBalance)*100)/100;
+  return Object.assign({},t,{month,rows,previousAuto,previousBalance,netBalance});
+}
+function isRenderSummary(){
+  if(!$('isSummary')) return;
+  const c=isCalc();
+  const stmt=isStmtOf(c.month);
+  const locked=!!(stmt&&stmt.final);
+  // Previous auto ho to form mein wohi value dikhao aur band rakho.
+  if(c.previousAuto){
+    $('isPrevAmount').value=Math.abs(c.previousBalance)||'';
+    $('isPrevType').value=c.previousBalance<0?'debit':'credit';
+  }
+  $('isPrevAmount').disabled=locked||c.previousAuto;
+  $('isPrevType').disabled=locked||c.previousAuto;
+  $('isPrevNote').textContent=c.previousAuto
+    ? 'ℹ️ Previous Month Balance '+payMonthLabel(isPrevMonthOf(c.month))+' ki saved statement ke Net Balance se khud aaya hai.'
+    : 'ℹ️ Pichle month ki saved statement nahi hai — Previous Month Balance aap khud likh sakte hain.';
+  const neg=v=>v<0?' class="neg"':'';
+  $('isSummary').innerHTML=
+    '<div class="ieSumBox expense"><span>Total Debit (Payments)</span><b>'+escHtml(fmtRs(c.totalDebit))+'</b></div>'
+    +'<div class="ieSumBox"><span>Total Credit (Receipts)</span><b>'+escHtml(fmtRs(c.totalCredit))+'</b></div>'
+    +'<div class="ieSumBox balance"><span>Current Month Balance</span><b'+neg(c.currentBalance)+'>'+escHtml(isBalanceText(c.currentBalance))+'</b></div>'
+    +'<div class="ieSumBox balance"><span>Net Balance</span><b'+neg(c.netBalance)+'>'+escHtml(isBalanceText(c.netBalance))+'</b></div>';
+  const status=$('isStatus');
+  if(locked){
+    status.textContent='✅ Final Submitted — Lock hai';
+    status.classList.add('final');
+  }else if(stmt){
+    status.textContent='💾 Saved — Edit ho sakta hai';
+    status.classList.remove('final');
+  }else{
+    status.textContent='🆕 Nayi Statement — Save nahi hui';
+    status.classList.remove('final');
+  }
+  $('isSaveBtn').disabled=locked;
+  $('isFinalBtn').disabled=locked;
+  $('isPrintBtn').disabled=!locked;
+  $('isPrintBtn').title=locked?'':'Print Final Submit ke baad hoga';
+}
+function isRenderSavedList(){
+  const box=$('isSavedList');
+  if(!box) return;
+  if(!isStatements.length){
+    box.innerHTML='<span class="svcTtNote">Abhi koi saved statement nahi hai.</span>';
+    return;
+  }
+  box.innerHTML=isStatements.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(s=>
+    '<button type="button" class="isSavedChip'+(s.final?' final':'')
+    +(s.month===$('isMonth').value?' sel':'')+'" data-is-month="'+escHtml(s.month)+'">'
+    +(s.final?'✅ ':'💾 ')+escHtml(payMonthLabel(s.month))+'</button>').join('');
+}
+function isRenderMonth(){
+  if(!$('isRows')) return;
+  if(!$('isMonth').value) $('isMonth').value=today().slice(0,7);
+  const month=$('isMonth').value;
+  isCurrentMonth=month;
+  const stmt=isStmtOf(month);
+  const locked=!!(stmt&&stmt.final);
+  const savedRows=stmt&&Array.isArray(stmt.rows)?stmt.rows:[];
+  const box=$('isRows');
+  box.innerHTML='';
+  for(let i=0;i<20;i++){
+    const saved=savedRows[i]||{};
+    const row=document.createElement('div');
+    row.className='isRow';
+    const sr=document.createElement('span');
+    sr.className='isSr'; sr.textContent=String(i+1);
+    row.appendChild(sr);
+    if(i<IS_CATS.length){
+      const desc=document.createElement('span');
+      desc.className='isDesc'; desc.textContent=IS_CATS[i];
+      row.appendChild(desc);
+    }else{
+      const desc=document.createElement('input');
+      desc.className='isDescInput';
+      desc.placeholder='Description khud likhein';
+      desc.value=saved.description||'';
+      desc.disabled=locked;
+      desc.addEventListener('input',()=>{ isDirty=true; });
+      row.appendChild(desc);
+    }
+    [['isDebit',saved.debit,'Debit Rs.'],['isCredit',saved.credit,'Credit Rs.']].forEach(([cls,val,ph])=>{
+      const input=document.createElement('input');
+      input.className=cls;
+      input.type='number'; input.min='0'; input.step='any';
+      input.inputMode='decimal'; input.placeholder=ph;
+      input.value=(val==null||Number(val)===0)?'':val;
+      input.disabled=locked;
+      input.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
+      row.appendChild(input);
+    });
+    box.appendChild(row);
+  }
+  $('isPefDate').value=stmt?(stmt.pefReceivedOn||''):'';
+  $('isPefDate').disabled=locked;
+  $('isPefMonth').value=stmt?(stmt.pefForMonth||''):'';
+  $('isPefMonth').disabled=locked;
+  const prev=stmt?Number(stmt.previousBalance)||0:0;
+  $('isPrevAmount').value=prev===0?'':Math.abs(prev);
+  $('isPrevType').value=prev<0?'debit':'credit';
+  isDirty=false;
+  isRenderSavedList();
+  isRenderSummary();
+  if(locked){
+    svcMsg('isMsg','✅ '+payMonthLabel(month)+' statement Final Submitted hai aur lock hai. Ab sirf Print ho sakta hai.','ok');
+  }else{
+    svcMsg('isMsg','','');
+  }
+}
+async function isLoad(){
+  if(appRole==='staff' || !$('isRows')) return;
+  try{
+    const data=await api('/api/income-statements');
+    isStatements=Array.isArray(data.statements)?data.statements:[];
+    isLoaded=true;
+  }catch(e){
+    svcMsg('isMsg','Income Statement load nahi hui: '+e.message,'err');
+  }
+  // Screen par unsaved likha hua ho to load par woh na uray.
+  if(!isDirty) isRenderMonth();
+  else { isRenderSavedList(); isRenderSummary(); }
+}
+function isOpen(){
+  if(appRole==='staff') return;
+  if(!isLoaded) isRenderMonth();
+  isLoad();
+}
+function isPayload(){
+  const c=isCalc();
+  return {
+    month:c.month,
+    rows:c.rows,
+    pefReceivedOn:$('isPefDate').value,
+    pefForMonth:$('isPefMonth').value,
+    previousBalance:c.previousBalance
+  };
+}
+function isValidateForm(){
+  const month=$('isMonth').value;
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+    return 'Please select a valid Statement Month.';
+  const rows=isReadRows();
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i];
+    if(!Number.isFinite(r.debit)||r.debit<0||!Number.isFinite(r.credit)||r.credit<0)
+      return 'Amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
+    if(i>=IS_CATS.length && (r.debit>0||r.credit>0) && !r.description)
+      return 'Please write Description in row '+(i+1)+' before writing its amount.';
+  }
+  const prevAmt=$('isPrevAmount').value.trim();
+  if(prevAmt!=='' && (!Number.isFinite(Number(prevAmt))||Number(prevAmt)<0))
+    return 'Previous Month Balance is not correct. Please write amount in Rs.';
+  return '';
+}
+async function isSave(makeFinal){
+  if(appRole==='staff') return;
+  const err=isValidateForm();
+  if(err){ svcMsg('isMsg',err,'err'); return; }
+  const month=$('isMonth').value;
+  const label=payMonthLabel(month);
+  if(makeFinal && !confirm(label+' statement Final Submit kar dein?\n\nFinal ke baad ye month lock ho jayega — rakam ya description change nahi ho sakegi, sirf Print hoga.'))
+    return;
+  const btn=makeFinal?$('isFinalBtn'):$('isSaveBtn');
+  btn.disabled=true;
+  try{
+    const data=await api('/api/income-statements/'+encodeURIComponent(month)+(makeFinal?'/final':''),{
+      method:makeFinal?'POST':'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(isPayload())
+    });
+    isStatements=Array.isArray(data.statements)?data.statements:isStatements;
+    isLoaded=true;
+    isDirty=false;
+    isRenderMonth();
+    svcMsg('isMsg',makeFinal
+      ? '✅ '+label+' statement Final Submit ho gayi aur lock hai. Ab Print kar sakte hain.'
+      : '💾 '+label+' statement save ho gayi. Dobara khol kar edit kar sakte hain.','ok');
+  }catch(e){
+    svcMsg('isMsg','Statement save nahi hui: '+e.message,'err');
+    isRenderSummary();
+  }finally{ btn.disabled=false; isRenderSummary(); }
+}
+function isPrint(){
+  if(appRole==='staff') return;
+  const month=$('isMonth').value;
+  const stmt=isStmtOf(month);
+  if(!stmt || !stmt.final){
+    svcMsg('isMsg','Print Final Submit ke baad hoga. Pehle statement mukammal karke Final Submit dabayen.','err');
+    return;
+  }
+  const label=payMonthLabel(month);
+  const rows=Array.isArray(stmt.rows)?stmt.rows:[];
+  const t=isRowsTotals(rows);
+  const previousBalance=Number(stmt.previousBalance)||0;
+  const netBalance=Math.round((t.currentBalance+previousBalance)*100)/100;
+  const num=v=>Number(v||0)===0?'':Number(v).toLocaleString('en-PK');
+  const balRow=(title,v)=>
+    '<tr><td class="balTitle">'+escHtml(title)
+    +' &nbsp; '+(v<0?'☑':'☐')+' Debit &nbsp; '+(v<0?'☐':'☑')+' Credit</td>'
+    +'<td class="n" colspan="2"><b>'+escHtml(num(Math.abs(v))||'0')+'</b></td></tr>';
+  const bodyRows=rows.map((r,i)=>
+    '<tr><td class="c">'+(i+1)+'</td><td>'+escHtml(r.description||'')+'</td>'
+    +'<td class="n">'+escHtml(num(r.debit))+'</td>'
+    +'<td class="n">'+escHtml(num(r.credit))+'</td></tr>').join('');
+  const logo=window.location.origin+'/logo.jpg';
+  const pefDate=stmt.pefReceivedOn?fmtCertDate(stmt.pefReceivedOn):'______________';
+  const pefMonth=stmt.pefForMonth?payMonthLabel(stmt.pefForMonth):'______________';
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Income and Expenditure Statement — '
+    +escHtml(label)+' — Madina Public School</title><style>'
+    +svcPrintCss('portrait')
+    +'@page{margin:9mm}'
+    +'.head{justify-content:flex-start;text-align:left}.logo{width:72px;height:72px}'
+    +'.code{font-weight:bold;color:#064e2b;font-size:13px;margin:2px 0}'
+    +'.title{font-size:16px;padding:7px 6px}'
+    +'table{font-size:12.5px}th,td{padding:3.5px 6px}td.n,th.n{text-align:right}td.c{text-align:center}'
+    +'.pefRow td{font-weight:bold;background:#f0fdf4}'
+    +'.totalRow td{background:#e8f5ec;font-weight:bold;color:#064e2b}'
+    +'.balTitle{font-weight:bold}'
+    +'.sign{justify-content:center;margin-top:58px}.sign div{width:44%}'
+    +'</style></head><body>'
+    +'<div class="head"><img class="logo" src="'+logo+'" alt="Madina Public School Logo">'
+    +'<div><h1>MADINA PUBLIC SCHOOL</h1>'
+    +'<p class="addr">Basti Khokhar Abad, Tehsil Karor, District Layyah</p>'
+    +'<p class="code">School Code: 11-LYH-0077 &nbsp;|&nbsp; Contact: 03052604160</p></div></div>'
+    +'<hr class="rule"><div class="title">Income and Expenditure Statement for the Month of '+escHtml(label)+'</div>'
+    +'<table><thead><tr><th>Sr.</th><th>Description</th>'
+    +'<th class="n">Debit<br>Payments (Rs.)</th><th class="n">Credit<br>Receipts (Rs.)</th></tr></thead>'
+    +'<tbody>'+bodyRows
+    +'<tr class="pefRow"><td colspan="2">Payment Received by PEF On '+escHtml(pefDate)
+    +' &nbsp; For The Month of '+escHtml(pefMonth)+'</td><td></td><td></td></tr>'
+    +'<tr class="totalRow"><td colspan="2">Current Month Total — Debit &amp; Credit</td>'
+    +'<td class="n">'+escHtml(num(t.totalDebit)||'0')+'</td>'
+    +'<td class="n">'+escHtml(num(t.totalCredit)||'0')+'</td></tr>'
+    +balRow('Current Month Balance',t.currentBalance)
+    +balRow('Previous Month Balance',previousBalance)
+    +balRow('Net Balance',netBalance)
+    +'</tbody></table>'
+    +'<div class="sign"><div><b>Principal Sign &amp; Stamp</b></div></div>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+  svcOpenPrint(html,'isMsg');
+}
+function isInit(){
+  if(!$('isWrap')) return;
+  $('isMonth').value=today().slice(0,7);
+  $('isMonth').addEventListener('change',()=>{
+    const next=$('isMonth').value;
+    if(isDirty && next!==isCurrentMonth
+      && !confirm('Is month ki statement save nahi hui. Baghair save kiye dusra month khol dein? Likhi hui rakam mit jayegi.')){
+      $('isMonth').value=isCurrentMonth;
+      return;
+    }
+    isRenderMonth();
+  });
+  ['isPefDate','isPefMonth'].forEach(id=>$(id).addEventListener('change',()=>{ isDirty=true; }));
+  $('isPrevAmount').addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
+  $('isPrevType').addEventListener('change',()=>{ isDirty=true; isRenderSummary(); });
+  $('isSaveBtn').addEventListener('click',()=>isSave(false));
+  $('isFinalBtn').addEventListener('click',()=>isSave(true));
+  $('isPrintBtn').addEventListener('click',isPrint);
+  $('isSavedList').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-is-month]');
+    if(!btn||appRole==='staff') return;
+    if(btn.dataset.isMonth===$('isMonth').value) return;
+    $('isMonth').value=btn.dataset.isMonth;
+    $('isMonth').dispatchEvent(new Event('change'));
+  });
+  isRenderMonth();
 }
 
 // ---- Date Sheet (Services, Principal only) ----
@@ -8609,7 +9016,7 @@ function rcInit(){
 // Tamam record data ek file mein download; Restore par pehle summary,
 // phir double confirm. PIN file mein kabhi nahi jata.
 let bkPendingRestore=null;
-const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Pichli Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Hazri','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','gallery.json':'Gallery List (photos nahi)','staff-profiles.json':'Website Staff Profiles'};
+const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Pichli Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Hazri','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','gallery.json':'Gallery List (photos nahi)','staff-profiles.json':'Website Staff Profiles'};
 function bkFmtDate(iso){
   const d=new Date(iso);
   if(isNaN(d)) return String(iso||'');
@@ -8743,6 +9150,7 @@ function svcInit(){
   verifInit();
   stockInit();
   ieInit();
+  isInit();
   dsInit();
   rcInit();
   bkInit();
