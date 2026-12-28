@@ -3064,10 +3064,16 @@ function stockCleanProduct(p) {
 function loadStockRegister() {
   const data = loadJsonWithBackup(STOCK_REGISTER_FILE);
   const list = data && Array.isArray(data.products) ? data.products : [];
-  return { products: list.map(stockCleanProduct).filter(Boolean) };
+  return {
+    products: list.map(stockCleanProduct).filter(Boolean),
+    scienceLabSeeded: !!(data && data.scienceLabSeeded)
+  };
 }
 function saveStockRegister(data) {
-  saveJsonAtomic(STOCK_REGISTER_FILE, { products: data.products });
+  saveJsonAtomic(STOCK_REGISTER_FILE, {
+    products: data.products,
+    scienceLabSeeded: !!data.scienceLabSeeded
+  });
 }
 // Form validation: naam lazmi, quantity 0 ya zyada poora number,
 // price 0 ya zyada (muft/donation par 0 ho sakta hai).
@@ -3114,6 +3120,87 @@ function stockHistoryEntry(type, qty, balance, note, date) {
     at: new Date().toISOString()
   };
 }
+// ---- Science Lab items seed (Principal OK, 2026-12-28) ----
+// School ki Science Lab ke items bill (Usman and Company) se aik dafa
+// Stock Register mein add hote hain: Physics 10, Chemistry 15,
+// Biology 7 -- kul 32 items, quantity/rate bilkul bill walay,
+// kul value Rs. 23,640 (discount kahin nahi likha jata).
+// scienceLabSeeded flag file mein save rehta hai, is liye dobara
+// deploy/restart par items duplicate nahi hote aur Principal koi
+// item delete kar de to woh wapas bhi nahi aata. Pehle se mojood
+// stock kabhi nahi mitta; naam se milta julta item pehle se ho to
+// woh dobara add nahi hota (purana wala waisa hi rehta hai).
+const SCIENCE_LAB_SEED = [
+  // Physics Lab (10)
+  ['Physics', 'Ammeter dual range (0.06a & 0.3a) Analogue Same China', 1, 485],
+  ['Physics', 'Compass needle 45 mm Medium Size', 1, 145],
+  ['Physics', 'Concave Mirror 75 MM Dia Fine', 1, 280],
+  ['Physics', 'Convex Mirror 75 MM Dia Fine', 1, 280],
+  ['Physics', 'Convex Lens Fine Imported', 1, 220],
+  ['Physics', 'Concave Lenses Fine Imported', 1, 220],
+  ['Physics', 'Glass Prism 2" Triangle Shape Local Fine', 1, 430],
+  ['Physics', 'Meter Rod Half wooden Ply Thick 20"', 1, 70],
+  ['Physics', 'Rectangular Glass Slab 2" x 3" 1/2" Thick', 1, 80],
+  ['Physics', 'Screw Gauge 0-25 MM (Lc 0.01mm) China Rust Free', 1, 1370],
+  // Chemistry Lab (15, Stirrer samait)
+  ['Chemistry', 'Beaker 100 ML Graduated Borosilicate Thick Glass Pyrex', 2, 150],
+  ['Chemistry', 'Beaker 250 ML Graduated Borosilicate Thick Glass Pyrex', 1, 230],
+  ['Chemistry', 'Conical flask 100 ML Graduated Borosilicate Thick Glass China', 1, 425],
+  ['Chemistry', 'Test tube 16 x 150 mm Thick Glass China', 10, 25],
+  ['Chemistry', 'Dropper Plastic Graduated', 5, 10],
+  ['Chemistry', 'Funnels (60 MM Dia) Glass China', 1, 190],
+  ['Chemistry', 'Test tube racks for 12 tubes Stainless Steel 18MM', 1, 245],
+  ['Chemistry', 'Test tube holders with wooden handle', 1, 60],
+  ['Chemistry', 'Wash bottle plastic 500 ml Graduated with nozzle', 1, 165],
+  ['Chemistry', 'Spirit lamp 150ml glass China', 1, 245],
+  ['Chemistry', 'Litmus Paper Blue China', 1, 120],
+  ['Chemistry', 'Litmus Paper Red China', 1, 120],
+  ['Chemistry', 'Safety goggles Transparent Rubber Complete Eye Cover', 1, 370],
+  ['Chemistry', 'Spatula Chromed 8" Regular', 1, 70],
+  ['Chemistry', 'Stirrer Glass 8" Long', 1, 50],
+  // Biology Lab (7)
+  ['Biology', 'Microscope In Plastic Brief Case Model L101 675x magnification China', 1, 12800],
+  ['Biology', 'Prepared Slides Set of 20 Different', 20, 140],
+  ['Biology', 'Microscope Slides Plain Empty Slides Pack of 72 Pcs China', 1, 390],
+  ['Biology', 'Microscope cover slips 18 x 18 MM China', 1, 145],
+  ['Biology', 'Dissection Box Rust Free Tools Medium Size 17 Pcs', 1, 640],
+  ['Biology', 'Magnifying glasses with handle 75 MM Dia China', 1, 195],
+  ['Biology', 'Petri dish plastic 4" Dia', 5, 40]
+];
+function ensureScienceLabStockSeed() {
+  const data = loadStockRegister();
+  if (data.scienceLabSeeded) return;
+  const normName = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const existingNames = new Set(data.products.map(p => normName(p.name)));
+  const existingIds = new Set(data.products.map(p => p.id));
+  const now = new Date().toISOString();
+  SCIENCE_LAB_SEED.forEach((item, i) => {
+    const group = item[0], name = item[1], quantity = item[2], price = item[3];
+    const id = 'stock-science-lab-' + String(i + 1).padStart(2, '0');
+    if (existingNames.has(normName(name)) || existingIds.has(id)) return;
+    data.products.push({
+      id, name,
+      category: 'Science Lab',
+      quantity, price,
+      room: 'Science Lab',
+      condition: 'Good',
+      purchaseDate: '',
+      supplier: 'Usman and Company',
+      billNo: '',
+      remarks: group + ' Lab',
+      history: [stockHistoryEntry('add', quantity, quantity,
+        'Science Lab item stock mein add kiya (bill se)', '')],
+      createdAt: now, updatedAt: now
+    });
+    existingNames.add(normName(name));
+    existingIds.add(id);
+  });
+  data.scienceLabSeeded = true;
+  saveStockRegister(data);
+}
+try { ensureScienceLabStockSeed(); }
+catch (e) { console.error('Science Lab stock seed failed:', e && e.message); }
+
 app.get('/api/stock-register', requirePrincipal, (req, res) => {
   res.json({ products: loadStockRegister().products });
 });
