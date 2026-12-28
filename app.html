@@ -672,6 +672,14 @@
   .isPefRow{margin-top:10px;padding:8px 0;border-top:2px solid #bbf7d0;border-bottom:2px solid #bbf7d0}
   .isPefRow .isDesc{color:#065f2e}
   .isPrevNote{font-size:13px;font-weight:700;color:#92400e;margin-top:7px;line-height:1.55}
+  .isFurnTotal{font-weight:900;color:#991b1b;text-align:right;padding-right:4px}
+  .isItemRow{display:grid;grid-template-columns:38px 1fr 150px 150px;gap:7px;align-items:center;margin-top:6px}
+  .isItemRow .isItemName{margin-left:14px}
+  .isItemRow input{margin:0}
+  .isItemRow input:disabled{background:#f3f4f6;color:#6b7280}
+  .isItemDel{justify-self:start}
+  .isAddItem{margin:7px 0 4px 45px}
+  @media(max-width:640px){.isItemRow{grid-template-columns:30px 1fr 104px 104px}.isAddItem{margin-left:37px}}
   @media(max-width:640px){.isTableHead,.isRow{grid-template-columns:30px 1fr 104px 104px}.isRow .isDesc{font-size:13.5px}.isTableHead{font-size:12px}}
   /* Date Sheet (Services, Principal only): exam date sheet class wise,
      date par Day khud, live preview, print aur parents copy */
@@ -1689,7 +1697,7 @@
 
     <div class="isWrap" id="isWrap">
       <h4 class="svcSubHead">🧾 Income and Expenditure Statement</h4>
-      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har expense category ke samne sirf <b>Debit (Payments)</b> ki rakam likhein aur <b>PEF Payment</b> ke samne sirf <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
+      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har expense category ke samne sirf <b>Debit (Payments)</b> ki rakam likhein, <b>Students / Staff Furniture</b> aur <b>Other Expense</b> ke neeche <b>item name</b> likh kar rakam dein, aur <b>PEF Payment / PEF Arrears</b> ke samne sirf <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
       <div class="row">
         <div><label>Statement Month / Year</label><input id="isMonth" type="month"></div>
         <div><label>Status</label><div class="isStatus" id="isStatus">—</div></div>
@@ -1697,10 +1705,15 @@
       <div class="isSavedList" id="isSavedList"></div>
       <div class="isTableHead"><span>Sr.</span><span>Description</span><span>Debit<br>Payments (Rs.)</span><span>Credit<br>Receipts (Rs.)</span></div>
       <div id="isRows"></div>
-      <div class="isRow isPefRow"><span class="isSr">—</span><span class="isDesc">Payment Received by PEF</span><span class="isDash">—</span><input id="isPefAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="Credit Rs."></div>
+      <div class="isRow isPefRow"><span class="isSr">—</span><span class="isDesc">PEF Payment</span><span class="isDash">—</span><input id="isPefPaymentAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="Credit Rs."></div>
       <div class="row">
-        <div><label>Payment Received by PEF On</label><input id="isPefDate" type="date"></div>
-        <div><label>For The Month of</label><input id="isPefMonth" type="month"></div>
+        <div><label>PEF Payment Received On</label><input id="isPefPaymentDate" type="date"></div>
+        <div><label>PEF Payment For The Month of</label><input id="isPefPaymentMonth" type="month"></div>
+      </div>
+      <div class="isRow isPefRow"><span class="isSr">—</span><span class="isDesc">PEF Arrears</span><span class="isDash">—</span><input id="isPefArrearsAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="Credit Rs."></div>
+      <div class="row">
+        <div><label>PEF Arrears Received On</label><input id="isPefArrearsDate" type="date"></div>
+        <div><label>PEF Arrears For The Month of</label><input id="isPefArrearsMonth" type="month"></div>
       </div>
       <div class="row">
         <div><label>Previous Month Balance (Rs.)</label><input id="isPrevAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 5270"></div>
@@ -7749,7 +7762,7 @@ const IS_CATS=[
   'Salaries of Teaching Staff','Salaries of Non Teaching Staff',
   'Estimated Building Rent','Utility Bills','Printing/Composing','White Wash',
   'Entertainment','Drinking Water Expense','Students Furniture',
-  'Office Furniture','Advertisement','Electric Equipment Purchase/Sale',
+  'Staff Furniture','Advertisement','Electric Equipment Purchase/Sale',
   'Building Repair/New Construction','Lab/Library Expense',
   'Class Room Accessories','School Registration Expense',
   'Annual Events/Trip','Other Expense'
@@ -7762,19 +7775,40 @@ function isPrevMonthOf(month){
   return y+'-'+String(mo).padStart(2,'0');
 }
 function isStmtOf(month){ return isStatements.find(s=>s.month===month)||null; }
+function isPefOf(stmt){
+  const out={payment:0,arrears:0,paymentDate:'',paymentMonth:'',arrearsDate:'',arrearsMonth:''};
+  if(!stmt) return out;
+  const pos=v=>{ const n=Number(v); return (Number.isFinite(n)&&n>0)?n:0; };
+  if(Object.prototype.hasOwnProperty.call(stmt,'pefPaymentAmount')
+    || Object.prototype.hasOwnProperty.call(stmt,'pefArrearsAmount')){
+    out.payment=pos(stmt.pefPaymentAmount);
+    out.arrears=pos(stmt.pefArrearsAmount);
+  }else{
+    // Purana pefAmount PEF Payment mein migrate; woh bhi na ho to
+    // purani rows ke Credit ka total hi PEF Payment hai.
+    out.payment=pos(stmt.pefAmount);
+    if(!out.payment){
+      let credit=0;
+      (stmt.rows||[]).forEach(r=>{ credit+=pos(r&&r.credit); });
+      out.payment=Math.round(credit*100)/100;
+    }
+  }
+  out.paymentDate=stmt.pefPaymentDate||stmt.pefReceivedOn||'';
+  out.paymentMonth=stmt.pefPaymentForMonth||stmt.pefForMonth||'';
+  out.arrearsDate=stmt.pefArrearsDate||'';
+  out.arrearsMonth=stmt.pefArrearsForMonth||'';
+  return out;
+}
 function isPefAmountOf(stmt){
-  if(!stmt) return 0;
-  const p=Number(stmt.pefAmount);
-  if(Number.isFinite(p)&&p>0) return p;
-  // Purani saved statement mein PEF amount field nahi tha aur rakam
-  // rows ke Credit mein ho sakti hai -- wohi total Credit rakho,
-  // purana hisab na toote.
-  let credit=0;
-  (stmt.rows||[]).forEach(r=>{
-    const c=Number(r&&r.credit);
-    if(Number.isFinite(c)&&c>0) credit+=c;
-  });
-  return Math.round(credit*100)/100;
+  const pef=isPefOf(stmt);
+  return Math.round((pef.payment+pef.arrears)*100)/100;
+}
+function isFurnitureItemsOf(saved){
+  if(saved && Array.isArray(saved.items) && saved.items.length)
+    return saved.items.map(it=>({name:(it&&it.name)||'',debit:Number(it&&it.debit)||0}));
+  // Purani statement ki furniture kul rakam aik item row ban jati hai.
+  const d=Number(saved&&saved.debit);
+  return (Number.isFinite(d)&&d>0)?[{name:'',debit:d}]:[];
 }
 function isRowsTotals(rows, pefAmount){
   let debit=0;
@@ -7812,11 +7846,30 @@ function isBalanceText(v){
   return fmtRs(Math.abs(n))+' '+(n<0?'Debit':'Credit');
 }
 function isReadRows(){
-  return Array.from(document.querySelectorAll('#isRows .isRow')).map((row,i)=>({
-    description:i<IS_CATS.length?IS_CATS[i]:row.querySelector('.isDescInput').value.trim(),
-    debit:row.querySelector('.isDebit').value.trim()===''?0:Number(row.querySelector('.isDebit').value),
-    credit:0
-  }));
+  return Array.from(document.querySelectorAll('#isRows .isRow[data-is-main]')).map((row,i)=>{
+    const out={
+      description:i<IS_CATS.length?IS_CATS[i]:row.querySelector('.isDescInput').value.trim(),
+      debit:0, credit:0
+    };
+    if(i===8||i===9||i===17){
+      const box=document.querySelector('#isRows .isItems[data-is-items="'+i+'"]');
+      out.items=box?Array.from(box.querySelectorAll('.isItemRow')).map(ir=>({
+        name:ir.querySelector('.isItemName').value.trim(),
+        debit:ir.querySelector('.isItemDebit').value.trim()===''?0:Number(ir.querySelector('.isItemDebit').value)
+      })).filter(it=>it.name||it.debit!==0):[];
+      out.debit=Math.round(out.items.reduce((sum,it)=>sum+(Number.isFinite(it.debit)?it.debit:0),0)*100)/100;
+    }else{
+      out.debit=row.querySelector('.isDebit').value.trim()===''?0:Number(row.querySelector('.isDebit').value);
+    }
+    return out;
+  });
+}
+function isRefreshFurnitureTotals(){
+  const rows=isReadRows();
+  [8,9,17].forEach(i=>{
+    const el=document.querySelector('#isRows .isFurnTotal[data-is-furn="'+i+'"]');
+    if(el) el.textContent=rows[i]&&rows[i].debit>0?fmtRs(rows[i].debit):'—';
+  });
 }
 function isPrevSignedFromForm(){
   const amt=Number($('isPrevAmount').value);
@@ -7826,7 +7879,10 @@ function isPrevSignedFromForm(){
 function isCalc(){
   const month=$('isMonth').value;
   const rows=isReadRows();
-  const pefAmount=$('isPefAmount')&&$('isPefAmount').value.trim()!==''?Number($('isPefAmount').value):0;
+  const pefPaymentAmount=$('isPefPaymentAmount')&&$('isPefPaymentAmount').value.trim()!==''?Number($('isPefPaymentAmount').value):0;
+  const pefArrearsAmount=$('isPefArrearsAmount')&&$('isPefArrearsAmount').value.trim()!==''?Number($('isPefArrearsAmount').value):0;
+  const pefAmount=Math.round(((Number.isFinite(pefPaymentAmount)?pefPaymentAmount:0)
+    +(Number.isFinite(pefArrearsAmount)?pefArrearsAmount:0))*100)/100;
   const t=isRowsTotals(rows,pefAmount);
   const prevStmt=isStmtOf(isPrevMonthOf(month));
   const curStmt=isStmtOf(month);
@@ -7835,7 +7891,7 @@ function isCalc(){
     ? (Number(curStmt.previousBalance)||0)
     : (previousAuto?isNetOf(prevStmt):isPrevSignedFromForm());
   const netBalance=Math.round((t.currentBalance+previousBalance)*100)/100;
-  return Object.assign({},t,{month,rows,pefAmount,previousAuto,previousBalance,netBalance});
+  return Object.assign({},t,{month,rows,pefAmount,pefPaymentAmount,pefArrearsAmount,previousAuto,previousBalance,netBalance});
 }
 function isRenderSummary(){
   if(!$('isSummary')) return;
@@ -7886,6 +7942,39 @@ function isRenderSavedList(){
     +(s.month===$('isMonth').value?' sel':'')+'" data-is-month="'+escHtml(s.month)+'">'
     +(s.final?'✅ ':'💾 ')+escHtml(payMonthLabel(s.month))+'</button>').join('');
 }
+function isAddFurnitureItem(catIdx,item,locked){
+  const box=document.querySelector('#isRows .isItems[data-is-items="'+catIdx+'"]');
+  if(!box) return;
+  const ir=document.createElement('div');
+  ir.className='isItemRow';
+  const sr=document.createElement('span');
+  sr.className='isSr'; sr.textContent='↳';
+  ir.appendChild(sr);
+  const name=document.createElement('input');
+  name.className='isItemName';
+  name.placeholder=catIdx===17?'Item Name — kis cheez par kharcha hua':'Item Name — Desk, Bench, Chair, Table';
+  name.value=item.name||'';
+  name.disabled=locked;
+  name.addEventListener('input',()=>{ isDirty=true; });
+  ir.appendChild(name);
+  const debit=document.createElement('input');
+  debit.className='isItemDebit';
+  debit.type='number'; debit.min='0'; debit.step='any';
+  debit.inputMode='decimal'; debit.placeholder='Debit Rs.';
+  debit.value=(item.debit==null||Number(item.debit)===0)?'':item.debit;
+  debit.disabled=locked;
+  debit.addEventListener('input',()=>{ isDirty=true; isRefreshFurnitureTotals(); isRenderSummary(); });
+  ir.appendChild(debit);
+  const del=document.createElement('button');
+  del.type='button'; del.className='btn red small isItemDel';
+  del.textContent='🗑 Delete';
+  del.disabled=locked;
+  del.addEventListener('click',()=>{
+    ir.remove(); isDirty=true; isRefreshFurnitureTotals(); isRenderSummary();
+  });
+  ir.appendChild(del);
+  box.appendChild(ir);
+}
 function isRenderMonth(){
   if(!$('isRows')) return;
   if(!$('isMonth').value) $('isMonth').value=today().slice(0,7);
@@ -7900,6 +7989,7 @@ function isRenderMonth(){
     const saved=savedRows[i]||{};
     const row=document.createElement('div');
     row.className='isRow';
+    row.dataset.isMain=String(i);
     const sr=document.createElement('span');
     sr.className='isSr'; sr.textContent=String(i+1);
     row.appendChild(sr);
@@ -7916,26 +8006,59 @@ function isRenderMonth(){
       desc.addEventListener('input',()=>{ isDirty=true; });
       row.appendChild(desc);
     }
-    const debitInput=document.createElement('input');
-    debitInput.className='isDebit';
-    debitInput.type='number'; debitInput.min='0'; debitInput.step='any';
-    debitInput.inputMode='decimal'; debitInput.placeholder='Debit Rs.';
-    debitInput.value=(saved.debit==null||Number(saved.debit)===0)?'':saved.debit;
-    debitInput.disabled=locked;
-    debitInput.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
-    row.appendChild(debitInput);
+    if(i===8||i===9||i===17){
+      const total=document.createElement('span');
+      total.className='isFurnTotal'; total.dataset.isFurn=String(i);
+      total.textContent='—';
+      row.appendChild(total);
+    }else{
+      const debitInput=document.createElement('input');
+      debitInput.className='isDebit';
+      debitInput.type='number'; debitInput.min='0'; debitInput.step='any';
+      debitInput.inputMode='decimal'; debitInput.placeholder='Debit Rs.';
+      debitInput.value=(saved.debit==null||Number(saved.debit)===0)?'':saved.debit;
+      debitInput.disabled=locked;
+      debitInput.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
+      row.appendChild(debitInput);
+    }
     const dash=document.createElement('span');
     dash.className='isDash'; dash.textContent='—';
     row.appendChild(dash);
     box.appendChild(row);
+    if(i===8||i===9||i===17){
+      const itemsBox=document.createElement('div');
+      itemsBox.className='isItems'; itemsBox.dataset.isItems=String(i);
+      box.appendChild(itemsBox);
+      const addBtn=document.createElement('button');
+      addBtn.type='button'; addBtn.className='btn small isAddItem';
+      addBtn.textContent='➕ Add Item';
+      addBtn.disabled=locked;
+      addBtn.addEventListener('click',()=>{
+        isAddFurnitureItem(i,{name:'',debit:0},false);
+        isDirty=true;
+        const names=itemsBox.querySelectorAll('.isItemName');
+        if(names.length) names[names.length-1].focus();
+      });
+      box.appendChild(addBtn);
+      const items=isFurnitureItemsOf(saved);
+      if(items.length) items.forEach(it=>isAddFurnitureItem(i,it,locked));
+      else isAddFurnitureItem(i,{name:'',debit:0},locked);
+    }
   }
-  const pefAmt=isPefAmountOf(stmt);
-  $('isPefAmount').value=pefAmt===0?'':pefAmt;
-  $('isPefAmount').disabled=locked;
-  $('isPefDate').value=stmt?(stmt.pefReceivedOn||''):'';
-  $('isPefDate').disabled=locked;
-  $('isPefMonth').value=stmt?(stmt.pefForMonth||''):'';
-  $('isPefMonth').disabled=locked;
+  isRefreshFurnitureTotals();
+  const pef=isPefOf(stmt);
+  $('isPefPaymentAmount').value=pef.payment===0?'':pef.payment;
+  $('isPefPaymentAmount').disabled=locked;
+  $('isPefPaymentDate').value=pef.paymentDate;
+  $('isPefPaymentDate').disabled=locked;
+  $('isPefPaymentMonth').value=pef.paymentMonth;
+  $('isPefPaymentMonth').disabled=locked;
+  $('isPefArrearsAmount').value=pef.arrears===0?'':pef.arrears;
+  $('isPefArrearsAmount').disabled=locked;
+  $('isPefArrearsDate').value=pef.arrearsDate;
+  $('isPefArrearsDate').disabled=locked;
+  $('isPefArrearsMonth').value=pef.arrearsMonth;
+  $('isPefArrearsMonth').disabled=locked;
   const prev=stmt?Number(stmt.previousBalance)||0:0;
   $('isPrevAmount').value=prev===0?'':Math.abs(prev);
   $('isPrevType').value=prev<0?'debit':'credit';
@@ -7972,8 +8095,12 @@ function isPayload(){
     month:c.month,
     rows:c.rows,
     pefAmount:c.pefAmount,
-    pefReceivedOn:$('isPefDate').value,
-    pefForMonth:$('isPefMonth').value,
+    pefPaymentAmount:c.pefPaymentAmount,
+    pefPaymentDate:$('isPefPaymentDate').value,
+    pefPaymentForMonth:$('isPefPaymentMonth').value,
+    pefArrearsAmount:c.pefArrearsAmount,
+    pefArrearsDate:$('isPefArrearsDate').value,
+    pefArrearsForMonth:$('isPefArrearsMonth').value,
     previousBalance:c.previousBalance
   };
 }
@@ -7988,10 +8115,20 @@ function isValidateForm(){
       return 'Amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
     if(i>=IS_CATS.length && r.debit>0 && !r.description)
       return 'Please write Description in row '+(i+1)+' before writing its amount.';
+    if((i===8||i===9||i===17) && Array.isArray(r.items)){
+      for(const it of r.items){
+        if(!Number.isFinite(it.debit)||it.debit<0)
+          return 'Item amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
+        if(it.debit>0 && !it.name)
+          return 'Please write Item Name before writing its amount in row '+(i+1)+'.';
+      }
+    }
   }
-  const pefAmt=$('isPefAmount').value.trim();
-  if(pefAmt!=='' && (!Number.isFinite(Number(pefAmt))||Number(pefAmt)<0))
-    return 'PEF Payment Credit amount is not correct. Please write amount in Rs.';
+  for(const [id,label] of [['isPefPaymentAmount','PEF Payment'],['isPefArrearsAmount','PEF Arrears']]){
+    const v=$(id).value.trim();
+    if(v!=='' && (!Number.isFinite(Number(v))||Number(v)<0))
+      return label+' Credit amount is not correct. Please write amount in Rs.';
+  }
   const prevAmt=$('isPrevAmount').value.trim();
   if(prevAmt!=='' && (!Number.isFinite(Number(prevAmt))||Number(prevAmt)<0))
     return 'Previous Month Balance is not correct. Please write amount in Rs.';
@@ -8044,13 +8181,23 @@ function isPrint(){
     '<tr><td class="balTitle">'+escHtml(title)
     +' &nbsp; '+(v<0?'☑':'☐')+' Debit &nbsp; '+(v<0?'☐':'☑')+' Credit</td>'
     +'<td class="n" colspan="2"><b>'+escHtml(num(Math.abs(v))||'0')+'</b></td></tr>';
-  const bodyRows=rows.map((r,i)=>
-    '<tr><td class="c">'+(i+1)+'</td><td>'+escHtml(r.description||'')+'</td>'
-    +'<td class="n">'+escHtml(num(r.debit)||'—')+'</td>'
-    +'<td class="n">—</td></tr>').join('');
+  const pef=isPefOf(stmt);
+  const bodyRows=rows.map((r,i)=>{
+    let html='<tr><td class="c">'+(i+1)+'</td><td>'+escHtml(r.description||'')+'</td>'
+      +'<td class="n">'+escHtml(num(r.debit)||'—')+'</td>'
+      +'<td class="n">—</td></tr>';
+    if((i===8||i===9||i===17) && Array.isArray(r.items)){
+      html+=r.items.filter(it=>it&&(it.name||Number(it.debit)>0)).map(it=>
+        '<tr class="itemRow"><td></td><td class="itemName">— '+escHtml(it.name||'')+'</td>'
+        +'<td class="n">'+escHtml(num(it.debit)||'—')+'</td><td class="n">—</td></tr>').join('');
+    }
+    return html;
+  }).join('');
   const logo=window.location.origin+'/logo.jpg';
-  const pefDate=stmt.pefReceivedOn?fmtCertDate(stmt.pefReceivedOn):'______________';
-  const pefMonth=stmt.pefForMonth?payMonthLabel(stmt.pefForMonth):'______________';
+  const pefPayDate=pef.paymentDate?fmtCertDate(pef.paymentDate):'______________';
+  const pefPayMonth=pef.paymentMonth?payMonthLabel(pef.paymentMonth):'______________';
+  const pefArrDate=pef.arrearsDate?fmtCertDate(pef.arrearsDate):'______________';
+  const pefArrMonth=pef.arrearsMonth?payMonthLabel(pef.arrearsMonth):'______________';
   const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Income and Expenditure Statement — '
     +escHtml(label)+' — Madina Public School</title><style>'
     +svcPrintCss('portrait')
@@ -8060,6 +8207,7 @@ function isPrint(){
     +'.title{font-size:16px;padding:7px 6px}'
     +'table{font-size:12.5px}th,td{padding:3.5px 6px}td.n,th.n{text-align:right}td.c{text-align:center}'
     +'.pefRow td{font-weight:bold;background:#f0fdf4}'
+    +'.itemRow td{color:#374151}.itemName{padding-left:22px}'
     +'.totalRow td{background:#e8f5ec;font-weight:bold;color:#064e2b}'
     +'.balTitle{font-weight:bold}'
     +'.sign{justify-content:center;margin-top:58px}.sign div{width:44%}'
@@ -8072,8 +8220,10 @@ function isPrint(){
     +'<table><thead><tr><th>Sr.</th><th>Description</th>'
     +'<th class="n">Debit<br>Payments (Rs.)</th><th class="n">Credit<br>Receipts (Rs.)</th></tr></thead>'
     +'<tbody>'+bodyRows
-    +'<tr class="pefRow"><td colspan="2">Payment Received by PEF On '+escHtml(pefDate)
-    +' &nbsp; For The Month of '+escHtml(pefMonth)+'</td><td class="n">—</td><td class="n">'+escHtml(num(pefAmount)||'—')+'</td></tr>'
+    +'<tr class="pefRow"><td colspan="2">PEF Payment Received On '+escHtml(pefPayDate)
+    +' &nbsp; For The Month of '+escHtml(pefPayMonth)+'</td><td class="n">—</td><td class="n">'+escHtml(num(pef.payment)||'—')+'</td></tr>'
+    +'<tr class="pefRow"><td colspan="2">PEF Arrears Received On '+escHtml(pefArrDate)
+    +' &nbsp; For The Month of '+escHtml(pefArrMonth)+'</td><td class="n">—</td><td class="n">'+escHtml(num(pef.arrears)||'—')+'</td></tr>'
     +'<tr class="totalRow"><td colspan="2">Current Month Total — Debit &amp; Credit</td>'
     +'<td class="n">'+escHtml(num(t.totalDebit)||'0')+'</td>'
     +'<td class="n">'+escHtml(num(t.totalCredit)||'0')+'</td></tr>'
@@ -8097,8 +8247,8 @@ function isInit(){
     }
     isRenderMonth();
   });
-  ['isPefDate','isPefMonth'].forEach(id=>$(id).addEventListener('change',()=>{ isDirty=true; }));
-  $('isPefAmount').addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
+  ['isPefPaymentDate','isPefPaymentMonth','isPefArrearsDate','isPefArrearsMonth'].forEach(id=>$(id).addEventListener('change',()=>{ isDirty=true; }));
+  ['isPefPaymentAmount','isPefArrearsAmount'].forEach(id=>$(id).addEventListener('input',()=>{ isDirty=true; isRenderSummary(); }));
   $('isPrevAmount').addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
   $('isPrevType').addEventListener('change',()=>{ isDirty=true; isRenderSummary(); });
   $('isSaveBtn').addEventListener('click',()=>isSave(false));

@@ -1987,7 +1987,7 @@ const IS_CATEGORIES = [
   'Salaries of Teaching Staff', 'Salaries of Non Teaching Staff',
   'Estimated Building Rent', 'Utility Bills', 'Printing/Composing', 'White Wash',
   'Entertainment', 'Drinking Water Expense', 'Students Furniture',
-  'Office Furniture', 'Advertisement',
+  'Staff Furniture', 'Advertisement',
   'Electric Equipment Purchase/Sale',
   'Building Repair/New Construction', 'Lab/Library Expense',
   'Class Room Accessories', 'School Registration Expense',
@@ -2010,6 +2010,23 @@ function isCleanAmount(v) {
   if (!Number.isFinite(n) || n < 0 || n > 1000000000) return null;
   return Math.round(n * 100) / 100;
 }
+function isCleanFurnitureItems(rawItems, oldDebit) {
+  let items = [];
+  if (Array.isArray(rawItems)) {
+    items = rawItems.slice(0, 50).map(it => {
+      const o = it && typeof it === 'object' ? it : {};
+      const debit = isCleanAmount(o.debit);
+      if (debit === null) return null;
+      return { name: ieCleanText(o.name, 120), debit };
+    });
+    if (items.includes(null)) return null;
+    items = items.filter(it => it.name || it.debit > 0);
+  }
+  // Purani statement: furniture ki kul rakam thi, item rows nahi thay
+  // -- wohi rakam aik item row ban jati hai, hisab nahi toot-ta.
+  if (!items.length && oldDebit > 0) items = [{ name: '', debit: oldDebit }];
+  return items;
+}
 function isCleanStatement(s) {
   if (!s || typeof s !== 'object') return null;
   const month = isCleanMonth(s.month);
@@ -2022,23 +2039,42 @@ function isCleanStatement(s) {
     const credit = isCleanAmount(r.credit);
     if (debit === null || credit === null) return null;
     // Expense rows sirf Debit hain -- bheja gaya Credit ignore/zero.
-    rows.push({
+    const row = {
       description: i < IS_CATEGORIES.length
         ? IS_CATEGORIES[i]
         : ieCleanText(r.description, 120),
       debit, credit: 0
-    });
+    };
+    if (i === 8 || i === 9 || i === 17) {
+      // Students / Staff Furniture aur Other Expense: item name + Debit
+      // items ka jod hai.
+      const items = isCleanFurnitureItems(r.items, debit);
+      if (items === null) return null;
+      row.items = items;
+      row.debit = Math.round(items.reduce((sum, it) => sum + it.debit, 0) * 100) / 100;
+    }
+    rows.push(row);
   }
-  let pefAmount = isCleanAmount(s.pefAmount);
-  if (pefAmount === null) return null;
-  if (!(pefAmount > 0)) {
-    // Purani saved statement mein pefAmount nahi tha: rows ke Credit
-    // ka total hi PEF Credit maan lo taake purana hisab na toote.
-    pefAmount = Math.round(rawRows.reduce((sum, r) => {
-      const c = r && typeof r === 'object' ? isCleanAmount(r.credit) : 0;
-      return sum + (c && c > 0 ? c : 0);
-    }, 0) * 100) / 100;
+  // Credit sirf 2 rows: PEF Payment aur PEF Arrears, dono sirf Credit.
+  const hasPefSplit = Object.prototype.hasOwnProperty.call(s, 'pefPaymentAmount')
+    || Object.prototype.hasOwnProperty.call(s, 'pefArrearsAmount');
+  let pefPaymentAmount = isCleanAmount(s.pefPaymentAmount);
+  let pefArrearsAmount = isCleanAmount(s.pefArrearsAmount);
+  if (pefPaymentAmount === null || pefArrearsAmount === null) return null;
+  if (!hasPefSplit) {
+    // Purana pefAmount PEF Payment mein migrate hota hai; woh bhi na
+    // ho to purani rows ke Credit ka total hi PEF Payment hai.
+    pefPaymentAmount = isCleanAmount(s.pefAmount);
+    if (pefPaymentAmount === null) return null;
+    if (!(pefPaymentAmount > 0)) {
+      pefPaymentAmount = Math.round(rawRows.reduce((sum, r) => {
+        const c = r && typeof r === 'object' ? isCleanAmount(r.credit) : 0;
+        return sum + (c && c > 0 ? c : 0);
+      }, 0) * 100) / 100;
+    }
+    pefArrearsAmount = 0;
   }
+  const pefAmount = Math.round((pefPaymentAmount + pefArrearsAmount) * 100) / 100;
   const prevRaw = s.previousBalance;
   const prevNum = (prevRaw === '' || prevRaw == null) ? 0 : Number(prevRaw);
   if (!Number.isFinite(prevNum) || Math.abs(prevNum) > 1000000000) return null;
@@ -2046,8 +2082,14 @@ function isCleanStatement(s) {
     month,
     rows,
     pefAmount,
-    pefReceivedOn: ieCleanDate(s.pefReceivedOn),
-    pefForMonth: isCleanMonth(s.pefForMonth),
+    pefPaymentAmount,
+    pefPaymentDate: ieCleanDate(s.pefPaymentDate || s.pefReceivedOn),
+    pefPaymentForMonth: isCleanMonth(s.pefPaymentForMonth || s.pefForMonth),
+    pefArrearsAmount,
+    pefArrearsDate: ieCleanDate(s.pefArrearsDate),
+    pefArrearsForMonth: isCleanMonth(s.pefArrearsForMonth),
+    pefReceivedOn: ieCleanDate(s.pefPaymentDate || s.pefReceivedOn),
+    pefForMonth: isCleanMonth(s.pefPaymentForMonth || s.pefForMonth),
     previousBalance: Math.round(prevNum * 100) / 100,
     final: s.final === true,
     finalAt: ieCleanText(s.finalAt, 40),
@@ -2070,7 +2112,8 @@ function saveIncomeStatements(data) {
 // Signed balance: positive = Credit, negative = Debit.
 function isStatementTotals(stmt, byMonth, seen) {
   const totalDebit = stmt.rows.reduce((sum, r) => sum + r.debit, 0);
-  const totalCredit = Number(stmt.pefAmount) > 0 ? Number(stmt.pefAmount) : 0;
+  const totalCredit = Math.round(((Number(stmt.pefPaymentAmount) > 0 ? Number(stmt.pefPaymentAmount) : 0)
+    + (Number(stmt.pefArrearsAmount) > 0 ? Number(stmt.pefArrearsAmount) : 0)) * 100) / 100;
   const currentBalance = Math.round((totalCredit - totalDebit) * 100) / 100;
   const prevMonth = isPrevMonth(stmt.month);
   const prevStmt = byMonth ? byMonth.get(prevMonth) : null;
@@ -2114,15 +2157,31 @@ function isValidateStatement(month, body) {
       && isCleanAmount(r.debit) > 0
       && !ieCleanText(r.description, 120))
       return { error: 'Please write Description in row ' + (i + 1) + ' before writing its amount.' };
+    if ((i === 8 || i === 9 || i === 17) && r.items != null) {
+      if (!Array.isArray(r.items) || r.items.length > 50)
+        return { error: 'Items are not correct in row ' + (i + 1) + '. Please refresh the app and try again.' };
+      for (const it of r.items) {
+        const o = it && typeof it === 'object' ? it : {};
+        if (isCleanAmount(o.debit) === null)
+          return { error: 'Item amount is not correct in row ' + (i + 1) + '. Please write amount in Rs. 0 or more.' };
+        if (isCleanAmount(o.debit) > 0 && !ieCleanText(o.name, 120))
+          return { error: 'Please write Item Name before writing its amount in row ' + (i + 1) + '.' };
+      }
+    }
   }
-  if (isCleanAmount(body && body.pefAmount) === null)
-    return { error: 'PEF Payment Credit amount is not correct. Please write amount in Rs. 0 or more.' };
-  const pefReceivedOn = String((body && body.pefReceivedOn) || '').trim();
-  if (pefReceivedOn && !ieCleanDate(pefReceivedOn))
-    return { error: 'Please select a valid Payment Received by PEF date.' };
-  const pefForMonth = String((body && body.pefForMonth) || '').trim();
-  if (pefForMonth && !isCleanMonth(pefForMonth))
-    return { error: 'Please select a valid For The Month of month.' };
+  if (isCleanAmount(body && body.pefPaymentAmount) === null
+    || isCleanAmount(body && body.pefArrearsAmount) === null)
+    return { error: 'PEF Payment / PEF Arrears Credit amount is not correct. Please write amount in Rs. 0 or more.' };
+  for (const [field, label] of [['pefPaymentDate', 'PEF Payment date'], ['pefArrearsDate', 'PEF Arrears date']]) {
+    const v = String((body && body[field]) || '').trim();
+    if (v && !ieCleanDate(v))
+      return { error: 'Please select a valid ' + label + '.' };
+  }
+  for (const [field, label] of [['pefPaymentForMonth', 'PEF Payment For The Month of'], ['pefArrearsForMonth', 'PEF Arrears For The Month of']]) {
+    const v = String((body && body[field]) || '').trim();
+    if (v && !isCleanMonth(v))
+      return { error: 'Please select a valid ' + label + ' month.' };
+  }
   const prevRaw = body && body.previousBalance;
   const prevNum = (prevRaw === '' || prevRaw == null) ? 0 : Number(prevRaw);
   if (!Number.isFinite(prevNum) || Math.abs(prevNum) > 1000000000)
