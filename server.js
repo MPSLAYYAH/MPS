@@ -92,10 +92,14 @@ function smtpConfig() {
   // Is liye password ke tamam spaces (beech wale bhi) khud hata do.
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!nodemailer || !host || !port || !user || !pass) return null;
-  const secureEnv = (process.env.SMTP_SECURE || '').trim().toLowerCase();
+  // Port 587 par Railway se ETIMEDOUT aya, is liye port ke hisab se
+  // setting fix hai: 465 = secure true (SSL), 587 = secure false +
+  // requireTLS true (STARTTLS lazmi). SMTP_SECURE env ab nahi parha jata
+  // taake ghalat value se connection na toote.
   return {
     host, port, user, pass,
-    secure: secureEnv ? secureEnv === 'true' : port === 465,
+    secure: port === 465,
+    requireTLS: port === 587,
     from: (process.env.SMTP_FROM || '').trim() || user
   };
 }
@@ -104,8 +108,9 @@ async function sendOtpEmail(role, otp) {
   if (!cfg) return false;
   const transporter = nodemailer.createTransport({
     host: cfg.host, port: cfg.port, secure: cfg.secure,
+    requireTLS: cfg.requireTLS,
     auth: { user: cfg.user, pass: cfg.pass },
-    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000
+    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 15000
   });
   const roleName = role === 'staff' ? 'Staff' : 'Principal';
   await transporter.sendMail({
