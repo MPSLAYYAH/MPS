@@ -87,7 +87,10 @@ function smtpConfig() {
   const host = (process.env.SMTP_HOST || '').trim();
   const port = parseInt(process.env.SMTP_PORT || '', 10);
   const user = (process.env.SMTP_USER || '').trim();
-  const pass = process.env.SMTP_PASS || '';
+  // Gmail App Password aksar 4-4 harf ke groups mein spaces ke sath
+  // dikhta hai; spaces samet copy ho jaye to SMTP auth fail ho jata hai.
+  // Is liye password ke tamam spaces (beech wale bhi) khud hata do.
+  const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!nodemailer || !host || !port || !user || !pass) return null;
   const secureEnv = (process.env.SMTP_SECURE || '').trim().toLowerCase();
   return {
@@ -540,6 +543,16 @@ app.post('/api/forgot-pin', async (req, res) => {
   try {
     await sendOtpEmail(role, otp);
   } catch (e) {
+    // Railway logs mein asal wajah dikhe (auth fail / connection waghera)
+    // taake masla pakra ja sake. Password aur OTP kabhi log nahi hote:
+    // message mein aa bhi jayein to pehle chhupa diye jate hain.
+    let mailError = String((e && e.message) || e || 'Unknown mail error');
+    const passRaw = process.env.SMTP_PASS || '';
+    [otp, passRaw, passRaw.replace(/\s+/g, '')].forEach((secret) => {
+      if (secret) mailError = mailError.split(secret).join('[hidden]');
+    });
+    console.error('OTP email send failed:', (e && e.code) || 'NO_CODE',
+      (e && e.responseCode) || '', mailError.slice(0, 300));
     return res.status(502).json({ error: 'OTP email could not be sent. Please check the email setup and try again.' });
   }
   const rec = hashSecret(otp);
