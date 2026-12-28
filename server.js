@@ -1976,7 +1976,8 @@ app.delete('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
 // ---- Income and Expenditure Statement (Principal only, Services) ----
 // Har month ki statement form wali 18 categories + 2 custom rows ke
 // sath DATA_DIR/income-statements.json mein atomic save + .bak backup
-// ke sath mehfooz hai. Rakam Principal khud likhta hai; Total aur
+// ke sath mehfooz hai. Expense categories sirf Debit, PEF Payment
+// sirf Credit (pefAmount) hai. Rakam Principal khud likhta hai; Total aur
 // Balance (Debit/Credit) server khud hisab karta hai. Pichle month
 // ki saved statement ho to Previous Month Balance us ke Net Balance
 // se khud aata hai, warna Principal khud likh sakta hai. Final Submit
@@ -2020,12 +2021,23 @@ function isCleanStatement(s) {
     const debit = isCleanAmount(r.debit);
     const credit = isCleanAmount(r.credit);
     if (debit === null || credit === null) return null;
+    // Expense rows sirf Debit hain -- bheja gaya Credit ignore/zero.
     rows.push({
       description: i < IS_CATEGORIES.length
         ? IS_CATEGORIES[i]
         : ieCleanText(r.description, 120),
-      debit, credit
+      debit, credit: 0
     });
+  }
+  let pefAmount = isCleanAmount(s.pefAmount);
+  if (pefAmount === null) return null;
+  if (!(pefAmount > 0)) {
+    // Purani saved statement mein pefAmount nahi tha: rows ke Credit
+    // ka total hi PEF Credit maan lo taake purana hisab na toote.
+    pefAmount = Math.round(rawRows.reduce((sum, r) => {
+      const c = r && typeof r === 'object' ? isCleanAmount(r.credit) : 0;
+      return sum + (c && c > 0 ? c : 0);
+    }, 0) * 100) / 100;
   }
   const prevRaw = s.previousBalance;
   const prevNum = (prevRaw === '' || prevRaw == null) ? 0 : Number(prevRaw);
@@ -2033,6 +2045,7 @@ function isCleanStatement(s) {
   return {
     month,
     rows,
+    pefAmount,
     pefReceivedOn: ieCleanDate(s.pefReceivedOn),
     pefForMonth: isCleanMonth(s.pefForMonth),
     previousBalance: Math.round(prevNum * 100) / 100,
@@ -2057,7 +2070,7 @@ function saveIncomeStatements(data) {
 // Signed balance: positive = Credit, negative = Debit.
 function isStatementTotals(stmt, byMonth, seen) {
   const totalDebit = stmt.rows.reduce((sum, r) => sum + r.debit, 0);
-  const totalCredit = stmt.rows.reduce((sum, r) => sum + r.credit, 0);
+  const totalCredit = Number(stmt.pefAmount) > 0 ? Number(stmt.pefAmount) : 0;
   const currentBalance = Math.round((totalCredit - totalDebit) * 100) / 100;
   const prevMonth = isPrevMonth(stmt.month);
   const prevStmt = byMonth ? byMonth.get(prevMonth) : null;
@@ -2098,10 +2111,12 @@ function isValidateStatement(month, body) {
     if (isCleanAmount(r.debit) === null || isCleanAmount(r.credit) === null)
       return { error: 'Amount is not correct in row ' + (i + 1) + '. Please write amount in Rs. 0 or more.' };
     if (i >= IS_CATEGORIES.length
-      && (isCleanAmount(r.debit) > 0 || isCleanAmount(r.credit) > 0)
+      && isCleanAmount(r.debit) > 0
       && !ieCleanText(r.description, 120))
       return { error: 'Please write Description in row ' + (i + 1) + ' before writing its amount.' };
   }
+  if (isCleanAmount(body && body.pefAmount) === null)
+    return { error: 'PEF Payment Credit amount is not correct. Please write amount in Rs. 0 or more.' };
   const pefReceivedOn = String((body && body.pefReceivedOn) || '').trim();
   if (pefReceivedOn && !ieCleanDate(pefReceivedOn))
     return { error: 'Please select a valid Payment Received by PEF date.' };

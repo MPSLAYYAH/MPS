@@ -668,6 +668,9 @@
   .isRow .isDesc{font-weight:800;color:#14532d;overflow-wrap:anywhere}
   .isRow input{margin:0}
   .isRow input:disabled{background:#f3f4f6;color:#6b7280}
+  .isRow .isDash{text-align:center;color:#9ca3af;font-weight:900}
+  .isPefRow{margin-top:10px;padding:8px 0;border-top:2px solid #bbf7d0;border-bottom:2px solid #bbf7d0}
+  .isPefRow .isDesc{color:#065f2e}
   .isPrevNote{font-size:13px;font-weight:700;color:#92400e;margin-top:7px;line-height:1.55}
   @media(max-width:640px){.isTableHead,.isRow{grid-template-columns:30px 1fr 104px 104px}.isRow .isDesc{font-size:13.5px}.isTableHead{font-size:12px}}
   /* Date Sheet (Services, Principal only): exam date sheet class wise,
@@ -1686,7 +1689,7 @@
 
     <div class="isWrap" id="isWrap">
       <h4 class="svcSubHead">🧾 Income and Expenditure Statement</h4>
-      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har category ke samne <b>Debit (Payments)</b> aur <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
+      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har expense category ke samne sirf <b>Debit (Payments)</b> ki rakam likhein aur <b>PEF Payment</b> ke samne sirf <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
       <div class="row">
         <div><label>Statement Month / Year</label><input id="isMonth" type="month"></div>
         <div><label>Status</label><div class="isStatus" id="isStatus">—</div></div>
@@ -1694,6 +1697,7 @@
       <div class="isSavedList" id="isSavedList"></div>
       <div class="isTableHead"><span>Sr.</span><span>Description</span><span>Debit<br>Payments (Rs.)</span><span>Credit<br>Receipts (Rs.)</span></div>
       <div id="isRows"></div>
+      <div class="isRow isPefRow"><span class="isSr">—</span><span class="isDesc">Payment Received by PEF</span><span class="isDash">—</span><input id="isPefAmount" type="number" min="0" step="any" inputmode="decimal" placeholder="Credit Rs."></div>
       <div class="row">
         <div><label>Payment Received by PEF On</label><input id="isPefDate" type="date"></div>
         <div><label>For The Month of</label><input id="isPefMonth" type="month"></div>
@@ -7733,7 +7737,8 @@ function ieInit(){
 
 // ---- Income and Expenditure Statement (Services, Principal only) ----
 // Income & Expense panel ke andar month wise statement: 18 categories
-// + 2 custom rows, Debit/Credit rakam Principal khud likhta hai,
+// + 2 custom rows, expense sirf Debit aur PEF Payment sirf Credit,
+// rakam Principal khud likhta hai,
 // Total/Balance khud. Save par dobara edit, Final Submit par month
 // lock (edit band, sirf Print). Data server income-statements.json.
 let isStatements=[];
@@ -7757,13 +7762,28 @@ function isPrevMonthOf(month){
   return y+'-'+String(mo).padStart(2,'0');
 }
 function isStmtOf(month){ return isStatements.find(s=>s.month===month)||null; }
-function isRowsTotals(rows){
-  let debit=0, credit=0;
-  (rows||[]).forEach(r=>{
-    const d=Number(r&&r.debit), c=Number(r&&r.credit);
-    if(Number.isFinite(d)&&d>0) debit+=d;
+function isPefAmountOf(stmt){
+  if(!stmt) return 0;
+  const p=Number(stmt.pefAmount);
+  if(Number.isFinite(p)&&p>0) return p;
+  // Purani saved statement mein PEF amount field nahi tha aur rakam
+  // rows ke Credit mein ho sakti hai -- wohi total Credit rakho,
+  // purana hisab na toote.
+  let credit=0;
+  (stmt.rows||[]).forEach(r=>{
+    const c=Number(r&&r.credit);
     if(Number.isFinite(c)&&c>0) credit+=c;
   });
+  return Math.round(credit*100)/100;
+}
+function isRowsTotals(rows, pefAmount){
+  let debit=0;
+  (rows||[]).forEach(r=>{
+    const d=Number(r&&r.debit);
+    if(Number.isFinite(d)&&d>0) debit+=d;
+  });
+  const p=Number(pefAmount);
+  const credit=(Number.isFinite(p)&&p>0)?p:0;
   return {totalDebit:Math.round(debit*100)/100,
     totalCredit:Math.round(credit*100)/100,
     currentBalance:Math.round((credit-debit)*100)/100};
@@ -7771,7 +7791,7 @@ function isRowsTotals(rows){
 // Signed balance: positive = Credit, negative = Debit. Pichle month
 // ki saved statement ho to Previous us ke Net se khud (chain ke sath).
 function isNetOf(stmt, seen){
-  const t=isRowsTotals(stmt.rows);
+  const t=isRowsTotals(stmt.rows,isPefAmountOf(stmt));
   const prev=isStmtOf(isPrevMonthOf(stmt.month));
   let previous;
   if(stmt.final){
@@ -7795,7 +7815,7 @@ function isReadRows(){
   return Array.from(document.querySelectorAll('#isRows .isRow')).map((row,i)=>({
     description:i<IS_CATS.length?IS_CATS[i]:row.querySelector('.isDescInput').value.trim(),
     debit:row.querySelector('.isDebit').value.trim()===''?0:Number(row.querySelector('.isDebit').value),
-    credit:row.querySelector('.isCredit').value.trim()===''?0:Number(row.querySelector('.isCredit').value)
+    credit:0
   }));
 }
 function isPrevSignedFromForm(){
@@ -7806,7 +7826,8 @@ function isPrevSignedFromForm(){
 function isCalc(){
   const month=$('isMonth').value;
   const rows=isReadRows();
-  const t=isRowsTotals(rows);
+  const pefAmount=$('isPefAmount')&&$('isPefAmount').value.trim()!==''?Number($('isPefAmount').value):0;
+  const t=isRowsTotals(rows,pefAmount);
   const prevStmt=isStmtOf(isPrevMonthOf(month));
   const curStmt=isStmtOf(month);
   const previousAuto=!!prevStmt;
@@ -7814,7 +7835,7 @@ function isCalc(){
     ? (Number(curStmt.previousBalance)||0)
     : (previousAuto?isNetOf(prevStmt):isPrevSignedFromForm());
   const netBalance=Math.round((t.currentBalance+previousBalance)*100)/100;
-  return Object.assign({},t,{month,rows,previousAuto,previousBalance,netBalance});
+  return Object.assign({},t,{month,rows,pefAmount,previousAuto,previousBalance,netBalance});
 }
 function isRenderSummary(){
   if(!$('isSummary')) return;
@@ -7895,18 +7916,22 @@ function isRenderMonth(){
       desc.addEventListener('input',()=>{ isDirty=true; });
       row.appendChild(desc);
     }
-    [['isDebit',saved.debit,'Debit Rs.'],['isCredit',saved.credit,'Credit Rs.']].forEach(([cls,val,ph])=>{
-      const input=document.createElement('input');
-      input.className=cls;
-      input.type='number'; input.min='0'; input.step='any';
-      input.inputMode='decimal'; input.placeholder=ph;
-      input.value=(val==null||Number(val)===0)?'':val;
-      input.disabled=locked;
-      input.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
-      row.appendChild(input);
-    });
+    const debitInput=document.createElement('input');
+    debitInput.className='isDebit';
+    debitInput.type='number'; debitInput.min='0'; debitInput.step='any';
+    debitInput.inputMode='decimal'; debitInput.placeholder='Debit Rs.';
+    debitInput.value=(saved.debit==null||Number(saved.debit)===0)?'':saved.debit;
+    debitInput.disabled=locked;
+    debitInput.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
+    row.appendChild(debitInput);
+    const dash=document.createElement('span');
+    dash.className='isDash'; dash.textContent='—';
+    row.appendChild(dash);
     box.appendChild(row);
   }
+  const pefAmt=isPefAmountOf(stmt);
+  $('isPefAmount').value=pefAmt===0?'':pefAmt;
+  $('isPefAmount').disabled=locked;
   $('isPefDate').value=stmt?(stmt.pefReceivedOn||''):'';
   $('isPefDate').disabled=locked;
   $('isPefMonth').value=stmt?(stmt.pefForMonth||''):'';
@@ -7946,6 +7971,7 @@ function isPayload(){
   return {
     month:c.month,
     rows:c.rows,
+    pefAmount:c.pefAmount,
     pefReceivedOn:$('isPefDate').value,
     pefForMonth:$('isPefMonth').value,
     previousBalance:c.previousBalance
@@ -7958,11 +7984,14 @@ function isValidateForm(){
   const rows=isReadRows();
   for(let i=0;i<rows.length;i++){
     const r=rows[i];
-    if(!Number.isFinite(r.debit)||r.debit<0||!Number.isFinite(r.credit)||r.credit<0)
+    if(!Number.isFinite(r.debit)||r.debit<0)
       return 'Amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
-    if(i>=IS_CATS.length && (r.debit>0||r.credit>0) && !r.description)
+    if(i>=IS_CATS.length && r.debit>0 && !r.description)
       return 'Please write Description in row '+(i+1)+' before writing its amount.';
   }
+  const pefAmt=$('isPefAmount').value.trim();
+  if(pefAmt!=='' && (!Number.isFinite(Number(pefAmt))||Number(pefAmt)<0))
+    return 'PEF Payment Credit amount is not correct. Please write amount in Rs.';
   const prevAmt=$('isPrevAmount').value.trim();
   if(prevAmt!=='' && (!Number.isFinite(Number(prevAmt))||Number(prevAmt)<0))
     return 'Previous Month Balance is not correct. Please write amount in Rs.';
@@ -8006,7 +8035,8 @@ function isPrint(){
   }
   const label=payMonthLabel(month);
   const rows=Array.isArray(stmt.rows)?stmt.rows:[];
-  const t=isRowsTotals(rows);
+  const pefAmount=isPefAmountOf(stmt);
+  const t=isRowsTotals(rows,pefAmount);
   const previousBalance=Number(stmt.previousBalance)||0;
   const netBalance=Math.round((t.currentBalance+previousBalance)*100)/100;
   const num=v=>Number(v||0)===0?'':Number(v).toLocaleString('en-PK');
@@ -8016,8 +8046,8 @@ function isPrint(){
     +'<td class="n" colspan="2"><b>'+escHtml(num(Math.abs(v))||'0')+'</b></td></tr>';
   const bodyRows=rows.map((r,i)=>
     '<tr><td class="c">'+(i+1)+'</td><td>'+escHtml(r.description||'')+'</td>'
-    +'<td class="n">'+escHtml(num(r.debit))+'</td>'
-    +'<td class="n">'+escHtml(num(r.credit))+'</td></tr>').join('');
+    +'<td class="n">'+escHtml(num(r.debit)||'—')+'</td>'
+    +'<td class="n">—</td></tr>').join('');
   const logo=window.location.origin+'/logo.jpg';
   const pefDate=stmt.pefReceivedOn?fmtCertDate(stmt.pefReceivedOn):'______________';
   const pefMonth=stmt.pefForMonth?payMonthLabel(stmt.pefForMonth):'______________';
@@ -8043,7 +8073,7 @@ function isPrint(){
     +'<th class="n">Debit<br>Payments (Rs.)</th><th class="n">Credit<br>Receipts (Rs.)</th></tr></thead>'
     +'<tbody>'+bodyRows
     +'<tr class="pefRow"><td colspan="2">Payment Received by PEF On '+escHtml(pefDate)
-    +' &nbsp; For The Month of '+escHtml(pefMonth)+'</td><td></td><td></td></tr>'
+    +' &nbsp; For The Month of '+escHtml(pefMonth)+'</td><td class="n">—</td><td class="n">'+escHtml(num(pefAmount)||'—')+'</td></tr>'
     +'<tr class="totalRow"><td colspan="2">Current Month Total — Debit &amp; Credit</td>'
     +'<td class="n">'+escHtml(num(t.totalDebit)||'0')+'</td>'
     +'<td class="n">'+escHtml(num(t.totalCredit)||'0')+'</td></tr>'
@@ -8068,6 +8098,7 @@ function isInit(){
     isRenderMonth();
   });
   ['isPefDate','isPefMonth'].forEach(id=>$(id).addEventListener('change',()=>{ isDirty=true; }));
+  $('isPefAmount').addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
   $('isPrevAmount').addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
   $('isPrevType').addEventListener('change',()=>{ isDirty=true; isRenderSummary(); });
   $('isSaveBtn').addEventListener('click',()=>isSave(false));
