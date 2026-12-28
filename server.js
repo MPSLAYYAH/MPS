@@ -2045,8 +2045,8 @@ function isCleanStatement(s) {
         : ieCleanText(r.description, 120),
       debit, credit: 0
     };
-    if (i === 8 || i === 9 || i === 17) {
-      // Students / Staff Furniture aur Other Expense: item name + Debit
+    if (i === 8 || i === 9 || i === 14 || i === 17) {
+      // Students / Staff Furniture, Class Room Accessories aur Other Expense: item name + Debit
       // items ka jod hai.
       const items = isCleanFurnitureItems(r.items, debit);
       if (items === null) return null;
@@ -2157,7 +2157,7 @@ function isValidateStatement(month, body) {
       && isCleanAmount(r.debit) > 0
       && !ieCleanText(r.description, 120))
       return { error: 'Please write Description in row ' + (i + 1) + ' before writing its amount.' };
-    if ((i === 8 || i === 9 || i === 17) && r.items != null) {
+    if ((i === 8 || i === 9 || i === 14 || i === 17) && r.items != null) {
       if (!Array.isArray(r.items) || r.items.length > 50)
         return { error: 'Items are not correct in row ' + (i + 1) + '. Please refresh the app and try again.' };
       for (const it of r.items) {
