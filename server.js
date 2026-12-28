@@ -1984,7 +1984,7 @@ app.delete('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
 const INCOME_STATEMENTS_FILE = path.join(DATA_DIR, 'income-statements.json');
 const IS_CATEGORIES = [
   'Salaries of Teaching Staff', 'Salaries of Non Teaching Staff',
-  'Building Rent', 'Utility Bills', 'Printing/Composing', 'White Wash',
+  'Estimated Building Rent', 'Utility Bills', 'Printing/Composing', 'White Wash',
   'Entertainment', 'Drinking Water Expense', 'Students Furniture',
   'Office Furniture', 'Advertisement',
   'Electric Equipment Purchase/Sale',
