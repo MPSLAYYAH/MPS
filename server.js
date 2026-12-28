@@ -2039,14 +2039,15 @@ function isCleanStatement(s) {
     const credit = isCleanAmount(r.credit);
     if (debit === null || credit === null) return null;
     // Expense rows sirf Debit hain -- bheja gaya Credit ignore/zero.
+    // Row 19-20 custom rows mein Debit aur Credit dono hain.
     const row = {
       description: i < IS_CATEGORIES.length
         ? IS_CATEGORIES[i]
         : ieCleanText(r.description, 120),
-      debit, credit: 0
+      debit, credit: i >= IS_CATEGORIES.length ? credit : 0
     };
-    if (i === 8 || i === 9 || i === 14 || i === 17) {
-      // Students / Staff Furniture, Class Room Accessories aur Other Expense: item name + Debit
+    if (i === 8 || i === 9 || i === 13 || i === 14 || i === 17) {
+      // Students / Staff Furniture, Lab/Library, Class Room Accessories aur Other Expense: item name + Debit
       // items ka jod hai.
       const items = isCleanFurnitureItems(r.items, debit);
       if (items === null) return null;
@@ -2067,7 +2068,8 @@ function isCleanStatement(s) {
     pefPaymentAmount = isCleanAmount(s.pefAmount);
     if (pefPaymentAmount === null) return null;
     if (!(pefPaymentAmount > 0)) {
-      pefPaymentAmount = Math.round(rawRows.reduce((sum, r) => {
+      pefPaymentAmount = Math.round(rawRows.reduce((sum, r, i) => {
+        if (i >= IS_CATEGORIES.length) return sum;
         const c = r && typeof r === 'object' ? isCleanAmount(r.credit) : 0;
         return sum + (c && c > 0 ? c : 0);
       }, 0) * 100) / 100;
@@ -2112,8 +2114,11 @@ function saveIncomeStatements(data) {
 // Signed balance: positive = Credit, negative = Debit.
 function isStatementTotals(stmt, byMonth, seen) {
   const totalDebit = stmt.rows.reduce((sum, r) => sum + r.debit, 0);
+  const customCredit = stmt.rows.slice(IS_CATEGORIES.length)
+    .reduce((sum, r) => sum + (Number(r.credit) > 0 ? Number(r.credit) : 0), 0);
   const totalCredit = Math.round(((Number(stmt.pefPaymentAmount) > 0 ? Number(stmt.pefPaymentAmount) : 0)
-    + (Number(stmt.pefArrearsAmount) > 0 ? Number(stmt.pefArrearsAmount) : 0)) * 100) / 100;
+    + (Number(stmt.pefArrearsAmount) > 0 ? Number(stmt.pefArrearsAmount) : 0)
+    + customCredit) * 100) / 100;
   const currentBalance = Math.round((totalCredit - totalDebit) * 100) / 100;
   const prevMonth = isPrevMonth(stmt.month);
   const prevStmt = byMonth ? byMonth.get(prevMonth) : null;
@@ -2154,10 +2159,10 @@ function isValidateStatement(month, body) {
     if (isCleanAmount(r.debit) === null || isCleanAmount(r.credit) === null)
       return { error: 'Amount is not correct in row ' + (i + 1) + '. Please write amount in Rs. 0 or more.' };
     if (i >= IS_CATEGORIES.length
-      && isCleanAmount(r.debit) > 0
+      && (isCleanAmount(r.debit) > 0 || isCleanAmount(r.credit) > 0)
       && !ieCleanText(r.description, 120))
       return { error: 'Please write Description in row ' + (i + 1) + ' before writing its amount.' };
-    if ((i === 8 || i === 9 || i === 14 || i === 17) && r.items != null) {
+    if ((i === 8 || i === 9 || i === 13 || i === 14 || i === 17) && r.items != null) {
       if (!Array.isArray(r.items) || r.items.length > 50)
         return { error: 'Items are not correct in row ' + (i + 1) + '. Please refresh the app and try again.' };
       for (const it of r.items) {

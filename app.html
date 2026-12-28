@@ -1697,7 +1697,7 @@
 
     <div class="isWrap" id="isWrap">
       <h4 class="svcSubHead">🧾 Income and Expenditure Statement</h4>
-      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har expense category ke samne sirf <b>Debit (Payments)</b> ki rakam likhein, <b>Students / Staff Furniture</b>, <b>Class Room Accessories</b> aur <b>Other Expense</b> ke neeche <b>item name</b> likh kar rakam dein, aur <b>PEF Payment / PEF Arrears</b> ke samne sirf <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
+      <p class="svcTtNote" style="text-align:left">Har month ki <b>statement</b> banayen: har expense category ke samne sirf <b>Debit (Payments)</b> ki rakam likhein, <b>Students / Staff Furniture</b>, <b>Lab/Library Expense</b>, <b>Class Room Accessories</b> aur <b>Other Expense</b> ke neeche <b>item name</b> likh kar rakam dein, aur <b>PEF Payment / PEF Arrears</b> ke samne sirf <b>Credit (Receipts)</b> ki rakam <b>aap khud</b> likhein, <b>Total aur Balance khud</b> ban jayega. <b>Save</b> karne par month ka hisab mehfooz ho jayega aur dobara khol kar badal sakenge. Jab sara month mukammal ho jaye to <b>Final Submit</b> dabayen — phir month <b>lock</b> ho jayega, edit band aur sirf <b>Print</b> hoga.</p>
       <div class="row">
         <div><label>Statement Month / Year</label><input id="isMonth" type="month"></div>
         <div><label>Status</label><div class="isStatus" id="isStatus">—</div></div>
@@ -7789,7 +7789,7 @@ function isPefOf(stmt){
     out.payment=pos(stmt.pefAmount);
     if(!out.payment){
       let credit=0;
-      (stmt.rows||[]).forEach(r=>{ credit+=pos(r&&r.credit); });
+      (stmt.rows||[]).forEach((r,i)=>{ if(i<18) credit+=pos(r&&r.credit); });
       out.payment=Math.round(credit*100)/100;
     }
   }
@@ -7812,12 +7812,18 @@ function isFurnitureItemsOf(saved){
 }
 function isRowsTotals(rows, pefAmount){
   let debit=0;
-  (rows||[]).forEach(r=>{
+  let customCredit=0;
+  (rows||[]).forEach((r,i)=>{
     const d=Number(r&&r.debit);
     if(Number.isFinite(d)&&d>0) debit+=d;
+    // Row 19-20 custom: Debit aur Credit dono totals mein judte hain.
+    if(i>=18){
+      const c=Number(r&&r.credit);
+      if(Number.isFinite(c)&&c>0) customCredit+=c;
+    }
   });
   const p=Number(pefAmount);
-  const credit=(Number.isFinite(p)&&p>0)?p:0;
+  const credit=((Number.isFinite(p)&&p>0)?p:0)+customCredit;
   return {totalDebit:Math.round(debit*100)/100,
     totalCredit:Math.round(credit*100)/100,
     currentBalance:Math.round((credit-debit)*100)/100};
@@ -7851,7 +7857,7 @@ function isReadRows(){
       description:i<IS_CATS.length?IS_CATS[i]:row.querySelector('.isDescInput').value.trim(),
       debit:0, credit:0
     };
-    if(i===8||i===9||i===14||i===17){
+    if(i===8||i===9||i===13||i===14||i===17){
       const box=document.querySelector('#isRows .isItems[data-is-items="'+i+'"]');
       out.items=box?Array.from(box.querySelectorAll('.isItemRow')).map(ir=>({
         name:ir.querySelector('.isItemName').value.trim(),
@@ -7860,13 +7866,17 @@ function isReadRows(){
       out.debit=Math.round(out.items.reduce((sum,it)=>sum+(Number.isFinite(it.debit)?it.debit:0),0)*100)/100;
     }else{
       out.debit=row.querySelector('.isDebit').value.trim()===''?0:Number(row.querySelector('.isDebit').value);
+      if(i>=18){
+        const ci=row.querySelector('.isCredit');
+        out.credit=ci&&ci.value.trim()!==''?Number(ci.value):0;
+      }
     }
     return out;
   });
 }
 function isRefreshFurnitureTotals(){
   const rows=isReadRows();
-  [8,9,14,17].forEach(i=>{
+  [8,9,13,14,17].forEach(i=>{
     const el=document.querySelector('#isRows .isFurnTotal[data-is-furn="'+i+'"]');
     if(el) el.textContent=rows[i]&&rows[i].debit>0?fmtRs(rows[i].debit):'—';
   });
@@ -7952,7 +7962,7 @@ function isAddFurnitureItem(catIdx,item,locked){
   ir.appendChild(sr);
   const name=document.createElement('input');
   name.className='isItemName';
-  name.placeholder=catIdx===17?'Item Name — kis cheez par kharcha hua':(catIdx===14?'Item Name — Chart, Whiteboard, Pointer':'Item Name — Desk, Bench, Chair, Table');
+  name.placeholder=catIdx===17?'Item Name — kis cheez par kharcha hua':(catIdx===13?'Item Name — Microscope, Books, Charts':(catIdx===14?'Item Name — Chart, Whiteboard, Pointer':'Item Name — Desk, Bench, Chair, Table'));
   name.value=item.name||'';
   name.disabled=locked;
   name.addEventListener('input',()=>{ isDirty=true; });
@@ -8006,7 +8016,7 @@ function isRenderMonth(){
       desc.addEventListener('input',()=>{ isDirty=true; });
       row.appendChild(desc);
     }
-    if(i===8||i===9||i===14||i===17){
+    if(i===8||i===9||i===13||i===14||i===17){
       const total=document.createElement('span');
       total.className='isFurnTotal'; total.dataset.isFurn=String(i);
       total.textContent='—';
@@ -8021,11 +8031,22 @@ function isRenderMonth(){
       debitInput.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
       row.appendChild(debitInput);
     }
-    const dash=document.createElement('span');
-    dash.className='isDash'; dash.textContent='—';
-    row.appendChild(dash);
+    if(i>=18){
+      const creditInput=document.createElement('input');
+      creditInput.className='isCredit';
+      creditInput.type='number'; creditInput.min='0'; creditInput.step='any';
+      creditInput.inputMode='decimal'; creditInput.placeholder='Credit Rs.';
+      creditInput.value=(saved.credit==null||Number(saved.credit)===0)?'':saved.credit;
+      creditInput.disabled=locked;
+      creditInput.addEventListener('input',()=>{ isDirty=true; isRenderSummary(); });
+      row.appendChild(creditInput);
+    }else{
+      const dash=document.createElement('span');
+      dash.className='isDash'; dash.textContent='—';
+      row.appendChild(dash);
+    }
     box.appendChild(row);
-    if(i===8||i===9||i===14||i===17){
+    if(i===8||i===9||i===13||i===14||i===17){
       const itemsBox=document.createElement('div');
       itemsBox.className='isItems'; itemsBox.dataset.isItems=String(i);
       box.appendChild(itemsBox);
@@ -8113,9 +8134,11 @@ function isValidateForm(){
     const r=rows[i];
     if(!Number.isFinite(r.debit)||r.debit<0)
       return 'Amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
-    if(i>=IS_CATS.length && r.debit>0 && !r.description)
+    if(i>=IS_CATS.length && (r.debit>0||Number(r.credit)>0) && !r.description)
       return 'Please write Description in row '+(i+1)+' before writing its amount.';
-    if((i===8||i===9||i===14||i===17) && Array.isArray(r.items)){
+    if(i>=IS_CATS.length && (!Number.isFinite(Number(r.credit))||Number(r.credit)<0))
+      return 'Credit amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
+    if((i===8||i===9||i===13||i===14||i===17) && Array.isArray(r.items)){
       for(const it of r.items){
         if(!Number.isFinite(it.debit)||it.debit<0)
           return 'Item amount is not correct in row '+(i+1)+'. Please write amount in Rs. 0 or more.';
@@ -8185,8 +8208,8 @@ function isPrint(){
   const bodyRows=rows.map((r,i)=>{
     let html='<tr><td class="c">'+(i+1)+'</td><td>'+escHtml(r.description||'')+'</td>'
       +'<td class="n">'+escHtml(num(r.debit)||'—')+'</td>'
-      +'<td class="n">—</td></tr>';
-    if((i===8||i===9||i===14||i===17) && Array.isArray(r.items)){
+      +'<td class="n">'+escHtml(i>=18?(num(r.credit)||'—'):'—')+'</td></tr>';
+    if((i===8||i===9||i===13||i===14||i===17) && Array.isArray(r.items)){
       html+=r.items.filter(it=>it&&(it.name||Number(it.debit)>0)).map(it=>
         '<tr class="itemRow"><td></td><td class="itemName">— '+escHtml(it.name||'')+'</td>'
         +'<td class="n">'+escHtml(num(it.debit)||'—')+'</td><td class="n">—</td></tr>').join('');
