@@ -795,9 +795,21 @@
   <div class="msg" id="lockMsg"></div>
   <p style="margin-top:14px"><a href="#" id="forgotPin" style="color:#166534;font-weight:700">Forgot PIN?</a></p>
   <div id="forgotBox" style="display:none;text-align:left;font-size:14px;background:#f4f7f4;border-radius:10px;padding:12px;margin-top:10px">
-    <b>Staff:</b> Contact the Principal, he will tell you the PIN again.<br><br>
-    <a class="wa" target="_blank" rel="noopener" href="https://wa.me/923052604160?text=Assalam-o-Alaikum%2C%20mujhe%20MPS%20App%20ka%20Staff%20PIN%20bhool%20gaya%20hai.%20Baraye%20meharbani%20dobara%20bata%20dein.">Ask the Principal for PIN on WhatsApp</a>
-    <br><br><b>Principal:</b> Reset the PIN by changing APP_PIN / STAFF_PIN in Railway Variables.
+    <b>Forgot PIN — Email OTP</b>
+    <p style="margin:8px 0">Choose Principal or Staff. A 6-digit OTP will be sent to the school email <b>mps.lyh@gmail.com</b>. Enter the OTP and set a new PIN.</p>
+    <div class="pa" style="justify-content:center;margin:10px 0">
+      <button type="button" id="forgotRolePrincipal" class="selP">Principal PIN</button>
+      <button type="button" id="forgotRoleStaff">Staff PIN</button>
+    </div>
+    <button class="btn" id="sendOtpBtn" type="button" style="width:100%">Send OTP to School Email</button>
+    <label style="text-align:left;margin-top:12px">OTP (6 digits)</label>
+    <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code">
+    <label style="text-align:left">New PIN (4 to 10 digits)</label>
+    <input id="newPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" autocomplete="new-password">
+    <label style="text-align:left">Confirm New PIN</label>
+    <input id="confirmPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" autocomplete="new-password">
+    <button class="btn" id="resetPinBtn" type="button" style="width:100%">Set New PIN</button>
+    <div class="msg" id="forgotMsg" style="color:#166534"></div>
   </div>
   <p id="pinNotSet" style="display:none;font-size:13px;color:#b91c1c">PIN is not set yet. Set APP_PIN in Railway, then enter the PIN here.</p>
 </div>
@@ -3725,10 +3737,65 @@ $('salSaveAtt').addEventListener('click', saveSalHazri);
 $('salMonth').addEventListener('change', loadSalSummary);
 $('salAddPay').addEventListener('click', addSalPayment);
 $('salPrint').addEventListener('click', printSalSheet);
+let forgotRole = 'principal';
+let otpResendTimer = null;
+function setForgotRole(r){
+  forgotRole = r;
+  document.getElementById('forgotRolePrincipal').className = r==='principal' ? 'selP' : '';
+  document.getElementById('forgotRoleStaff').className = r==='staff' ? 'selP' : '';
+}
+document.getElementById('forgotRolePrincipal').addEventListener('click', ()=>setForgotRole('principal'));
+document.getElementById('forgotRoleStaff').addEventListener('click', ()=>setForgotRole('staff'));
 document.getElementById('forgotPin').addEventListener('click', e=>{
   e.preventDefault();
   const b=document.getElementById('forgotBox');
-  b.style.display = b.style.display==='none' ? 'block' : 'none';
+  const opening = b.style.display==='none';
+  b.style.display = opening ? 'block' : 'none';
+  if(opening) setForgotRole(loginRole);
+});
+document.getElementById('sendOtpBtn').addEventListener('click', async()=>{
+  const btn=document.getElementById('sendOtpBtn');
+  const msg=document.getElementById('forgotMsg');
+  btn.disabled=true; msg.style.color='#166534'; msg.textContent='Sending OTP…';
+  try{
+    const r=await fetch('/api/forgot-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:forgotRole})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||'OTP could not be sent.');
+    msg.textContent=d.message||'OTP sent to school email.';
+    let wait=60;
+    btn.textContent='Send Again ('+wait+'s)';
+    clearInterval(otpResendTimer);
+    otpResendTimer=setInterval(()=>{
+      wait-=1;
+      if(wait<=0){ clearInterval(otpResendTimer); btn.disabled=false; btn.textContent='Send OTP to School Email'; }
+      else btn.textContent='Send Again ('+wait+'s)';
+    },1000);
+  }catch(e){
+    msg.style.color='#b91c1c'; msg.textContent=e.message; btn.disabled=false;
+  }
+});
+document.getElementById('resetPinBtn').addEventListener('click', async()=>{
+  const msg=document.getElementById('forgotMsg');
+  const otp=document.getElementById('otpInput').value.trim();
+  const newPin=document.getElementById('newPinInput').value.trim();
+  const confirmPin=document.getElementById('confirmPinInput').value.trim();
+  msg.style.color='#b91c1c';
+  if(!/^\d{6}$/.test(otp)){ msg.textContent='Please enter the 6-digit OTP from school email.'; return; }
+  if(!/^\d{4,10}$/.test(newPin)){ msg.textContent='New PIN must be 4 to 10 digits.'; return; }
+  if(newPin!==confirmPin){ msg.textContent='New PIN and Confirm PIN do not match.'; return; }
+  try{
+    const r=await fetch('/api/reset-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:forgotRole,otp,newPin,confirmPin})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||'PIN could not be changed.');
+    document.getElementById('otpInput').value='';
+    document.getElementById('newPinInput').value='';
+    document.getElementById('confirmPinInput').value='';
+    document.getElementById('forgotBox').style.display='none';
+    setLoginRole(forgotRole);
+    const lm=document.getElementById('lockMsg');
+    lm.style.color='#166534';
+    lm.textContent=d.message||'PIN changed. Please login with the new PIN.';
+  }catch(e){ msg.textContent=e.message; }
 });
 // ---- PEF Monthly Payment ----
 // Rates per student: Nursery-Two Rs. 880, Three-Five Rs. 990,

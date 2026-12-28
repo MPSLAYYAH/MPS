@@ -2,6 +2,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+let nodemailer = null;
+try { nodemailer = require('nodemailer'); } catch (e) { nodemailer = null; }
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -29,6 +31,88 @@ function pinMatches(pin, expected) {
   const b = Buffer.from(expected);
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
+}
+// ---- Forgot PIN: Email OTP (Principal ki pasand 2026-12-28, muft) ----
+// PIN screen par Forgot PIN -> Principal/Staff choose -> 6 digit OTP
+// school email mps.lyh@gmail.com par SMTP se jata hai -> OTP sahi ho to
+// New PIN + Confirm PIN -> naya PIN DATA_DIR/pin-store.json mein sirf
+// scrypt hash ki surat mein mehfooz, purana PIN (env wala bhi) band.
+// OTP kabhi plain save/log nahi hota: hash, 10 minute expiry, 5 ghalat
+// koshish par khatam, dobara bhejna 60 second baad. SMTP setup Railway
+// Variables mein: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (Gmail
+// App Password). Setup na ho to saaf message, jhooti kamyabi nahi.
+// pin-store.json Data Backup mein shamil NAHI (whitelist mein nahi hai).
+const PIN_STORE_FILE = path.join(DATA_DIR, 'pin-store.json');
+const OTP_EMAIL = 'mps.lyh@gmail.com';
+const otpStore = new Map(); // role -> { salt, hash, expiresAt, attempts }
+const otpLastSent = new Map(); // role -> timestamp (resend 60s rok)
+function loadPinStore() {
+  try {
+    const p = JSON.parse(fs.readFileSync(PIN_STORE_FILE, 'utf8'));
+    if (p && typeof p === 'object' && !Array.isArray(p)) return p;
+  } catch (e) {
+    try {
+      const p = JSON.parse(fs.readFileSync(PIN_STORE_FILE + '.bak', 'utf8'));
+      if (p && typeof p === 'object' && !Array.isArray(p)) return p;
+    } catch (e2) {}
+  }
+  return {};
+}
+function hashSecret(value) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(value), salt, 64).toString('hex');
+  return { salt, hash };
+}
+function verifySecretHash(value, rec) {
+  if (!rec || !rec.salt || !rec.hash) return false;
+  try {
+    const a = crypto.scryptSync(String(value || ''), rec.salt, 64);
+    const b = Buffer.from(rec.hash, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (e) { return false; }
+}
+function pinOverride(role) {
+  const rec = loadPinStore()[role];
+  return rec && rec.salt && rec.hash ? rec : null;
+}
+function pinIsSet(role) {
+  return Boolean(pinOverride(role) || (role === 'staff' ? STAFF_PIN : APP_PIN));
+}
+function verifyRolePin(role, pin) {
+  const rec = pinOverride(role);
+  if (rec) return verifySecretHash(pin, rec);
+  return pinMatches(pin, role === 'staff' ? STAFF_PIN : APP_PIN);
+}
+function smtpConfig() {
+  const host = (process.env.SMTP_HOST || '').trim();
+  const port = parseInt(process.env.SMTP_PORT || '', 10);
+  const user = (process.env.SMTP_USER || '').trim();
+  const pass = process.env.SMTP_PASS || '';
+  if (!nodemailer || !host || !port || !user || !pass) return null;
+  const secureEnv = (process.env.SMTP_SECURE || '').trim().toLowerCase();
+  return {
+    host, port, user, pass,
+    secure: secureEnv ? secureEnv === 'true' : port === 465,
+    from: (process.env.SMTP_FROM || '').trim() || user
+  };
+}
+async function sendOtpEmail(role, otp) {
+  const cfg = smtpConfig();
+  if (!cfg) return false;
+  const transporter = nodemailer.createTransport({
+    host: cfg.host, port: cfg.port, secure: cfg.secure,
+    auth: { user: cfg.user, pass: cfg.pass },
+    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000
+  });
+  const roleName = role === 'staff' ? 'Staff' : 'Principal';
+  await transporter.sendMail({
+    from: cfg.from,
+    to: OTP_EMAIL,
+    subject: 'MPS App ' + roleName + ' PIN Reset Code',
+    text: 'Assalam-o-Alaikum,\n\nYour MPS App ' + roleName + ' PIN reset code is: ' + otp +
+      '\n\nThis code will expire in 10 minutes. If you did not ask for this code, please ignore this email.\n\nMadina Public School'
+  });
+  return true;
 }
 function requireAuth(req, res, next) {
   const token = req.get('x-app-token') || '';
@@ -417,21 +501,97 @@ app.get('/uploads/:name', (req, res) => {
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public School' }));
 
 // Is a PIN configured? (does not reveal the PIN)
-app.get('/api/auth-status', (req, res) => res.json({ pinSet: Boolean(APP_PIN), staffPinSet: Boolean(STAFF_PIN) }));
+app.get('/api/auth-status', (req, res) => res.json({
+  pinSet: pinIsSet('principal'), staffPinSet: pinIsSet('staff'),
+  emailOtpSet: Boolean(smtpConfig())
+}));
 
 // POST /api/login { pin } -> { token }  (token is random, not the PIN)
 app.post('/api/login', (req, res) => {
-  if (!APP_PIN) return res.status(503).json({ error: 'PIN not set. Set APP_PIN in Render Environment.' });
   const { pin, role: wantRole } = req.body || {};
+  if (wantRole !== 'staff' && !pinIsSet('principal')) {
+    return res.status(503).json({ error: 'PIN not set. Set APP_PIN in Railway Variables.' });
+  }
   let role = '';
-  if (wantRole === 'principal' && pinMatches(pin, APP_PIN)) role = 'principal';
-  else if (wantRole === 'staff' && pinMatches(pin, STAFF_PIN)) role = 'staff';
-  else if (!wantRole && pinMatches(pin, APP_PIN)) role = 'principal';
-  else if (!wantRole && pinMatches(pin, STAFF_PIN)) role = 'staff';
+  if (wantRole === 'principal' && verifyRolePin('principal', pin)) role = 'principal';
+  else if (wantRole === 'staff' && verifyRolePin('staff', pin)) role = 'staff';
+  else if (!wantRole && verifyRolePin('principal', pin)) role = 'principal';
+  else if (!wantRole && verifyRolePin('staff', pin)) role = 'staff';
   if (!role) return res.status(401).json({ error: 'Wrong PIN. Please try again.' });
   const token = crypto.randomBytes(32).toString('hex');
   tokens.set(token, role);
   res.json({ token, role });
+});
+
+// POST /api/forgot-pin { role } -> OTP school email par.
+// Email setup na ho to 503 saaf message; OTP bheje baghair kamyabi nahi.
+app.post('/api/forgot-pin', async (req, res) => {
+  const role = req.body && req.body.role === 'staff' ? 'staff' : 'principal';
+  if (!smtpConfig()) {
+    return res.status(503).json({ error: 'Email setup pending. OTP email is not set up yet. Please set SMTP in Railway Variables.' });
+  }
+  const now = Date.now();
+  const last = otpLastSent.get(role) || 0;
+  if (now - last < 60000) {
+    const wait = Math.ceil((60000 - (now - last)) / 1000);
+    return res.status(429).json({ error: 'Please wait ' + wait + ' seconds, then send the code again.', waitSeconds: wait });
+  }
+  const otp = String(crypto.randomInt(100000, 1000000));
+  try {
+    await sendOtpEmail(role, otp);
+  } catch (e) {
+    return res.status(502).json({ error: 'OTP email could not be sent. Please check the email setup and try again.' });
+  }
+  const rec = hashSecret(otp);
+  otpStore.set(role, { salt: rec.salt, hash: rec.hash, expiresAt: now + 10 * 60 * 1000, attempts: 0 });
+  otpLastSent.set(role, now);
+  res.json({ ok: true, message: 'OTP sent to school email. Please check mps.lyh@gmail.com.' });
+});
+
+// POST /api/reset-pin { role, otp, newPin, confirmPin }
+// OTP sahi + naya PIN theek ho to PIN hash save, purana PIN aur us role
+// ke purane login token band.
+app.post('/api/reset-pin', (req, res) => {
+  const body = req.body || {};
+  const role = body.role === 'staff' ? 'staff' : 'principal';
+  const otp = String(body.otp || '').trim();
+  const newPin = String(body.newPin || '').trim();
+  const confirmPin = String(body.confirmPin || '').trim();
+  if (!/^\d{4,10}$/.test(newPin)) {
+    return res.status(400).json({ error: 'New PIN must be 4 to 10 digits.' });
+  }
+  if (newPin !== confirmPin) {
+    return res.status(400).json({ error: 'New PIN and Confirm PIN do not match.' });
+  }
+  const otherRole = role === 'staff' ? 'principal' : 'staff';
+  if (pinIsSet(otherRole) && verifyRolePin(otherRole, newPin)) {
+    return res.status(400).json({ error: 'New PIN must be different from the ' + (otherRole === 'staff' ? 'Staff' : 'Principal') + ' PIN.' });
+  }
+  const rec = otpStore.get(role);
+  if (!rec || Date.now() > rec.expiresAt) {
+    otpStore.delete(role);
+    return res.status(400).json({ error: 'OTP expired or not sent. Please send a new OTP.' });
+  }
+  if (!verifySecretHash(otp, rec)) {
+    rec.attempts += 1;
+    if (rec.attempts >= 5) {
+      otpStore.delete(role);
+      return res.status(400).json({ error: 'Too many wrong OTP attempts. Please send a new OTP.' });
+    }
+    return res.status(400).json({ error: 'Wrong OTP. ' + (5 - rec.attempts) + ' attempts left.' });
+  }
+  try {
+    const store = loadPinStore();
+    const hashed = hashSecret(newPin);
+    store[role] = { salt: hashed.salt, hash: hashed.hash, updatedAt: new Date().toISOString() };
+    saveJsonAtomic(PIN_STORE_FILE, store);
+    try { fs.chmodSync(PIN_STORE_FILE, 0o600); } catch (e) {}
+  } catch (e) {
+    return res.status(500).json({ error: 'New PIN could not be saved. Please try again.' });
+  }
+  otpStore.delete(role);
+  for (const [token, r] of tokens) if (r === role) tokens.delete(token);
+  res.json({ ok: true, message: (role === 'staff' ? 'Staff' : 'Principal') + ' PIN changed. Please login with the new PIN.' });
 });
 
 app.post('/api/logout', (req, res) => {
