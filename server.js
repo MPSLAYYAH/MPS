@@ -563,7 +563,7 @@ app.post('/api/forgot-pin', async (req, res) => {
   const rec = hashSecret(otp);
   otpStore.set(role, { salt: rec.salt, hash: rec.hash, expiresAt: now + 10 * 60 * 1000, attempts: 0 });
   otpLastSent.set(role, now);
-  res.json({ ok: true, message: 'OTP sent to school email. Please check mps.lyh@gmail.com.' });
+  res.json({ ok: true, message: 'OTP sent to school email.' });
 });
 
 // POST /api/reset-pin { role, otp, newPin, confirmPin }
