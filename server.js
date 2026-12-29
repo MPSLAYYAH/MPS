@@ -3877,28 +3877,29 @@ app.post('/api/documents/link-child', requirePrincipal, (req,res)=>{
 
 // ---- Old Papers (Services, Principal only) ----
 // Old exam papers (PDF/image) saved as files in DATA_DIR/old-papers;
-// metadata (class, subject, date) in old-papers.json. AI adjust on the
-// client reads file name / PDF text and sends class+subject+date here;
+// metadata (class, date) in old-papers.json — class wise only, no subject.
+// AI adjust on the client reads file name / PDF text and sends class+date;
 // unclear papers are saved in class "Others" for manual adjust.
 // Full Data Backup ZIP includes these files with the records.
 const PAPERS_FILE = path.join(DATA_DIR, 'old-papers.json');
 const PAPERS_DIR = path.join(DATA_DIR, 'old-papers');
 const PAPER_CLASSES = [...CLASSES, 'Others'];
 function loadPapers(){
-  try{ const p=JSON.parse(fs.readFileSync(PAPERS_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {papers:Array.isArray(p.papers)?p.papers:[]}; }catch(e){}
-  try{ const p=JSON.parse(fs.readFileSync(PAPERS_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {papers:Array.isArray(p.papers)?p.papers:[]}; }catch(e){}
+  const clean=d=>{ const papers=(d&&Array.isArray(d.papers))?d.papers:[]; papers.forEach(m=>{ if(m) delete m.subject; }); return {papers}; };
+  try{ const p=JSON.parse(fs.readFileSync(PAPERS_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return clean(p); }catch(e){}
+  try{ const p=JSON.parse(fs.readFileSync(PAPERS_FILE+'.bak','utf8')); if(p&&typeof p==='object') return clean(p); }catch(e){}
   return {papers:[]};
 }
 function savePapers(d){ fs.mkdirSync(DATA_DIR,{recursive:true}); saveJsonAtomic(PAPERS_FILE,d); }
 function paperCleanClass(v){ const c=String(v||'').trim(); return PAPER_CLASSES.includes(c)?c:'Others'; }
 function paperCleanDate(v){ const d=String(v||'').trim(); return /^\d{4}(-\d{2}-\d{2})?$/.test(d)?d:''; }
-function paperPublicMeta(m){ return m?{id:m.id,title:m.title||'',className:m.className||'Others',subject:m.subject||'',date:m.date||'',fileName:m.fileName,mime:m.mime,size:m.size,uploadedAt:m.uploadedAt}:null; }
+function paperPublicMeta(m){ return m?{id:m.id,title:m.title||'',className:m.className||'Others',date:m.date||'',fileName:m.fileName,mime:m.mime,size:m.size,uploadedAt:m.uploadedAt}:null; }
 app.get('/api/old-papers', requirePrincipal, (req,res)=>{
   const store=loadPapers();
   res.json({papers:store.papers.map(paperPublicMeta)});
 });
 app.post('/api/old-papers/upload', requirePrincipal, (req,res)=>{
-  const {fileName,mime,dataBase64,className,subject,date}=req.body||{};
+  const {fileName,mime,dataBase64,className,date}=req.body||{};
   const allowed={'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'};
   if(!allowed[mime]) return res.status(400).json({error:'Only PDF, JPG, PNG or WebP paper is allowed.'});
   const buf=Buffer.from(String(dataBase64||''),'base64');
@@ -3909,7 +3910,7 @@ app.post('/api/old-papers/upload', requirePrincipal, (req,res)=>{
   fs.mkdirSync(PAPERS_DIR,{recursive:true});
   fs.writeFileSync(path.join(PAPERS_DIR,stored),buf);
   const cleanName=String(fileName||'paper'+allowed[mime]).slice(0,140);
-  const meta={id,stored,title:cleanName.replace(/\.[^.]+$/,'').slice(0,120),className:paperCleanClass(className),subject:String(subject||'').trim().slice(0,60),date:paperCleanDate(date),fileName:cleanName,mime,size:buf.length,uploadedAt:new Date().toISOString()};
+  const meta={id,stored,title:cleanName.replace(/\.[^.]+$/,'').slice(0,120),className:paperCleanClass(className),date:paperCleanDate(date),fileName:cleanName,mime,size:buf.length,uploadedAt:new Date().toISOString()};
   store.papers.unshift(meta); savePapers(store);
   res.status(201).json({ok:true,paper:paperPublicMeta(meta),count:store.papers.length});
 });
@@ -3919,7 +3920,7 @@ app.put('/api/old-papers/:id', requirePrincipal, (req,res)=>{
   if(!meta) return res.status(404).json({error:'Paper not found.'});
   const b=req.body||{};
   if(b.className!==undefined) meta.className=paperCleanClass(b.className);
-  if(b.subject!==undefined) meta.subject=String(b.subject||'').trim().slice(0,60);
+  delete meta.subject;
   if(b.date!==undefined) meta.date=paperCleanDate(b.date);
   if(b.title!==undefined&&String(b.title).trim()) meta.title=String(b.title).trim().slice(0,120);
   savePapers(store);
