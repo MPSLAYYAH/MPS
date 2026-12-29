@@ -32,19 +32,19 @@ function pinMatches(pin, expected) {
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
-// ---- Forgot PIN: Email OTP (Principal ki pasand 2026-12-28, muft) ----
-// PIN screen par Forgot PIN -> Principal/Staff choose -> 6 digit OTP
-// school email mps.lyh@gmail.com par jata hai -> OTP sahi ho to
-// New PIN + Confirm PIN -> naya PIN DATA_DIR/pin-store.json mein sirf
-// scrypt hash ki surat mein mehfooz, purana PIN (env wala bhi) band.
-// OTP kabhi plain save/log nahi hota: hash, 10 minute expiry, 5 ghalat
-// koshish par khatam, dobara bhejna 60 second baad. Railway par Gmail
-// SMTP port 587 aur 465 dono ETIMEDOUT hue, is liye pehla rasta Brevo
-// HTTPS API hai: Railway Variables mein BREVO_API_KEY, aur verified
-// sender ke liye BREVO_SENDER_EMAIL (na ho to school email). Brevo key
-// na ho to purana SMTP setup fallback hai: SMTP_HOST, SMTP_PORT,
-// SMTP_USER, SMTP_PASS. Setup na ho to saaf message, jhooti kamyabi nahi.
-// pin-store.json Data Backup mein shamil NAHI (whitelist mein nahi hai).
+// ---- Forgot PIN: Email OTP (Principal of pasand 2026-12-28, free) ----
+// PIN screen on Forgot PIN -> Principal/Staff choose -> 6 digit OTP
+// school email mps.lyh@gmail.com on jata is -> OTP correct ho to
+// New PIN + Confirm PIN -> new PIN DATA_DIR/pin-store.json in only
+// scrypt hash of surat in saved, old PIN (env one also) closed.
+// OTP kabhi plain save/log not hota: hash, 10 minute expiry, 5 ghalat
+// koshish on finished, again send 60 second after. Railway on Gmail
+// SMTP port 587 and 465 dono ETIMEDOUT hue, therefore pehla rasta Brevo
+// HTTPS API is: Railway Variables in BREVO_API_KEY, and verified
+// sender of liye BREVO_SENDER_EMAIL (na ho to school email). Brevo key
+// na ho to old SMTP setup fallback is: SMTP_HOST, SMTP_PORT,
+// SMTP_USER, SMTP_PASS. Setup na ho to clean message, jhooti kamyabi not.
+// pin-store.json Data Backup in shamil NAHI (whitelist in not is).
 const PIN_STORE_FILE = path.join(DATA_DIR, 'pin-store.json');
 const OTP_EMAIL = 'mps.lyh@gmail.com';
 const otpStore = new Map(); // role -> { salt, hash, expiresAt, attempts }
@@ -90,15 +90,15 @@ function smtpConfig() {
   const host = (process.env.SMTP_HOST || '').trim();
   const port = parseInt(process.env.SMTP_PORT || '', 10);
   const user = (process.env.SMTP_USER || '').trim();
-  // Gmail App Password aksar 4-4 harf ke groups mein spaces ke sath
-  // dikhta hai; spaces samet copy ho jaye to SMTP auth fail ho jata hai.
-  // Is liye password ke tamam spaces (beech wale bhi) khud hata do.
+  // Gmail App Password aksar 4-4 harf of groups in spaces of with
+  // dikhta is; spaces samet copy ho jaye to SMTP auth fail ho jata is.
+  // Is liye password of all spaces (beech ones also) automatically hata two.
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!nodemailer || !host || !port || !user || !pass) return null;
-  // Port 587 par Railway se ETIMEDOUT aya, is liye port ke hisab se
-  // setting fix hai: 465 = secure true (SSL), 587 = secure false +
-  // requireTLS true (STARTTLS lazmi). SMTP_SECURE env ab nahi parha jata
-  // taake ghalat value se connection na toote.
+  // Port 587 on Railway from ETIMEDOUT aya, therefore port of calculation from
+  // setting fix is: 465 = secure true (SSL), 587 = secure false +
+  // requireTLS true (STARTTLS required). SMTP_SECURE env ab not parha jata
+  // so that ghalat value from connection na toote.
   return {
     host, port, user, pass,
     secure: port === 465,
@@ -112,8 +112,8 @@ function brevoConfig() {
   return {
     apiKey,
     senderEmail: (process.env.BREVO_SENDER_EMAIL || '').trim() || OTP_EMAIL,
-    // Sirf test/mock ke liye override; aam halat mein Brevo ka asal
-    // HTTPS endpoint hi istemal hota hai.
+    // Only test/mock of liye override; aam halat in Brevo of asal
+    // HTTPS endpoint hi istemal hota is.
     apiUrl: (process.env.BREVO_API_URL || '').trim() || 'https://api.brevo.com/v3/smtp/email'
   };
 }
@@ -126,7 +126,7 @@ async function sendOtpEmail(role, otp) {
   const text = 'Assalam-o-Alaikum,\n\nYour MPS App ' + roleName + ' PIN reset code is: ' + otp +
     '\n\nThis code will expire in 10 minutes. If you did not ask for this code, please ignore this email.\n\nMadina Public School';
 
-  // Pehla rasta Brevo HTTPS API: Railway SMTP timeout se bachta hai.
+  // Pehla rasta Brevo HTTPS API: Railway SMTP timeout from bachta is.
   const brevo = brevoConfig();
   if (brevo) {
     const controller = new AbortController();
@@ -171,7 +171,7 @@ async function sendOtpEmail(role, otp) {
     return true;
   }
 
-  // Brevo key na ho to purana SMTP setup fallback hai.
+  // Brevo key na ho to old SMTP setup fallback is.
   const cfg = smtpConfig();
   if (!cfg) return false;
   const transporter = nodemailer.createTransport({
@@ -299,28 +299,28 @@ function saveData(data) {
 }
 
 // SIS Booklet page is INFORMATION ONLY (Principal's instruction 2026-12-23):
-// booklet upload ka baqi app/pages se koi link nahi. Upload se main
-// students data na add hota hai, na update, na change -- Home totals,
-// graphs, Students search, Payment aur Attendance par koi asar nahi.
-// Booklet sirf PEF last-visit status check/tarteeb ke liye hai (kitne
-// absent / verify hue), is liye us ka data alag file booklet.json mein
-// store hota hai, data.json (main students) ko haath nahi lagta.
+// booklet upload of remaining app/pages from any link not. Upload from main
+// students data na add hota is, na update, na change -- Home totals,
+// graphs, Students search, Payment and Attendance on any asar not.
+// Booklet only PEF last-visit status check/tarteeb of liye is (kitne
+// absent / verify hue), therefore us of data alag file booklet.json in
+// store hota is, data.json (main students) to haath not lagta.
 const BOOKLET_FILE = path.join(DATA_DIR, 'booklet.json');
-// Reset safety (Principal 2026-12-24): reset se pehle purani booklet ka
-// backup alag file mein mehfooz rehta hai taake galti se OK ho jaye to
-// Undo Reset se wohi booklet wapas aa sakay. Nayi booklet upload hote hi
-// backup khatam ho jata hai, taake nayi booklet purani se overwrite na ho.
+// Reset safety (Principal 2026-12-24): reset from first previous booklet of
+// backup alag file in saved rehta is so that mistake from OK ho jaye to
+// Undo Reset from wohi booklet back aa can. New booklet upload hote hi
+// backup finished ho jata is, so that new booklet old from overwrite na ho.
 const BOOKLET_BACKUP_FILE = path.join(DATA_DIR, 'booklet-backup.json');
-// Double Absent (Principal 2026-12-24): reset ki gayi booklet sirf Undo
-// ke liye nahi, "Pichli Booklet" history ke tor par bhi mehfooz rehti
-// hai. Nayi booklet upload ho to jo bachay pichli aur nayi dono mein
-// Absent/Not Verified hon woh Double Absent show hote hain, kyunke PEF
-// double absent ki payment nahi deta (bachay system mein add rehte hain,
-// sirf payment nahi milti). Ye sirf show/warning hai -- main students
-// data, Home counts aur Payment calculation par koi asar nahi.
+// Double Absent (Principal 2026-12-24): reset of went booklet only Undo
+// of liye not, "Previous Booklet" history of tor on also saved rehti
+// is. New booklet upload ho to which students pichli and new dono in
+// Absent/Not Verified hon that Double Absent show hote are, because PEF
+// double absent of payment not deta (students system in add rehte are,
+// only payment not milti). Ye only show/warning is -- main students
+// data, Home counts and Payment calculation on any asar not.
 const BOOKLET_PREVIOUS_FILE = path.join(DATA_DIR, 'booklet-previous.json');
-// Atomic JSON save: pehle tmp file, purani achi file .bak mein, phir
-// rename -- crash par aadhi file kabhi nahi banti.
+// Atomic JSON save: first tmp file, old good file .bak in, then
+// rename -- crash on aadhi file kabhi not banti.
 function saveJsonAtomic(file, obj) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const tmp = file + '.tmp';
@@ -328,8 +328,8 @@ function saveJsonAtomic(file, obj) {
   try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {}
   fs.renameSync(tmp, file);
 }
-// File mojood ho magar corrupt ho to .bak se recover karo. File hi na ho
-// (maslan reset ke baad booklet.json) to kuch wapas na lao.
+// File mojood ho but corrupt ho to .bak from recover karo. File hi na ho
+// (for example reset of after booklet.json) to some back na lao.
 function loadJsonWithBackup(file) {
   if (!fs.existsSync(file)) return null;
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
@@ -337,11 +337,11 @@ function loadJsonWithBackup(file) {
   return null;
 }
 // ---- Holidays (Principal 2026-12-29) ----
-// Sunday khud holiday hai. Summer/Winter vacations, Govt ya local
-// holiday Principal From-To date + naam ke sath add karta hai; data
-// DATA_DIR/holidays.json mein atomic save + .bak backup ke sath.
-// Holiday din bachon ki attendance %/absent/AI aur staff salary
-// chutti/katoti mein nahi gina jata, aur us din hazri lagti bhi nahi.
+// Sunday automatically holiday is. Summer/Winter vacations, Govt ya local
+// holiday Principal From-To date + name of with add karta is; data
+// DATA_DIR/holidays.json in atomic save + .bak backup of with.
+// Holiday day students of attendance %/absent/AI and staff salary
+// leave/deduction in not gina jata, and that day attendance lagti also not.
 const HOLIDAYS_FILE = path.join(DATA_DIR, 'holidays.json');
 function loadHolidays() {
   const d = loadJsonWithBackup(HOLIDAYS_FILE);
@@ -365,7 +365,7 @@ function holidayForDate(date, holidays) {
 }
 function holidayBlockError(date) {
   const h = holidayForDate(date);
-  return h ? ('🏖️ Holiday hai (' + h.name + ') — is din attendance nahi lagegi, aur ye din attendance % / salary katoti mein bhi nahi gina jayega.') : '';
+  return h ? ('Holiday (' + h.name + '). Attendance is not marked or counted on this day.') : '';
 }
 function loadBooklet() {
   const b = loadJsonWithBackup(BOOKLET_FILE);
@@ -389,13 +389,13 @@ function clearBookletBackup() {
   try { fs.unlinkSync(BOOKLET_BACKUP_FILE); } catch (e) {}
   try { fs.unlinkSync(BOOKLET_BACKUP_FILE + '.bak'); } catch (e) {}
 }
-// Pichli Booklet history: { savedAt, booklet }. Reset par current booklet
-// yahan save hoti hai; nayi upload isay delete nahi karti. Agle reset par
-// jo booklet reset hogi wohi nayi pichli booklet ban jayegi.
+// Previous Booklet history: { savedAt, booklet }. Reset on current booklet
+// yahan save hoti is; new upload isay delete not karti. Agle reset on
+// which booklet reset will be wohi new previous booklet ban will go.
 function loadPreviousBooklet() {
   const b = loadJsonWithBackup(BOOKLET_PREVIOUS_FILE);
   if (b && b.booklet && Array.isArray(b.booklet.students)) return b;
-  // Purana seedha format (booklet khud) bhi chal jaye.
+  // Purana seedha format (booklet automatically) also chal jaye.
   if (b && Array.isArray(b.students)) return { savedAt: b.at || null, booklet: b };
   return null;
 }
@@ -409,11 +409,11 @@ function clearPreviousBooklet() {
   try { fs.unlinkSync(BOOKLET_PREVIOUS_FILE + '.bak'); } catch (e) {}
 }
 // ---- Double Absent matching ----
-// Mehfooz tareeqa: pehle Reg No (spaces/dashes ignore), Reg match na mile
-// to B-Form (sirf mukammal 13 digit), woh bhi na mile to Student Name +
-// Father Name. Class match lazmi nahi, class badal sakti hai. Aik student
-// aik hi dafa gina jata hai -- duplicate entry double count nahi karti,
-// aur aik pichla student do naye students se match nahi hota.
+// Mehfooz tareeqa: first Reg No (spaces/dashes ignore), Reg match na mile
+// to B-Form (only complete 13 digit), that also na mile to Student Name +
+// Father Name. Class match required not, class change can is. One student
+// one hi dafa gina jata is -- duplicate entry double count not karti,
+// and one pichla student two naye students from match not hota.
 function bookletRegKey(st) {
   return String((st && st.registrationNo) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -431,9 +431,9 @@ function bookletAbsentStudents(booklet) {
   const list = (booklet && Array.isArray(booklet.students)) ? booklet.students : [];
   return list.filter((st) => st && normalizeLastStatus(st.lastStatus) === 'Absent/Not Verified');
 }
-// Do entries aik hi bachay ki duplicate hain? Reg ya B-Form same ho to
-// haan. Naam+father same ho magar dono ke Reg bhi alag hon aur B-Form bhi
-// alag hon to alag bachay samjho (maslan judwa), duplicate na kato.
+// Do entries one hi students of duplicate are? Reg ya B-Form same ho to
+// haan. Name+father same ho but dono of Reg also alag hon and B-Form also
+// alag hon to alag students samjho (for example judwa), duplicate na kato.
 function bookletSameChild(a, b) {
   const regA = bookletRegKey(a), regB = bookletRegKey(b);
   if (regA && regB && regA === regB) return true;
@@ -456,8 +456,8 @@ function bookletDedupeAbsent(list) {
 function computeDoubleAbsent(currentBooklet) {
   const previous = loadPreviousBooklet();
   const previousBooklet = previous ? previous.booklet : null;
-  // Apni hi booklet se compare na ho (maslan Undo ke baad purana
-  // comparison chipka na rahe): id same ho to pichli nahi mani jati.
+  // Apni hi booklet from compare na ho (for example Undo of after old
+  // comparison chipka na rahe): id same ho to pichli not mani jati.
   const sameBooklet = Boolean(currentBooklet && previousBooklet &&
     currentBooklet.bookletId && previousBooklet.bookletId &&
     currentBooklet.bookletId === previousBooklet.bookletId);
@@ -478,8 +478,8 @@ function computeDoubleAbsent(currentBooklet) {
   const passes = [
     { key: bookletRegKey, guard: null },
     { key: bookletBFormKey, guard: null },
-    // Naam+father aakhri sahara hai. Dono taraf Reg bhi alag hon aur
-    // B-Form bhi alag hon to ye alag bachay hain, naam se match na karo.
+    // Name+father aakhri sahara is. Dono taraf Reg also alag hon and
+    // B-Form also alag hon to this alag students are, name from match na karo.
     { key: bookletNameKey, guard: (cur, prev) => {
         const regC = bookletRegKey(cur), regP = bookletRegKey(prev);
         const bfC = bookletBFormKey(cur), bfP = bookletBFormKey(prev);
@@ -516,8 +516,8 @@ function computeDoubleAbsent(currentBooklet) {
   result.count = result.students.length;
   return result;
 }
-// Undo sirf tab available hai jab current booklet reset ho chuki ho aur
-// backup mojood ho. Nayi booklet aa jaye to undo band (backup clear).
+// Undo only tab available is jab current booklet reset ho chuki ho and
+// backup mojood ho. New booklet aa jaye to undo closed (backup clear).
 function bookletUndoInfo() {
   if (loadBooklet()) return { available: false, total: 0, resetAt: null };
   const backup = loadBookletBackup();
@@ -628,8 +628,8 @@ app.post('/api/login', (req, res) => {
   res.json({ token, role });
 });
 
-// POST /api/forgot-pin { role } -> OTP school email par.
-// Email setup na ho to 503 saaf message; OTP bheje baghair kamyabi nahi.
+// POST /api/forgot-pin { role } -> OTP school email on.
+// Email setup na ho to 503 clean message; OTP bheje baghair kamyabi not.
 app.post('/api/forgot-pin', async (req, res) => {
   const role = req.body && req.body.role === 'staff' ? 'staff' : 'principal';
   if (!emailOtpConfigured()) {
@@ -645,9 +645,9 @@ app.post('/api/forgot-pin', async (req, res) => {
   try {
     await sendOtpEmail(role, otp);
   } catch (e) {
-    // Railway logs mein asal wajah dikhe (auth fail / connection waghera)
-    // taake masla pakra ja sake. Key, password aur OTP kabhi log nahi hote:
-    // message mein aa bhi jayein to pehle chhupa diye jate hain.
+    // Railway logs in asal reason dikhe (auth fail / connection waghera)
+    // so that masla pakra ja sake. Key, password and OTP kabhi log not hote:
+    // message in aa also jayein to first chhupa diye jate are.
     let mailError = String((e && e.message) || e || 'Unknown mail error');
     const passRaw = process.env.SMTP_PASS || '';
     const brevoKey = (process.env.BREVO_API_KEY || '').trim();
@@ -665,8 +665,8 @@ app.post('/api/forgot-pin', async (req, res) => {
 });
 
 // POST /api/reset-pin { role, otp, newPin, confirmPin }
-// OTP sahi + naya PIN theek ho to PIN hash save, purana PIN aur us role
-// ke purane login token band.
+// OTP correct + new PIN correct ho to PIN hash save, old PIN and us role
+// of purane login token closed.
 app.post('/api/reset-pin', (req, res) => {
   const body = req.body || {};
   const role = body.role === 'staff' ? 'staff' : 'principal';
@@ -718,32 +718,32 @@ app.post('/api/logout', (req, res) => {
 
 // Everything below needs the PIN token.
 app.use('/api', requireAuth);
-// GET /api/holidays -- Principal aur Staff dono dekh sakte hain
+// GET /api/holidays -- Principal and Staff dono dekh can are
 app.get('/api/holidays', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ holidays: loadHolidays(), sundayAuto: true });
 });
-// POST /api/holidays { name, from, to } -- sirf Principal add kare
+// POST /api/holidays { name, from, to } -- only Principal add kare
 app.post('/api/holidays', requirePrincipal, (req, res) => {
   const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
   const from = validDateStr(req.body && req.body.from);
   const to = validDateStr(req.body && (req.body.to || req.body.from));
-  if (!name) return res.status(400).json({ error: 'Holiday ka naam likhein, maslan Winter Vacations ya Govt Holiday.' });
-  if (!from || !to) return res.status(400).json({ error: 'From aur To date sahi select karein.' });
-  if (to < from) return res.status(400).json({ error: 'To date, From date se pehle nahi ho sakti.' });
+  if (!name) return res.status(400).json({ error: 'Please write the holiday name, e.g. Winter Vacations.' });
+  if (!from || !to) return res.status(400).json({ error: 'Please select correct From and To dates.' });
+  if (to < from) return res.status(400).json({ error: 'To date cannot be before From date.' });
   const days = Math.round((new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000) + 1;
-  if (days > 366) return res.status(400).json({ error: 'Aik holiday zyada se zyada 366 din ka ho sakta hai.' });
+  if (days > 366) return res.status(400).json({ error: 'A holiday can be at most 366 days.' });
   const holidays = loadHolidays();
   const entry = { id: crypto.randomUUID(), name, from, to, createdAt: new Date().toISOString() };
   holidays.push(entry);
   saveHolidays(holidays);
   res.status(201).json({ ok: true, holiday: entry, holidays: loadHolidays() });
 });
-// DELETE /api/holidays/:id -- sirf Principal delete kare
+// DELETE /api/holidays/:id -- only Principal delete kare
 app.delete('/api/holidays/:id', requirePrincipal, (req, res) => {
   const holidays = loadHolidays();
   const next = holidays.filter(h => h.id !== req.params.id);
-  if (next.length === holidays.length) return res.status(404).json({ error: 'Holiday nahi mili.' });
+  if (next.length === holidays.length) return res.status(404).json({ error: 'Holiday not found.' });
   saveHolidays(next);
   res.json({ ok: true, holidays: next });
 });
@@ -752,20 +752,20 @@ app.delete('/api/holidays/:id', requirePrincipal, (req, res) => {
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
 function docBool(v) { return v === true || v === 'true' || v === 1; }
-// Student status: 'Active' (default), 'Pass Out' (Class 10 se promote)
-// ya 'Dropped' (Drop button). Pass Out aur Dropped dono ka data delete
-// nahi hota -- Principal search karke check/restore kar sakta hai --
-// lekin Home totals/graph/Payment/Attendance/Absent/Notice mein count
-// ya show nahi hote, aur staff ko bhi nazar nahi aate.
+// Student status: 'Active' (default), 'Pass Out' (Class 10 from promote)
+// ya 'Dropped' (Drop button). Pass Out and Dropped dono of data delete
+// not hota -- Principal search karke check/restore kar can is --
+// but Home totals/graph/Payment/Attendance/Absent/Notice in count
+// ya show not hote, and staff to also nazar not aate.
 function studentStatus(s) { return s && (s.status === 'Pass Out' || s.status === 'Dropped') ? s.status : 'Active'; }
 function isActiveStudent(s) { return studentStatus(s) === 'Active'; }
 
 // ---- Leaving Certificate serial (MPS-001-26 format) ----
-// Serial = MPS- + 3 digit number + - + 2 digit saal. Saal certificate
-// issue honay wali date ka hota hai; har saal ka counter alag hai
-// (2027 mein MPS-001-27 se shuru). Purana format MPS-001 wala record
-// number wohi rakhta hai, show/print mein akhir mein issue saal lag
-// jata hai (MPS-001-26). Duplicate serial kabhi nahi banta.
+// Serial = MPS- + 3 digit number + - + 2 digit year. Saal certificate
+// issue honay one date of hota is; every year of counter alag is
+// (2027 in MPS-001-27 from start). Purana format MPS-001 one record
+// number wohi rakhta is, show/print in akhir in issue year lag
+// jata is (MPS-001-26). Duplicate serial kabhi not banta.
 function formatCertNo(seq, year) {
   return 'MPS-' + String(seq).padStart(3, '0') + '-' + String(year).slice(-2).padStart(2, '0');
 }
@@ -788,9 +788,9 @@ function normalizeLeavingCertificate(cert) {
   if (!year) year = new Date().getFullYear();
   return { ...cert, certNo: formatCertNo(seq, year), certSeq: seq, certYear: year };
 }
-// Purana aik hi counter (leavingCertificateCounter) saal-wise counters
-// (leavingCertificateCounters) mein migrate hota hai; issued records
-// delete nahi hote aur har saal ka max number mehfooz rehta hai.
+// Purana one hi counter (leavingCertificateCounter) year-wise counters
+// (leavingCertificateCounters) in migrate hota is; issued records
+// delete not hote and every year of max number saved rehta is.
 function migrateCertCounters(data) {
   const hadCounters = data.leavingCertificateCounters && typeof data.leavingCertificateCounters === 'object' && !Array.isArray(data.leavingCertificateCounters);
   if (!hadCounters) data.leavingCertificateCounters = {};
@@ -818,8 +818,8 @@ function migrateCertCounters(data) {
 
 function publicStudent(s, role) {
   const { photo, ...rest } = s;
-  // Non PEF document checklist: purane record mein fields na hon to default
-  // false (baqi) show hota hai; stored data change/delete nahi hota.
+  // Non PEF document checklist: purane record in fields na hon to default
+  // false (remaining) show hota is; stored data change/delete not hota.
   const out = { ...rest, category: inferredCategory(s), source: s.source || (inferredCategory(s) === 'PEF' ? 'SIS Booklet' : 'Manual'),
     docPhoto: s.docPhoto === true, docBFormCopy: s.docBFormCopy === true, docFatherCnicCopy: s.docFatherCnicCopy === true,
     status: studentStatus(s), detainedCount: Math.max(0, parseInt(s.detainedCount, 10) || 0) };
@@ -829,9 +829,9 @@ function publicStudent(s, role) {
 }
 
 // ---- Students ----
-// Add/Update Student: sirf Student Name, Father Name, Class aur Reg No lazmi hain.
-// Baqi sab optional hain (gender, B-Form, father/mother CNIC, DOB, admission
-// date, WhatsApp; category default Non PEF) taake kam data se bhi save ho jaye.
+// Add/Update Student: only Student Name, Father Name, Class and Reg No required are.
+// Remaining all optional are (gender, B-Form, father/mother CNIC, DOB, admission
+// date, WhatsApp; category default Non PEF) so that less data from also save ho jaye.
 function missingRequiredStudentFields(v) {
   const missing = [];
   if (!String(v.name || '').trim()) missing.push('Student Name');
@@ -841,23 +841,23 @@ function missingRequiredStudentFields(v) {
   return missing;
 }
 function requiredStudentError(res, missing) {
-  return res.status(400).json({ error: 'Lazmi fields bharein: ' + missing.join(', ') + '. Baqi sab fields optional hain.' });
+  return res.status(400).json({ error: 'Please fill required fields: ' + missing.join(', ') + '. All other fields are optional.' });
 }
-// ---- Duplicate student entry rokna (PRINCIPAL SAB ka rule) ----
-// Kisi bachay ki system mein double entry nahi hogi. Admission/Serial
-// number yani Reg No, ya B-Form No, agar pehle se kisi student ka hai
-// (Active, Dropped ya Pass Out -- tamam records) to naya bacha add
-// nahi hoga aur Duplicate error aye ga. B-Form khali ho to rok nahi
-// lagti (bohat bachon ka B-Form baad mein aata hai). Update/Reactive
-// mein apna purana Reg/B-Form waisa hi rahe to save chal jata hai;
-// dusre bachay ka number likh dein to save ruk jata hai. Purane
-// pehle se mojood duplicate records delete/merge nahi hote -- AI
-// Check unhein batata rehta hai, Principal khud theek kare ga.
-// Reg No matching: spaces/dashes/leading zeros ka farq ignore hota
-// hai (MPS-001, MPS 001, mps001, MPS-1 sab aik), lekin sirf number
-// wala (001) aur letter wala (MPS001) alag rehte hain, ghalat match
-// nahi hota. B-Form sirf digits mila kar dekha jata hai aur sirf
-// mukammal 13 digit par duplicate mana jata hai.
+// ---- Duplicate student entry rokna (PRINCIPAL SAB of rule) ----
+// Kisi students of system in double entry not will be. Admission/Serial
+// number yani Reg No, ya B-Form No, if first from any student of is
+// (Active, Dropped ya Pass Out -- all records) to new student add
+// not will be and Duplicate error aye ga. B-Form empty ho to rok not
+// lagti (very students of B-Form after in aata is). Update/Reactive
+// in your old Reg/B-Form waisa hi rahe to save chal jata is;
+// dusre students of number write to save ruk jata is. Purane
+// first from mojood duplicate records delete/merge not hote -- AI
+// Check unhein batata rehta is, Principal automatically correct kare ga.
+// Reg No matching: spaces/dashes/leading zeros of farq ignore hota
+// is (MPS-001, MPS 001, mps001, MPS-1 all one), but only number
+// one (001) and letter one (MPS001) alag rehte are, ghalat match
+// not hota. B-Form only digits found kar dekha jata is and only
+// complete 13 digit on duplicate mana jata is.
 function normalizeRegNo(v) {
   return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/\d+/g, (m) => m.replace(/^0+(?=\d)/, ''));
 }
@@ -867,29 +867,29 @@ function duplicateStudentInfo(s) {
 }
 function duplicateStudentMessage(fieldLabel, existing, failText) {
   const info = duplicateStudentInfo(existing);
-  let msg = '⚠️ Duplicate Entry! Ye ' + fieldLabel + ' pehle se ' + info.name +
+  let msg = 'Duplicate Entry! This ' + fieldLabel + ' is already used by ' + info.name +
     ' — Father: ' + (info.fatherName || '-') + ', Class ' + (info.class || '-') + ', ' + info.status +
-    ' ka hai. ' + failText;
-  if (info.status === 'Dropped') msg += ' Ye bacha Dropped list mein hai, wahan search karke Reactive karein.';
-  else if (info.status === 'Pass Out') msg += ' Ye bacha Pass Out list mein hai, wahan search karke check karein.';
+    '. ' + failText;
+  if (info.status === 'Dropped') msg += ' This student is in the Dropped list. Search there and reactivate.';
+  else if (info.status === 'Pass Out') msg += ' This student is in the Pass Out list. Search there to check.';
   return msg;
 }
-// candidate: { registrationNo, bFormNo } naye/save honay walay values.
-// existingRecord: Update/Reactive mein wohi student ka purana record
-// (Add mein null). Sirf badla hua number check hota hai, taake apna
-// purana number waisa hi rehne par save chal jaye aur purani adhoori
-// B-Form entry baqi update ko na rokay. Return: null (theek hai) ya
-// { status, error, duplicate? } -- B-Form/CNIC number error mein
-// kabhi show nahi hota, sirf maujooda bachay ka naam/class/status.
+// candidate: { registrationNo, bFormNo } naye/save honay ones values.
+// existingRecord: Update/Reactive in wohi student of old record
+// (Add in null). Only badla hua number check hota is, so that your
+// old number waisa hi rehne on save chal jaye and old incomplete
+// B-Form entry remaining update to na rokay. Return: null (correct is) ya
+// { status, error, duplicate? } -- B-Form/CNIC number error in
+// kabhi show not hota, only current students of name/class/status.
 function validateStudentIdentity(students, candidate, existingRecord, failText) {
   const regChanged = !existingRecord || normalizeRegNo(candidate.registrationNo) !== normalizeRegNo(existingRecord.registrationNo);
   const bFormDigits = normalizeBFormNo(candidate.bFormNo);
   const bFormChanged = !existingRecord || bFormDigits !== normalizeBFormNo(existingRecord.bFormNo);
   if (bFormChanged && String(candidate.bFormNo || '').trim() && bFormDigits.length !== 13) {
-    return { status: 400, error: '⚠️ B-Form adhoora hai. B-Form mukammal 13 digit likhein ya khali chhor dein. ' + failText };
+    return { status: 400, error: '⚠️ B-Form is incomplete. Write 13 digits or leave it blank. ' + failText };
   }
   if (regChanged && !normalizeRegNo(candidate.registrationNo)) {
-    return { status: 400, error: '⚠️ Admission/Reg No sahi likhein (sirf dashes/spaces nahi). ' + failText };
+    return { status: 400, error: '⚠️ Please write a correct Admission/Reg No. ' + failText };
   }
   const others = (students || []).filter((s) => !existingRecord || s.id !== existingRecord.id);
   if (regChanged) {
@@ -908,10 +908,10 @@ function sendIdentityError(res, problem) {
   if (problem.duplicate) body.duplicate = problem.duplicate;
   return res.status(problem.status).json(body);
 }
-// Student update ka naya record pehle copy par banta hai; validation
-// fail ho to asal record bilkul nahi badalta. Yehi tareeqa aam Update
-// aur Dropped student ke Reactive+Update dono mein chalta hai, taake
-// data update aur status Active aik hi mehfooz amal mein hon.
+// Student update of new record first copy on banta is; validation
+// fail ho to asal record bilkul not badalta. Yehi tareeqa aam Update
+// and Dropped student of Reactive+Update dono in chalta is, so that
+// data update and status Active one hi saved amal in hon.
 function buildStudentUpdate(existing, body) {
   const { name, fatherName, class: cls, registrationNo, whatsappNumber, gender, bFormNo, fatherCnic, dateOfBirth, admissionDate, motherCnic, subjectGroup, nadraStatus, lastStatus, category, docPhoto, docBFormCopy, docFatherCnicCopy } = body || {};
   const clsValue = cls !== undefined && cls !== null ? String(cls).trim() : undefined;
@@ -940,8 +940,8 @@ function buildStudentUpdate(existing, body) {
     ...(subjectGroup !== undefined ? { subjectGroup: String(subjectGroup || '').trim() } : {}),
     ...(nadraStatus !== undefined ? { nadraStatus: String(nadraStatus || '').trim() } : {}),
     ...(lastStatus !== undefined ? { lastStatus: String(lastStatus || '').trim() } : {}),
-    // Non PEF document checklist: sirf bheji gayi value update hoti hai,
-    // na bheji jaye to purani tick values preserve rehti hain (PEF par bhi).
+    // Non PEF document checklist: only bheji went value update hoti is,
+    // na bheji jaye to old tick values preserve rehti are (PEF on also).
     ...(docPhoto !== undefined ? { docPhoto: docBool(docPhoto) } : {}),
     ...(docBFormCopy !== undefined ? { docBFormCopy: docBool(docBFormCopy) } : {}),
     ...(docFatherCnicCopy !== undefined ? { docFatherCnicCopy: docBool(docFatherCnicCopy) } : {}),
@@ -951,9 +951,9 @@ function buildStudentUpdate(existing, body) {
 app.get('/api/students', (req, res) => {
   const data = loadData();
   let list = data.students;
-  // Staff ko sirf active students (attendance ke liye); Principal ko
-  // Pass Out aur Dropped bhi milte hain taake search mein badge ke sath
-  // nazar ayen aur check/restore ho sakain.
+  // Staff to only active students (attendance of liye); Principal to
+  // Pass Out and Dropped also milte are so that search in badge of with
+  // nazar come and check/restore ho sakain.
   if (req.role !== 'principal') list = list.filter(isActiveStudent);
   if (req.query.class) list = list.filter((s) => s.class === req.query.class);
   res.json(list.map((s) => publicStudent(s, req.role)));
@@ -966,8 +966,8 @@ app.post('/api/students', requirePrincipal, (req, res) => {
   if (missing.length) return requiredStudentError(res, missing);
   if (!CLASSES.includes(cls)) return res.status(400).json({ error: 'Invalid class.' });
   const data = loadData();
-  // Double entry rok: Reg No ya B-Form pehle se kisi ka ho to add nahi.
-  const identityProblem = validateStudentIdentity(data.students, { registrationNo, bFormNo }, null, 'Bacha add nahi hua.');
+  // Double entry rok: Reg No ya B-Form first from any of ho to add not.
+  const identityProblem = validateStudentIdentity(data.students, { registrationNo, bFormNo }, null, 'Student was not added.');
   if (identityProblem) return sendIdentityError(res, identityProblem);
   const student = {
     id: crypto.randomUUID(),
@@ -986,7 +986,7 @@ app.post('/api/students', requirePrincipal, (req, res) => {
     nadraStatus: cat === 'PEF' ? String(nadraStatus || '').trim() : '',
     lastStatus: cat === 'PEF' ? String(lastStatus || '').trim() : '',
     category: cat,
-    // Non PEF document checklist (optional; PEF ho tab bhi values preserve)
+    // Non PEF document checklist (optional; PEF ho tab also values preserve)
     docPhoto: docBool(docPhoto),
     docBFormCopy: docBool(docBFormCopy),
     docFatherCnicCopy: docBool(docFatherCnicCopy),
@@ -1028,9 +1028,9 @@ function sisField(block, labels) {
   return '';
 }
 
-// PDF text mein status kabhi split aa jata hai ("Absent/Not Veri fi ed").
-// Compact key (sirf letters) se sahi canonical status banao taake upar
-// boxes ka count aur neeche list heading/count hamesha match karein.
+// PDF text in status kabhi split aa jata is ("Absent/Not Veri fi ed").
+// Compact key (only letters) from correct canonical status banao so that above
+// boxes of count and below list heading/count hamesha match two.
 function normalizeLastStatus(v) {
   const raw = String(v || '').trim().replace(/\s+/g, ' ');
   if (!raw) return '';
@@ -1038,7 +1038,7 @@ function normalizeLastStatus(v) {
   if (key === 'absentnotverified') return 'Absent/Not Verified';
   if (key === 'notavailablenotavailable') return 'Not Available/Not Available';
   if (key === 'presentverify' || key === 'presentverified') return 'Present/Verify';
-  // Unknown status: split words jor do (Veri fi ed -> Verified waghera)
+  // Unknown status: split words jor two (Veri fi ed -> Verified waghera)
   return raw.replace(/\bVeri\s+fi\s+ed\b/gi, 'Verified')
             .replace(/\bVeri\s+fied\b/gi, 'Verified')
             .replace(/\bVerif\s+ied\b/gi, 'Verified')
@@ -1124,10 +1124,10 @@ async function processSisBuffer(buf) {
   catch (e) { console.error('SIS upload parse error:', e); return res.status(400).json({ error: 'Could not read this PDF. Please upload the original SIS Booklet PDF with selectable text.' }); }
   const parsed = parseSisText(text);
   if (!parsed.length) return res.status(400).json({ error: 'No students were found in this booklet. Please upload the original SIS Booklet PDF with selectable text.' });
-  // Information only: parsed booklet alag booklet.json mein save hoti hai.
-  // Main students (data.json) bilkul nahi chhede jate -- na add, na update.
-  // Status check ke fields ke sath Booklet page print ke columns bhi
-  // rakhe jate hain: Reg No, Student Name, Student B Form, Father Name,
+  // Information only: parsed booklet alag booklet.json in save hoti is.
+  // Main students (data.json) bilkul not chhede jate -- na add, na update.
+  // Status check of fields of with Booklet page print of columns also
+  // rakhe jate are: Reg No, Student Name, Student B Form, Father Name,
   // Father CNIC, Student DOB, Student Class.
   const bookletStudents = parsed.map((st) => ({
     name: st.name,
@@ -1141,19 +1141,19 @@ async function processSisBuffer(buf) {
     nadraStatus: st.nadraStatus || '',
     lastStatus: normalizeLastStatus(st.lastStatus),
   }));
-  // Upar ke boxes ke liye teen Last Status counts + total. Status match
-  // case/spacing ke baghair hota hai ("Absent / Not Verified" bhi gin
-  // liya jata hai). Verified / To Be Verified counts hata diye gaye.
+  // Above of boxes of liye three Last Status counts + total. Status match
+  // case/spacing of baghair hota is ("Absent / Not Verified" also gin
+  // taken jata is). Verified / To Be Verified counts hata diye gaye.
   const statusKey = (v) => normalizeLastStatus(v);
   const countStatus = (key) => bookletStudents.filter((st) => statusKey(st.lastStatus) === key).length;
   const absentNotVerified = countStatus('Absent/Not Verified');
   const notAvailable = countStatus('Not Available/Not Available');
   const presentVerify = countStatus('Present/Verify');
   const report = bookletStudents.map((st) => st.name + ' — Class ' + st.class + ' — Reg ' + (st.registrationNo || '-') + ' — Last Status: ' + (st.lastStatus || 'Not Set') + ' — Nadra: ' + (st.nadraStatus || 'Not Set'));
-  // Agar baghair reset kiye nayi booklet aa jaye to maujooda booklet hi
-  // pichli booklet ban jati hai. Reset ke baad upload ho to current khali
-  // hota hai aur reset par save ki gayi pichli booklet history waisi hi
-  // rehti hai -- nayi upload pichli history delete nahi karti.
+  // If baghair reset kiye new booklet aa jaye to current booklet hi
+  // previous booklet ban jati is. Reset of after upload ho to current empty
+  // hota is and reset on save of went previous booklet history waisi hi
+  // rehti is -- new upload pichli history delete not karti.
   const existingBooklet = loadBooklet();
   if (existingBooklet && existingBooklet.students.length) {
     try { savePreviousBooklet(existingBooklet); }
@@ -1161,8 +1161,8 @@ async function processSisBuffer(buf) {
   }
   const newBooklet = { done: true, bookletId: crypto.randomUUID(), at: new Date().toISOString(), total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, students: bookletStudents };
   saveBooklet(newBooklet);
-  // Nayi booklet aa gayi: purana reset-undo backup khatam, undo band.
-  // Pichli booklet history Double Absent check ke liye mehfooz rehti hai.
+  // New booklet aa went: old reset-undo backup finished, undo closed.
+  // Previous booklet history Double Absent check of liye saved rehti is.
   clearBookletBackup();
   res.json({ ok: true, total: bookletStudents.length, absentNotVerified, notAvailable, presentVerify, report, students: bookletStudents, sisBookletUploaded: true, undo: { available: false, total: 0, resetAt: null }, doubleAbsent: computeDoubleAbsent(newBooklet) });
   return res;
@@ -1182,46 +1182,46 @@ function bookletStatusPayload() {
 app.get('/api/sis-booklet-status', requirePrincipal, (req, res) => {
   res.json(bookletStatusPayload());
 });
-// Booklet page Reset: pehle purani booklet ka backup booklet-backup.json
-// mein mehfooz hota hai (Undo ke liye) aur wohi booklet "Pichli Booklet"
-// history (booklet-previous.json) mein bhi save hoti hai taake nayi
-// booklet upload honay par Double Absent show hon. Phir sirf alag
-// booklet.json hat-ta hai taake new booklet upload ho sake. Main
-// students data (data.json) ko haath nahi lagta, kuch delete nahi hota.
+// Booklet page Reset: first previous booklet of backup booklet-backup.json
+// in saved hota is (Undo of liye) and wohi booklet "Previous Booklet"
+// history (booklet-previous.json) in also save hoti is so that new
+// booklet upload honay on Double Absent show hon. Then only alag
+// booklet.json remove-ta is so that new booklet upload ho sake. Main
+// students data (data.json) to haath not lagta, some delete not hota.
 app.post('/api/sis-booklet-reset', requirePrincipal, (req, res) => {
   const current = loadBooklet();
   if (!current) {
-    // Pehle se reset hai: maujooda undo backup aur pichli booklet
-    // history ko haath na lagao.
+    // First from reset is: current undo backup and previous booklet
+    // history to haath na lagao.
     return res.json({ ok: true, uploaded: false, undo: bookletUndoInfo(), doubleAbsent: computeDoubleAbsent(null) });
   }
   let backup;
   try {
-    // Undo par pichli history bhi waisi hi wapas aye jaisi reset se pehle
-    // thi, is liye reset se pehle wali pichli booklet backup mein rakho.
+    // Undo on pichli history also waisi hi back aye jaisi reset from first
+    // was, therefore reset from first one previous booklet backup in rakho.
     backup = saveBookletBackup(current, loadPreviousBooklet());
     savePreviousBooklet(current);
   }
   catch (e) {
     console.error('Booklet backup save error:', e);
-    return res.status(500).json({ error: 'Booklet reset nahi ho saka. Dobara try karein.' });
+    return res.status(500).json({ error: 'Booklet reset could not be done. Try again.' });
   }
   try { fs.unlinkSync(BOOKLET_FILE); } catch (e) {}
   try { fs.unlinkSync(BOOKLET_FILE + '.bak'); } catch (e) {}
   res.json({ ok: true, uploaded: false, undo: { available: true, total: current.students.length, resetAt: backup.resetAt }, doubleAbsent: computeDoubleAbsent(null) });
 });
-// Undo Reset: galti se reset ho gaya ho to backup wali purani booklet
-// bilkul waisi hi wapas aa jati hai, aur pichli booklet history bhi
-// reset se pehle wali halat par wapas chali jati hai taake booklet ka
-// apne aap se Double Absent comparison na bane. Nayi booklet upload ho
-// chuki ho to undo band hai, taake nayi booklet purani se overwrite na ho.
+// Undo Reset: mistake from reset done ho to backup one previous booklet
+// bilkul waisi hi back aa jati is, and previous booklet history also
+// reset from first one halat on back chali jati is so that booklet of
+// apne you from Double Absent comparison na bane. New booklet upload ho
+// chuki ho to undo closed is, so that new booklet old from overwrite na ho.
 app.post('/api/sis-booklet-undo-reset', requirePrincipal, (req, res) => {
   if (loadBooklet()) {
     clearBookletBackup();
-    return res.status(409).json({ error: 'Nayi booklet upload ho chuki hai, ab Undo nahi ho sakta.' });
+    return res.status(409).json({ error: 'A new booklet is uploaded. Undo is no longer available.' });
   }
   const backup = loadBookletBackup();
-  if (!backup) return res.status(404).json({ error: 'Undo ke liye purani booklet ka backup nahi hai.' });
+  if (!backup) return res.status(404).json({ error: 'No previous booklet backup for Undo.' });
   try {
     saveBooklet(backup.booklet);
     if (Object.prototype.hasOwnProperty.call(backup, 'previousBeforeReset')) {
@@ -1232,8 +1232,8 @@ app.post('/api/sis-booklet-undo-reset', requirePrincipal, (req, res) => {
         clearPreviousBooklet();
       }
     } else {
-      // Purana backup (is feature se pehle ka): agar pichli history wohi
-      // booklet hai jo wapas aa rahi hai to usay hata do, warna rehne do.
+      // Purana backup (is feature from first of): if pichli history wohi
+      // booklet is which back aa rahi is to usay hata two, warna rehne two.
       const previous = loadPreviousBooklet();
       if (previous && previous.booklet &&
           ((backup.booklet.bookletId && previous.booklet.bookletId === backup.booklet.bookletId) ||
@@ -1244,7 +1244,7 @@ app.post('/api/sis-booklet-undo-reset', requirePrincipal, (req, res) => {
   }
   catch (e) {
     console.error('Booklet undo restore error:', e);
-    return res.status(500).json({ error: 'Purani booklet wapas nahi aa saki. Dobara try karein.' });
+    return res.status(500).json({ error: 'Previous booklet could not be restored. Try again.' });
   }
   clearBookletBackup();
   res.json({ ok: true, ...bookletStatusPayload() });
@@ -1326,64 +1326,64 @@ app.put('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((s) => s.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
-  // Dropped student ka aam Update nahi hota. Principal pehle Reactive
-  // dabaye ga, wahan update form khulay ga aur Save par naya data +
-  // Active status aik sath save hon ge (restore endpoint se).
+  // Dropped student of aam Update not hota. Principal first Reactive
+  // dabaye ga, wahan update form open ga and Save on new data +
+  // Active status one with save will be (restore endpoint from).
   if (studentStatus(data.students[idx]) === 'Dropped') {
-    return res.status(400).json({ error: data.students[idx].name + ' Dropped hai. Pehle Reactive karein, wahan update form mein data badal kar Save karein.' });
+    return res.status(400).json({ error: data.students[idx].name + ' is Dropped. Reactivate first, then update and save.' });
   }
   const built = buildStudentUpdate(data.students[idx], req.body || {});
   if (built.missing.length) return requiredStudentError(res, built.missing);
   if (built.invalidClass) return res.status(400).json({ error: 'Invalid class.' });
-  // Dusre bachay ka Reg No/B-Form likh dein to save nahi hoga; apna
-  // purana number waisa hi rahe to save chal jayega.
-  const identityProblem = validateStudentIdentity(data.students, built.student, data.students[idx], 'Save nahi hua, purana data waisa hi hai.');
+  // Dusre students of Reg No/B-Form write to save not will be; your
+  // old number waisa hi rahe to save chal will go.
+  const identityProblem = validateStudentIdentity(data.students, built.student, data.students[idx], 'Not saved. Old data is unchanged.');
   if (identityProblem) return sendIdentityError(res, identityProblem);
   data.students[idx] = built.student;
   saveData(data);
   res.json(publicStudent(data.students[idx], 'principal'));
 });
 
-// Drop = data delete NAHI hota. Student status 'Dropped' ho jata hai,
-// drop ki date save hoti hai, aur Principal search karke check/restore
-// kar sakta hai. (Purane pehle se delete ho chuke students wapas nahi
-// aa sakte; aaj ke baad drop honay walay sab save rahenge.)
+// Drop = data delete NAHI hota. Student status 'Dropped' ho jata is,
+// drop of date save hoti is, and Principal search karke check/restore
+// kar can is. (Purane first from delete ho chuke students back not
+// aa can; today of after drop honay ones all save rahenge.)
 app.delete('/api/students/:id', requirePrincipal, (req, res) => {
   const data = loadData();
   const s = data.students.find((x) => x.id === req.params.id);
   if (!s) return res.status(404).json({ error: 'Student not found.' });
   if (studentStatus(s) !== 'Dropped') {
-    s.statusBeforeDrop = studentStatus(s); // Restore par wahi status wapas
+    s.statusBeforeDrop = studentStatus(s); // Restore on wahi status back
     s.status = 'Dropped';
     s.droppedAt = new Date().toISOString();
     saveData(data);
   }
   res.json({ ok: true, student: publicStudent(s, 'principal') });
 });
-// Restore/Reactive + Update: Dropped card par Update ya alag class
-// select nahi hai. Principal Reactive dabata hai, update form puranay
-// data ke sath khulta hai, woh class ya koi bhi info badal kar Save
-// karta hai -- to yahan naya data aur Active status aik hi mehfooz
-// amal mein save hote hain. Validation fail ho (lazmi field khali ya
-// galat class) to kuch bhi change nahi hota, student Dropped hi rehta
-// hai. Sirf { class } ya khali body bhi chalti hai (purana data waisa
-// hi Active ho jata hai). Certificate issued record same rehta hai,
-// dobara drop ho to wohi MPS number reprint hoga. Drop/reactivate ki
-// tareekh history ke liye andar record rehti hai (card par nahi).
+// Restore/Reactive + Update: Dropped card on Update ya alag class
+// select not is. Principal Reactive dabata is, update form puranay
+// data of with khulta is, that class ya any also info change kar Save
+// karta is -- to yahan new data and Active status one hi saved
+// amal in save hote are. Validation fail ho (required field empty ya
+// wrong class) to some also change not hota, student Dropped hi rehta
+// is. Only { class } ya empty body also chalti is (old data waisa
+// hi Active ho jata is). Certificate issued record same rehta is,
+// again drop ho to wohi MPS number reprint will be. Drop/reactivate of
+// tareekh history of liye inside record rehti is (card on not).
 app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
   const data = loadData();
   const idx = data.students.findIndex((x) => x.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Student not found.' });
   const s = data.students[idx];
-  if (studentStatus(s) !== 'Dropped') return res.status(400).json({ error: s.name + ' Dropped nahi hai.' });
+  if (studentStatus(s) !== 'Dropped') return res.status(400).json({ error: s.name + ' is not Dropped.' });
   const built = buildStudentUpdate(s, req.body || {});
   if (built.missing.length) return requiredStudentError(res, built.missing);
   if (built.invalidClass || !CLASSES.includes(built.student.class)) {
-    return res.status(400).json({ error: 'Invalid class. Nursery se Class 10 tak ki class choose karein.' });
+    return res.status(400).json({ error: 'Invalid class. Choose Nursery to Class 10.' });
   }
-  // Reactive Save par bhi duplicate rok: dusre ka Reg/B-Form ho to
-  // save nahi hoga aur student Dropped hi rahega.
-  const identityProblem = validateStudentIdentity(data.students, built.student, s, 'Save nahi hua, student Dropped hi hai.');
+  // Reactive Save on also duplicate rok: dusre of Reg/B-Form ho to
+  // save not will be and student Dropped hi will remain.
+  const identityProblem = validateStudentIdentity(data.students, built.student, s, 'Not saved. Student is still Dropped.');
   if (identityProblem) return sendIdentityError(res, identityProblem);
   const updated = built.student;
   const now = new Date().toISOString();
@@ -1400,13 +1400,13 @@ app.post('/api/students/:id/restore', requirePrincipal, (req, res) => {
 });
 
 // ---- School Leaving Certificate (Dropped + Pass Out, Principal only) ----
-// Dropped ya Pass Out student card se certificate issue/print hota hai.
-// Active student ka certificate nahi banta. Certificate serial saal ke
-// sath auto barhta hai (MPS-001-26, MPS-002-26; naya saal MPS-001-27)
-// aur issued record student ke sath save rehta hai, taake dobara print
-// (reprint) par wohi serial aye, naya number na bane. Certificate dene
-// se student Dropped/Pass Out hi rehta hai
-// -- reactive/delete bilkul nahi hota, koi data delete nahi hota.
+// Dropped ya Pass Out student card from certificate issue/print hota is.
+// Active student of certificate not banta. Certificate serial year of
+// with auto barhta is (MPS-001-26, MPS-002-26; new year MPS-001-27)
+// and issued record student of with save rehta is, so that again print
+// (reprint) on wohi serial aye, new number na bane. Certificate dene
+// from student Dropped/Pass Out hi rehta is
+// -- reactive/delete bilkul not hota, any data delete not hota.
 const SLC_CONDUCTS = ['Good', 'Very Good', 'Excellent'];
 const SLC_REASONS = ['Parent Request', 'Migration', 'Admission in Other School', 'Other'];
 function slcDateOk(v) {
@@ -1419,38 +1419,38 @@ app.post('/api/students/:id/leaving-certificate', requirePrincipal, (req, res) =
   const s = data.students.find((x) => x.id === req.params.id);
   if (!s) return res.status(404).json({ error: 'Student not found.' });
   if (studentStatus(s) !== 'Dropped' && studentStatus(s) !== 'Pass Out') {
-    return res.status(400).json({ error: 'School Leaving Certificate sirf Dropped ya Pass Out student ka banta hai. Active student ka certificate nahi banta.' });
+    return res.status(400).json({ error: 'Leaving Certificate is only for Dropped or Pass Out students.' });
   }
   const body = req.body || {};
   const conduct = String(body.conduct || 'Good').trim();
-  if (!SLC_CONDUCTS.includes(conduct)) return res.status(400).json({ error: 'Conduct Good, Very Good ya Excellent choose karein.' });
+  if (!SLC_CONDUCTS.includes(conduct)) return res.status(400).json({ error: 'Choose Conduct: Good, Very Good or Excellent.' });
   let reason = String(body.reason || 'Parent Request').trim();
-  if (!SLC_REASONS.includes(reason)) return res.status(400).json({ error: 'Reason sahi choose karein.' });
+  if (!SLC_REASONS.includes(reason)) return res.status(400).json({ error: 'Please choose a correct reason.' });
   if (reason === 'Other') {
     const other = String(body.reasonOther || '').trim().slice(0, 200);
-    if (!other) return res.status(400).json({ error: 'Other reason likh dein.' });
+    if (!other) return res.status(400).json({ error: 'Please write the other reason.' });
     reason = other;
   }
   const classLeaving = String(body.classLeaving || s.class || '').trim();
-  if (!CLASSES.includes(classLeaving)) return res.status(400).json({ error: 'Class Leaving Nursery se Class 10 tak ki class choose karein.' });
+  if (!CLASSES.includes(classLeaving)) return res.status(400).json({ error: 'Choose Class Leaving from Nursery to Class 10.' });
   const classAdmitted = String(body.classAdmitted || '').trim();
-  if (classAdmitted && !CLASSES.includes(classAdmitted)) return res.status(400).json({ error: 'Class Admitted Nursery se Class 10 tak ki class choose karein, ya khali chhor dein.' });
+  if (classAdmitted && !CLASSES.includes(classAdmitted)) return res.status(400).json({ error: 'Choose Class Admitted from Nursery to Class 10, or leave blank.' });
   const date = String(body.date || '').trim() || new Date().toISOString().slice(0, 10);
-  if (!slcDateOk(date)) return res.status(400).json({ error: 'Certificate ki date sahi likhein.' });
+  if (!slcDateOk(date)) return res.status(400).json({ error: 'Please write a correct certificate date.' });
   const remarks = String(body.remarks || '').trim().slice(0, 500);
-  // Purana counter/record pehle saal-wise format mein migrate karo,
-  // taake purana MPS-001 bhi MPS-001-26 show ho aur duplicate na bane.
+  // Purana counter/record first year-wise format in migrate karo,
+  // so that old MPS-001 also MPS-001-26 show ho and duplicate na bane.
   const counters = migrateCertCounters(data);
   const existing = (s.leavingCertificate && s.leavingCertificate.certNo) ? normalizeLeavingCertificate(s.leavingCertificate) : null;
   let cert;
   if (existing) {
-    // Reprint: wohi serial (number + issue saal), form ki tafseel
-    // update ho sakti hai; date badal bhi jaye to serial nahi badalta.
+    // Reprint: wohi serial (number + issue year), form of tafseel
+    // update ho can is; date change also jaye to serial not badalta.
     cert = { ...existing, date, conduct, reason, remarks, classLeaving, classAdmitted, reprintedAt: new Date().toISOString() };
   } else {
     const year = parseInt(date.slice(0, 4), 10);
     let seq = (parseInt(counters[year], 10) || 0) + 1;
-    // Aik hi saal mein do bachon ka aik number kabhi na ho.
+    // One hi year in two students of one number kabhi na ho.
     const used = new Set(data.students.map((x) => {
       const c = x.leavingCertificate ? normalizeLeavingCertificate(x.leavingCertificate) : null;
       return c && c.certYear === year ? c.certSeq : null;
@@ -1458,7 +1458,7 @@ app.post('/api/students/:id/leaving-certificate', requirePrincipal, (req, res) =
     while (used.has(seq)) seq += 1;
     counters[year] = seq;
     data.leavingCertificateCounters = counters;
-    // Purana field bhi current saal ke counter ke sath sync rakho.
+    // Purana field also current year of counter of with sync rakho.
     data.leavingCertificateCounter = parseInt(counters[new Date().getFullYear()], 10) || data.leavingCertificateCounter || 0;
     cert = {
       certNo: formatCertNo(seq, year),
@@ -1476,12 +1476,12 @@ app.post('/api/students/:id/leaving-certificate', requirePrincipal, (req, res) =
 
 // ---- Promote / Detain (Principal only) ----
 // One by one (student card), ya all school new session promote bas.
-// Class wise promote/detain band hai. Promote = agli
+// Class wise promote/detain closed is. Promote = agli
 // class (Nursery->Prep->1->...->10); Class 10 promote = Pass Out (data
-// delete nahi hota). Detain = wohi class repeat + detainedCount barhta
-// hai taake card par nishan rahe. Har batch se pehle snapshot
-// data.promoteHistory mein save hota hai; Undo akhri batch ko wapas
-// purani class/status/detainedCount par le jata hai.
+// delete not hota). Detain = wohi class repeat + detainedCount barhta
+// is so that card on nishan rahe. Every batch from first snapshot
+// data.promoteHistory in save hota is; Undo last batch to back
+// old class/status/detainedCount on le jata is.
 function nextClass(cls) {
   const i = CLASSES.indexOf(cls);
   return i >= 0 && i < CLASSES.length - 1 ? CLASSES[i + 1] : null;
@@ -1500,22 +1500,22 @@ app.get('/api/students/promote/last', requirePrincipal, (req, res) => {
 });
 app.post('/api/students/promote', requirePrincipal, (req, res) => {
   const { mode, action, id } = req.body || {};
-  if (mode === 'class') return res.status(400).json({ error: 'Class wise promote/detain band hai. One by one student card se, ya New Session par All School Promote karein.' });
+  if (mode === 'class') return res.status(400).json({ error: 'Class-wise promote/detain is off. Use one-by-one or New Session Promote All.' });
   if (!['one', 'all'].includes(mode)) return res.status(400).json({ error: 'Invalid promote mode.' });
   if (!['promote', 'detain'].includes(action)) return res.status(400).json({ error: 'Invalid action.' });
-  if (mode === 'all' && action === 'detain') return res.status(400).json({ error: 'All school detain nahi hota. Detain one by one student card se karein.' });
+  if (mode === 'all' && action === 'detain') return res.status(400).json({ error: 'All-school detain is not available. Detain one by one.' });
   const data = loadData();
   let targets = [];
   if (mode === 'one') {
     const s = data.students.find((x) => x.id === id);
     if (!s) return res.status(404).json({ error: 'Student not found.' });
-    if (!isActiveStudent(s)) return res.status(400).json({ error: s.name + ' pehle se ' + studentStatus(s) + ' hai. Pehle Restore karein.' });
+    if (!isActiveStudent(s)) return res.status(400).json({ error: s.name + ' is already ' + studentStatus(s) + '. Restore first.' });
     targets = [s];
   } else {
     targets = data.students.filter(isActiveStudent);
-    if (!targets.length) return res.status(400).json({ error: 'School mein koi active student nahi hai.' });
+    if (!targets.length) return res.status(400).json({ error: 'No active student in school.' });
   }
-  // Snapshot pehle, phir change -- Undo isi se wapas karega.
+  // Snapshot first, then change -- Undo isi from back karega.
   const changes = targets.map((s) => ({
     id: s.id,
     prevClass: s.class,
@@ -1562,15 +1562,15 @@ app.post('/api/students/promote/undo', requirePrincipal, (req, res) => {
   const data = loadData();
   const hist = promoteHistory(data);
   const last = hist[hist.length - 1];
-  if (!last) return res.status(400).json({ error: 'Undo ke liye koi promote/detain action nahi hai.' });
+  if (!last) return res.status(400).json({ error: 'No promote/detain action to undo.' });
   let restored = 0;
   last.changes.forEach((ch) => {
     const s = data.students.find((x) => x.id === ch.id);
     if (!s) return;
     s.class = ch.prevClass;
     if (studentStatus(s) === 'Dropped') {
-      // Baad mein Drop ho gaya tha: Dropped hi rahe, Restore par undo
-      // wala purana status mile.
+      // After in Drop done was: Dropped hi rahe, Restore on undo
+      // one old status mile.
       s.statusBeforeDrop = ch.prevStatus;
     } else {
       s.status = ch.prevStatus;
@@ -1585,17 +1585,17 @@ app.post('/api/students/promote/undo', requirePrincipal, (req, res) => {
 });
 
 // ---- Attendance ----
-// Kam hazri walay bachay: pichlay 30 din mein (Present+Late)/marked
-// 75% se kam aur kam az kam 5 marked din. Attendance page ke AI
-// Insight alert ke liye GET /api/attendance ke sath bheja jata hai
-// (staff login ko bhi, naam/class pehle hi attendance list mein hai).
+// Kam attendance ones students: pichlay 30 day in (Present+Late)/marked
+// 75% from less and less az less 5 marked day. Attendance page of AI
+// Insight alert of liye GET /api/attendance of with bheja jata is
+// (staff login to also, name/class first hi attendance list in is).
 function lowAttendanceList(data) {
   const from = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
   const counts = {};
   const holidays = loadHolidays();
   Object.entries(data.attendance || {}).forEach(([date, recs]) => {
     if (date < from || !recs || typeof recs !== 'object') return;
-    if (holidayForDate(date, holidays)) return; // Sunday/holiday % mein nahi
+    if (holidayForDate(date, holidays)) return; // Sunday/holiday % in not
 
     Object.entries(recs).forEach(([id, status]) => {
       if (!['Present', 'Absent', 'Late'].includes(status)) return;
@@ -1618,15 +1618,15 @@ app.get('/api/attendance', (req, res) => {
   if (!date) return res.status(400).json({ error: 'date is required.' });
   const data = loadData();
   const day = data.attendance[date] || {};
-  let students = data.students.filter(isActiveStudent); // Pass Out/Dropped attendance mein nahi
+  let students = data.students.filter(isActiveStudent); // Pass Out/Dropped attendance in not
   if (cls) students = students.filter((s) => s.class === cls);
   const low = lowAttendanceList(data);
   const holiday = holidayForDate(date);
   res.json({
     date,
     holiday,
-    // class bhi bheja jata hai taake Attendance AI insight staff login par
-    // bhi sab se zyada absent wali class bata sakay (koi sensitive data nahi)
+    // class also bheja jata is so that Attendance AI insight staff login on
+    // also all from more absent one class bata can (any sensitive data not)
     records: students.map((s) => ({ studentId: s.id, class: s.class, status: holiday ? '' : (day[s.id] || '') })),
     lowAttendance: low.list,
     lowAttendanceTotal: low.total,
@@ -1634,8 +1634,8 @@ app.get('/api/attendance', (req, res) => {
 });
 
 // POST /api/attendance  { date, class, records: { studentId: "Present"|"Absent"|"Late" } }
-// Option 1 flow: sab Present default, sirf absent par tap, Late alag.
-// Galat status aye to poori save reject (aadhi hazri save nahi hoti).
+// Option 1 flow: all Present default, only absent on tap, Late alag.
+// Wrong status aye to poori save reject (aadhi attendance save not hoti).
 app.post('/api/attendance', (req, res) => {
   const { date, records } = req.body || {};
   if (!date || !records || typeof records !== 'object' || Array.isArray(records)) {
@@ -1647,14 +1647,14 @@ app.post('/api/attendance', (req, res) => {
   const validStatuses = ['Present', 'Absent', 'Late'];
   for (const status of Object.values(records)) {
     if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: 'Galat attendance status hai. Sirf Present, Absent ya Late ho sakta hai. Hazri save nahi hui.' });
+      return res.status(400).json({ error: 'Invalid attendance status. Use Present, Absent or Late.' });
     }
   }
   const data = loadData();
   if (!data.attendance[date]) data.attendance[date] = {};
-  // Sirf active students ki hazri lage; Dropped/Pass Out ki nahi
-  // (purana attendance record mehfooz rehta hai). Dusri class ki usi
-  // date ki hazri ko haath nahi lagta -- sirf bheje gaye records badalte hain.
+  // Only active students of attendance lage; Dropped/Pass Out of not
+  // (old attendance record saved rehta is). Dusri class of usi
+  // date of attendance to haath not lagta -- only bheje gaye records badalte are.
   const activeIds = new Set(data.students.filter(isActiveStudent).map((s) => s.id));
   for (const [studentId, status] of Object.entries(records)) {
     if (activeIds.has(studentId)) data.attendance[date][studentId] = status;
@@ -1694,7 +1694,7 @@ app.get('/api/attendance-report', requirePrincipal, (req, res) => {
       else if (recs[s.id]==='Absent') absent++;
     });
     const total = present+late+absent;
-    // Hazri % = (Present+Late) / kul marked din x 100 (Late hazir hai)
+    // Attendance % = (Present+Late) / total marked day x 100 (Late hazir is)
     return { id:s.id, name:s.name, class:s.class, present, late, absent, total, percent: total?Math.round((present+late)/total*100):0 };
   });
   res.json({ period, from, students: out });
@@ -1752,13 +1752,13 @@ app.delete('/api/staff/:id', requirePrincipal, (req, res) => {
   res.json({ ok: true });
 });
 
-// ---- Staff Salary & Hazri (Principal only) ----
-// Per-day scheme: Per Day Salary = Monthly Salary / 30. Mahine mein
-// 2 chuttiyan allowed hain; us se zyada Chutti/Absent par per-day hisab
-// se katoti hoti hai. Sirf mark ki gayi Chutti/Absent gini jati hai --
-// Sunday/holiday par hazri na lage to koi katoti nahi. Data alag file
-// staff-salary.json mein hai taake students/staff data ko haath na lage;
-// monthly salary staff record ke sath data.json mein save hoti hai.
+// ---- Staff Salary & Attendance (Principal only) ----
+// Per-day scheme: Per Day Salary = Monthly Salary / 30. Month in
+// 2 leaves allowed are; us from more Leave/Absent on per-day calculation
+// from deduction hoti is. Only mark of went Leave/Absent gini jati is --
+// Sunday/holiday on attendance na lage to any deduction not. Data alag file
+// staff-salary.json in is so that students/staff data to haath na lage;
+// monthly salary staff record of with data.json in save hoti is.
 const STAFF_SALARY_FILE = path.join(DATA_DIR, 'staff-salary.json');
 function cleanMoney(v) {
   const n = Math.round(Number(v) || 0);
@@ -1808,38 +1808,38 @@ function staffSalarySummary(month) {
     const holidays = loadHolidays();
     Object.entries(sal.attendance).forEach(([date, recs]) => {
       if (date.slice(0, 7) !== month || !recs || typeof recs !== 'object') return;
-      if (holidayForDate(date, holidays)) return; // Sunday/holiday chutti/katoti mein nahi
+      if (holidayForDate(date, holidays)) return; // Sunday/holiday leave/deduction in not
       const r = recs[m.id];
       if (!r) return;
       if (r.status === 'Present') present++;
-      else if (r.status === 'Leave') leave++;
+      else if (r.status === 'Leave' || r.status === 'Chutti') leave++;
       else if (r.status === 'Absent') absent++;
     });
-    // GPS pending hazri: na hazir gini jati hai, na katoti lagti hai --
-    // Principal Accept kare to Present, Chutti/Absent mark kare to katoti.
+    // GPS pending attendance: na hazir gini jati is, na deduction lagti is --
+    // Principal Accept kare to Present, Leave/Absent mark kare to deduction.
     const pending = (sal.gpsRequests || []).filter(r => r && r.staffId === m.id &&
       r.status === 'Pending' && String(r.date || '').slice(0, 7) === month &&
       !holidayForDate(r.date, holidays)).length;
-    const chuttiyan = leave + absent; // Absent bhi chutti mein gina jata hai
+    const leaves = leave + absent; // Absent also leave in gina jata is
     const allowed = 2;
-    const extra = Math.max(0, chuttiyan - allowed);
-    const katoti = extra * perDay;
-    const netPay = salary - katoti;
+    const extra = Math.max(0, leaves - allowed);
+    const deduction = extra * perDay;
+    const netPay = salary - deduction;
     const paid = monthPayments
       .filter(pay => pay.staffId === m.id)
       .reduce((sum, pay) => sum + cleanMoney(pay.amount), 0);
     return {
       staffId: m.id, name: m.name, role: m.role || '',
-      salary, perDay, present, leave, absent, pending, chuttiyan, allowed, extra,
-      katoti, netPay, paid, baqi: netPay - paid
+      salary, perDay, present, leave, absent, pending, leaves, allowed, extra,
+      deduction, netPay, paid, remaining: netPay - paid
     };
   });
   const totals = rows.reduce((t, r) => ({
     salary: t.salary + r.salary, present: t.present + r.present, pending: t.pending + r.pending,
-    chuttiyan: t.chuttiyan + r.chuttiyan, extra: t.extra + r.extra,
-    katoti: t.katoti + r.katoti, netPay: t.netPay + r.netPay,
-    paid: t.paid + r.paid, baqi: t.baqi + r.baqi
-  }), { salary: 0, present: 0, pending: 0, chuttiyan: 0, extra: 0, katoti: 0, netPay: 0, paid: 0, baqi: 0 });
+    leaves: t.leaves + r.leaves, extra: t.extra + r.extra,
+    deduction: t.deduction + r.deduction, netPay: t.netPay + r.netPay,
+    paid: t.paid + r.paid, remaining: t.remaining + r.remaining
+  }), { salary: 0, present: 0, pending: 0, leaves: 0, extra: 0, deduction: 0, netPay: 0, paid: 0, remaining: 0 });
   const payments = monthPayments
     .slice()
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
@@ -1851,7 +1851,7 @@ function staffSalarySummary(month) {
   return { month, rows, totals, payments };
 }
 
-// GET /api/staff-salary?month=YYYY-MM  (mahina summary + entries)
+// GET /api/staff-salary?month=YYYY-MM  (month summary + entries)
 app.get('/api/staff-salary', requirePrincipal, (req, res) => {
   const month = validMonthStr(req.query.month) || new Date().toISOString().slice(0, 7);
   res.set('Cache-Control', 'no-store');
@@ -1880,13 +1880,13 @@ app.get('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
 });
 
 // POST /api/staff-salary/attendance { date, records: { staffId: {status, time} } }
-// status: Present | Leave | Absent | '' (khali = us din ka record hata do,
-// taake galat hazri theek ki ja sakay). Dobara save karne se wohi din update hota hai.
+// status: Present | Leave | Absent | '' (empty = that day of record hata two,
+// so that wrong attendance correct of ja can). Again save karne from wohi day update hota is.
 app.post('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
   const date = validDateStr(req.body && req.body.date);
   const records = req.body && req.body.records;
   if (!date || !records || typeof records !== 'object' || Array.isArray(records)) {
-    return res.status(400).json({ error: 'Date aur hazri records lazmi hain.' });
+    return res.status(400).json({ error: 'Date and attendance records are required.' });
   }
   const holErr = holidayBlockError(date);
   if (holErr) return res.status(400).json({ error: holErr });
@@ -1896,13 +1896,13 @@ app.post('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
   if (!sal.attendance[date] || typeof sal.attendance[date] !== 'object') sal.attendance[date] = {};
   for (const [staffId, rec] of Object.entries(records)) {
     if (!knownIds.has(staffId)) continue;
-    const status = rec && ['Present', 'Leave', 'Absent'].includes(rec.status) ? rec.status : '';
+    const status = rec && ['Present', 'Leave', 'Chutti', 'Absent'].includes(rec.status) ? (rec.status === 'Chutti' ? 'Leave' : rec.status) : '';
     if (!status) { delete sal.attendance[date][staffId]; continue; }
     const timeRaw = String((rec && rec.time) || '').trim();
     const time = status === 'Present' && /^([01]\d|2[0-3]):[0-5]\d$/.test(timeRaw) ? timeRaw : '';
     sal.attendance[date][staffId] = { status, time };
-    // Principal ki manual hazri final hai: us din ki pending GPS request
-    // bhi usi faislay ke sath band ho jati hai.
+    // Principal of manual attendance final is: that day of pending GPS request
+    // also usi faislay of with closed ho jati is.
     (sal.gpsRequests || []).forEach(r => {
       if (r && r.staffId === staffId && r.date === date && r.status === 'Pending') {
         r.status = status === 'Present' ? 'Accepted' : 'Rejected';
@@ -1921,7 +1921,7 @@ app.post('/api/staff-salary/payments', requirePrincipal, (req, res) => {
   const date = validDateStr(req.body && req.body.date);
   const amt = cleanMoney(amount);
   if (!date) return res.status(400).json({ error: 'Please select a valid date.' });
-  if (!amt) return res.status(400).json({ error: 'Rakam likhein (0 se zyada).' });
+  if (!amt) return res.status(400).json({ error: 'Please write an amount greater than 0.' });
   const data = loadData();
   const member = (Array.isArray(data.staff) ? data.staff : []).find(m => m.id === staffId);
   if (!member) return res.status(404).json({ error: 'Staff member not found.' });
@@ -1936,7 +1936,7 @@ app.post('/api/staff-salary/payments', requirePrincipal, (req, res) => {
   res.status(201).json(entry);
 });
 
-// DELETE /api/staff-salary/payments/:id  (sirf galat entry hat-ti hai)
+// DELETE /api/staff-salary/payments/:id  (only wrong entry remove-ti is)
 app.delete('/api/staff-salary/payments/:id', requirePrincipal, (req, res) => {
   const sal = loadStaffSalary();
   const before = sal.payments.length;
@@ -1947,13 +1947,13 @@ app.delete('/api/staff-salary/payments/:id', requirePrincipal, (req, res) => {
 });
 
 
-// ---- Staff GPS Hazri + Principal Accept/Reject ----
-// Staff GPS location + live selfie bhejta hai; hazri foran Present NAHI
-// lagti, "Pending" request Principal ke pas jati hai. Principal Accept
-// kare to us din Present + time record hota hai aur salary hazir mein
-// gina jata hai. Reject ho to staff usi din dobara GPS hazri bhej sakta
-// hai. Pending par katoti auto nahi lagti. Selfie DATA_DIR/staff-selfies
-// mein mehfooz hai aur sirf Principal ko show hoti hai.
+// ---- Staff GPS Attendance + Principal Accept/Reject ----
+// Staff GPS location + live selfie bhejta is; attendance foran Present NAHI
+// lagti, "Pending" request Principal of pas jati is. Principal Accept
+// kare to that day Present + time record hota is and salary hazir in
+// gina jata is. Reject ho to staff usi day again GPS attendance bhej can
+// is. Pending on deduction auto not lagti. Selfie DATA_DIR/staff-selfies
+// in saved is and only Principal to show hoti is.
 const SCHOOL_LAT = 31.3743885, SCHOOL_LNG = 70.9464349, SCHOOL_RADIUS_M = 150;
 const SELFIE_DIR = path.join(DATA_DIR, 'staff-selfies');
 function distanceMeters(lat1, lng1, lat2, lng2) {
@@ -1974,14 +1974,14 @@ function gpsPublic(r) {
   return { id: r.id, staffId: r.staffId, staffName: r.staffName, date: r.date, time: r.time,
     distanceM: r.distanceM, inside: !!r.inside, status: r.status };
 }
-// GET /api/my-hazri/staff -- naam select karne ke liye sirf naam/role
-app.get('/api/my-hazri/staff', (req, res) => {
+// GET /api/my-attendance/staff -- name select karne of liye only name/role
+app.get('/api/my-attendance/staff', (req, res) => {
   const data = loadData();
   res.set('Cache-Control', 'no-store');
   res.json((Array.isArray(data.staff) ? data.staff : []).map(m => ({ id: m.id, name: m.name, role: m.role || '' })));
 });
-// GET /api/my-hazri/status?staffId= -- aaj ki apni hazri ka status (selfie nahi)
-app.get('/api/my-hazri/status', (req, res) => {
+// GET /api/my-attendance/status?staffId= -- today of your attendance of status (selfie not)
+app.get('/api/my-attendance/status', (req, res) => {
   const staffId = String(req.query.staffId || '');
   const { date } = pkNow();
   const sal = loadStaffSalary();
@@ -1992,21 +1992,21 @@ app.get('/api/my-hazri/status', (req, res) => {
   res.json({ date, holiday: holidayForDate(date), request: latest ? gpsPublic(latest) : null,
     manualStatus: manual ? manual.status : '', manualTime: manual ? (manual.time || '') : '' });
 });
-// POST /api/my-hazri { staffId, lat, lng, accuracy, selfie }
-app.post('/api/my-hazri', (req, res) => {
+// POST /api/my-attendance { staffId, lat, lng, accuracy, selfie }
+app.post('/api/my-attendance', (req, res) => {
   const { staffId, lat, lng, accuracy, selfie } = req.body || {};
   const data = loadData();
   const member = (Array.isArray(data.staff) ? data.staff : []).find(m => m.id === staffId);
-  if (!member) return res.status(404).json({ error: 'Pehle apna naam select karein.' });
+  if (!member) return res.status(404).json({ error: 'Please select your name first.' });
   const la = Number(lat), ln = Number(lng);
   if (!isFinite(la) || !isFinite(ln) || Math.abs(la) > 90 || Math.abs(ln) > 180) {
-    return res.status(400).json({ error: 'GPS location nahi mili. Location allow karke dobara try karein.' });
+    return res.status(400).json({ error: 'GPS location not found. Allow location and try again.' });
   }
   const sm = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(selfie || ''));
-  if (!sm) return res.status(400).json({ error: 'Selfie lazmi hai. Camera allow karke live selfie lein.' });
+  if (!sm) return res.status(400).json({ error: 'Selfie is required. Allow camera and take a live selfie.' });
   const buf = Buffer.from(sm[2], 'base64');
-  if (buf.length < 100) return res.status(400).json({ error: 'Selfie sahi nahi ayi. Dobara live selfie lein.' });
-  if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Selfie bohat bari hai. Dobara lein.' });
+  if (buf.length < 100) return res.status(400).json({ error: 'Selfie was not clear. Take a live selfie again.' });
+  if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Selfie is too large. Take it again.' });
   const now = pkNow();
   const holErr = holidayBlockError(now.date);
   if (holErr) return res.status(400).json({ error: holErr });
@@ -2014,14 +2014,14 @@ app.post('/api/my-hazri', (req, res) => {
   if (!Array.isArray(sal.gpsRequests)) sal.gpsRequests = [];
   const manual = sal.attendance[now.date] && sal.attendance[now.date][staffId];
   if (manual && manual.status === 'Present') {
-    return res.status(409).json({ error: 'Aaj ki hazri lag chuki hai (Present' + (manual.time ? ' ' + manual.time : '') + ').', status: 'Accepted', date: now.date, time: manual.time || '' });
+    return res.status(409).json({ error: 'Today attendance is already marked (Present' + (manual.time ? ' ' + manual.time : '') + ').', status: 'Accepted', date: now.date, time: manual.time || '' });
   }
   const dup = sal.gpsRequests.find(r => r && r.staffId === staffId && r.date === now.date &&
     (r.status === 'Pending' || r.status === 'Accepted'));
   if (dup) {
     return res.status(409).json({ error: dup.status === 'Pending'
-      ? 'Aaj ki GPS hazri bhej di gayi hai, Principal ke Accept ka intezar karein.'
-      : 'Aaj ki hazri Accept ho chuki hai.',
+      ? 'Today of GPS attendance has been sent, Principal of Accept of wait two.'
+      : 'Today attendance is already accepted.',
       status: dup.status, date: dup.date, time: dup.time, distanceM: dup.distanceM, inside: !!dup.inside });
   }
   const distanceM = distanceMeters(la, ln, SCHOOL_LAT, SCHOOL_LNG);
@@ -2037,7 +2037,7 @@ app.post('/api/my-hazri', (req, res) => {
   saveStaffSalary(sal);
   res.status(201).json({ ok: true, ...gpsPublic(entry) });
 });
-// GET /api/staff-salary/gps-pending (Principal only, selfie sath)
+// GET /api/staff-salary/gps-pending (Principal only, selfie with)
 app.get('/api/staff-salary/gps-pending', requirePrincipal, (req, res) => {
   const sal = loadStaffSalary();
   const pending = (sal.gpsRequests || []).filter(r => r && r.status === 'Pending')
@@ -2057,11 +2057,11 @@ app.get('/api/staff-salary/gps-pending', requirePrincipal, (req, res) => {
 // POST /api/staff-salary/gps-decide { id, decision: Accept|Reject } (Principal only)
 app.post('/api/staff-salary/gps-decide', requirePrincipal, (req, res) => {
   const { id, decision } = req.body || {};
-  if (!['Accept', 'Reject'].includes(decision)) return res.status(400).json({ error: 'Accept ya Reject select karein.' });
+  if (!['Accept', 'Reject'].includes(decision)) return res.status(400).json({ error: 'Please select Accept or Reject.' });
   const sal = loadStaffSalary();
   const entry = (sal.gpsRequests || []).find(r => r && r.id === id);
-  if (!entry) return res.status(404).json({ error: 'Hazri request nahi mili.' });
-  if (entry.status !== 'Pending') return res.status(409).json({ error: 'Is hazri ka faisla pehle ho chuka hai: ' + entry.status });
+  if (!entry) return res.status(404).json({ error: 'Attendance request not found.' });
+  if (entry.status !== 'Pending') return res.status(409).json({ error: 'This attendance is already decided: ' + entry.status });
   if (decision === 'Accept' && holidayForDate(entry.date)) {
     return res.status(400).json({ error: holidayBlockError(entry.date) });
   }
@@ -2111,15 +2111,15 @@ app.delete('/api/gallery/:id', requirePrincipal, (req, res) => {
 
 
 // ---- Income & Expense Register (Principal only, Services page) ----
-// School ka month wise hisab: Income (PEF Payment/Donation/Other) aur
+// School of month wise calculation: Income (PEF Payment/Donation/Other) and
 // Expense (Salary/Bijli/Repair waghera), DATA_DIR/income-expense.json
-// mein atomic save + .bak backup ke sath mehfooz -- restart/redeploy
-// par data nahi urta. Payment tab mein Save Payment Record honay par
-// us month ki PEF Payment income entry khud ban/update ho jati hai
-// (source: 'payment-record', ek month ki sirf ek entry, duplicate
-// nahi); payment record delete ho to linked entry bhi hat jati hai,
-// manual entries ko haath nahi lagta. Linked entry register se
-// Update/Delete nahi hoti -- woh Payment tab se badalti hai.
+// in atomic save + .bak backup of with saved -- restart/redeploy
+// on data not urta. Payment tab in Save Payment Record honay on
+// us month of PEF Payment income entry automatically ban/update ho jati is
+// (source: 'payment-record', one month of only one entry, duplicate
+// not); payment record delete ho to linked entry also remove jati is,
+// manual entries to haath not lagta. Linked entry register from
+// Update/Delete not hoti -- that Payment tab from badalti is.
 const INCOME_EXPENSE_FILE = path.join(DATA_DIR, 'income-expense.json');
 const IE_CATEGORIES = {
   income: ['PEF Payment', 'Donation', 'Other Income'],
@@ -2207,9 +2207,9 @@ function ieMonthLabel(month) {
   const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(month || ''));
   return m ? IE_MONTH_NAMES[Number(m[2]) - 1] + ' ' + m[1] : String(month || '');
 }
-// Payment record save/update par linked PEF income entry upsert karo:
-// ek month, ek hi entry. Total 0 ho to entry hat jaye (income 0 nahi
-// hoti). Manual PEF Payment entry ko kabhi haath nahi lagta.
+// Payment record save/update on linked PEF income entry upsert karo:
+// one month, one hi entry. Total 0 ho to entry remove jaye (income 0 not
+// hoti). Manual PEF Payment entry to kabhi haath not lagta.
 function syncPaymentIncomeEntry(record) {
   const data = loadIncomeExpense();
   const idx = data.entries.findIndex(e => e.source === 'payment-record' && e.paymentMonth === record.month);
@@ -2300,14 +2300,14 @@ app.delete('/api/income-expense/entries/:id', requirePrincipal, (req, res) => {
 
 
 // ---- Income and Expenditure Statement (Principal only, Services) ----
-// Har month ki statement form wali 18 categories + 2 custom rows ke
-// sath DATA_DIR/income-statements.json mein atomic save + .bak backup
-// ke sath mehfooz hai. Expense categories sirf Debit, PEF Payment
-// sirf Credit (pefAmount) hai. Rakam Principal khud likhta hai; Total aur
-// Balance (Debit/Credit) server khud hisab karta hai. Pichle month
-// ki saved statement ho to Previous Month Balance us ke Net Balance
-// se khud aata hai, warna Principal khud likh sakta hai. Final Submit
-// ke baad month lock ho jata hai -- phir edit nahi, sirf Print hota hai.
+// Every month of statement form one 18 categories + 2 custom rows of
+// with DATA_DIR/income-statements.json in atomic save + .bak backup
+// of with saved is. Expense categories only Debit, PEF Payment
+// only Credit (pefAmount) is. Amount Principal automatically likhta is; Total and
+// Balance (Debit/Credit) server automatically calculation karta is. Pichle month
+// of saved statement ho to Previous Month Balance us of Net Balance
+// from automatically aata is, warna Principal automatically likh can is. Final Submit
+// of after month lock ho jata is -- then edit not, only Print hota is.
 const INCOME_STATEMENTS_FILE = path.join(DATA_DIR, 'income-statements.json');
 const IS_CATEGORIES = [
   'Salaries of Teaching Staff', 'Salaries of Non Teaching Staff',
@@ -2348,8 +2348,8 @@ function isCleanFurnitureItems(rawItems, oldDebit) {
     if (items.includes(null)) return null;
     items = items.filter(it => it.name || it.debit > 0);
   }
-  // Purani statement: furniture ki kul rakam thi, item rows nahi thay
-  // -- wohi rakam aik item row ban jati hai, hisab nahi toot-ta.
+  // Purani statement: furniture of total amount was, item rows not thay
+  // -- wohi amount one item row ban jati is, calculation not toot-ta.
   if (!items.length && oldDebit > 0) items = [{ name: '', debit: oldDebit }];
   return items;
 }
@@ -2364,8 +2364,8 @@ function isCleanStatement(s) {
     const debit = isCleanAmount(r.debit);
     const credit = isCleanAmount(r.credit);
     if (debit === null || credit === null) return null;
-    // Expense rows sirf Debit hain -- bheja gaya Credit ignore/zero.
-    // Row 19-20 custom rows mein Debit aur Credit dono hain.
+    // Expense rows only Debit are -- bheja went Credit ignore/zero.
+    // Row 19-20 custom rows in Debit and Credit dono are.
     const row = {
       description: i < IS_CATEGORIES.length
         ? IS_CATEGORIES[i]
@@ -2373,8 +2373,8 @@ function isCleanStatement(s) {
       debit, credit: i >= IS_CATEGORIES.length ? credit : 0
     };
     if (i === 8 || i === 9 || i === 13 || i === 14 || i === 17) {
-      // Students / Staff Furniture, Lab/Library, Class Room Accessories aur Other Expense: item name + Debit
-      // items ka jod hai.
+      // Students / Staff Furniture, Lab/Library, Class Room Accessories and Other Expense: item name + Debit
+      // items of jod is.
       const items = isCleanFurnitureItems(r.items, debit);
       if (items === null) return null;
       row.items = items;
@@ -2382,15 +2382,15 @@ function isCleanStatement(s) {
     }
     rows.push(row);
   }
-  // Credit sirf 2 rows: PEF Payment aur PEF Arrears, dono sirf Credit.
+  // Credit only 2 rows: PEF Payment and PEF Arrears, dono only Credit.
   const hasPefSplit = Object.prototype.hasOwnProperty.call(s, 'pefPaymentAmount')
     || Object.prototype.hasOwnProperty.call(s, 'pefArrearsAmount');
   let pefPaymentAmount = isCleanAmount(s.pefPaymentAmount);
   let pefArrearsAmount = isCleanAmount(s.pefArrearsAmount);
   if (pefPaymentAmount === null || pefArrearsAmount === null) return null;
   if (!hasPefSplit) {
-    // Purana pefAmount PEF Payment mein migrate hota hai; woh bhi na
-    // ho to purani rows ke Credit ka total hi PEF Payment hai.
+    // Purana pefAmount PEF Payment in migrate hota is; that also na
+    // ho to old rows of Credit of total hi PEF Payment is.
     pefPaymentAmount = isCleanAmount(s.pefAmount);
     if (pefPaymentAmount === null) return null;
     if (!(pefPaymentAmount > 0)) {
@@ -2451,8 +2451,8 @@ function isStatementTotals(stmt, byMonth, seen) {
   let previousBalance;
   let previousAuto = false;
   if (stmt.final) {
-    // Final month lock hai: Previous Balance final ke waqt wala
-    // snapshot hi rahe ga, pichla month baad mein badle to bhi nahi.
+    // Final month lock is: Previous Balance final of time one
+    // snapshot hi rahe ga, pichla month after in badle to also not.
     previousBalance = stmt.previousBalance;
     previousAuto = !!prevStmt;
   } else if (prevStmt && !(seen && seen.has(prevMonth))) {
@@ -2530,8 +2530,8 @@ function isSaveStatement(month, body, makeFinal) {
   if (existing && existing.final)
     return { status: 409, error: ieMonthLabel(month) + ' statement is Final Submitted and locked. It cannot be changed now; only Print is available.' };
   const now = new Date().toISOString();
-  // Pichle month ki saved statement ho to Previous Balance us ke Net
-  // se khud aye ga -- bheji hui value par bharosa nahi karte.
+  // Pichle month of saved statement ho to Previous Balance us of Net
+  // from automatically aye ga -- bheji hui value on bharosa not karte.
   const byMonth = new Map(data.statements.map(s => [s.month, s]));
   const prevStmt = byMonth.get(isPrevMonth(month));
   const previousBalance = prevStmt
@@ -2571,13 +2571,13 @@ app.post('/api/income-statements/:month/final', requirePrincipal, (req, res) => 
 });
 
 // ---- Date Sheet (Principal only, Services page) ----
-// Exam/Test ki date sheet tick ki hui classes ke liye (classes array,
-// multiple select; All Class option nahi hai, purani single/Tamam
-// records bhi khul jati hain),
-// DATA_DIR/date-sheets.json mein atomic save + .bak backup ke sath
-// mehfooz -- restart/redeploy par saved date sheets nahi urtin.
-// Har paper ki Date, Subject aur Time save hota hai; Day app mein
-// date se khud nikalta hai. Papers date/time tarteeb se save hote hain.
+// Exam/Test of date sheet tick of hui classes of liye (classes array,
+// multiple select; All Class option not is, old single/All
+// records also open jati are),
+// DATA_DIR/date-sheets.json in atomic save + .bak backup of with
+// saved -- restart/redeploy on saved date sheets not urtin.
+// Every paper of Date, Subject and Time save hota is; Day app in
+// date from automatically nikalta is. Papers date/time tarteeb from save hote are.
 const DATE_SHEETS_FILE = path.join(DATA_DIR, 'date-sheets.json');
 function dsCleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 160); }
 function dsCleanDate(v) {
@@ -2591,7 +2591,7 @@ function dsCleanTime(v) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : '';
 }
 function dsNormalizeClasses(s) {
-  // Nayi: classes array. Purani: class single ya 'All' (Tamam).
+  // New: classes array. Purani: class single ya 'All' (All).
   if (s && Array.isArray(s.classes)) {
     const wanted = s.classes.map(v => String(v));
     return CLASSES.filter(c => wanted.includes(c));
@@ -2605,8 +2605,8 @@ function dsCleanSheet(s) {
   if (!s || typeof s !== 'object') return null;
   const examName = dsCleanText(s.examName, 160);
   if (!examName) return null;
-  // Purani record mein class kharab/missing ho to data bachane ke
-  // liye tamam classes (purana default 'All' wala rawaiya).
+  // Purani record in class kharab/missing ho to data bachane of
+  // liye all classes (old default 'All' one rawaiya).
   const classes = dsNormalizeClasses(s).length ? dsNormalizeClasses(s) : CLASSES.slice();
   const cls = classes.length === CLASSES.length ? 'All' : classes[0];
   const papers = (Array.isArray(s.papers) ? s.papers : [])
@@ -2715,14 +2715,14 @@ app.delete('/api/date-sheets/:id', requirePrincipal, (req, res) => {
 });
 
 // ---- Student Report Card (Principal only, Services page) ----
-// Exam+class wise marks DATA_DIR/report-cards.json mein atomic save +
-// .bak backup ke sath mehfooz -- aadha save karke wapas kholne par
-// marks barqarar rehte hain, restart/redeploy par bhi. Subjects ki
-// apni copy har exam ke sath save hoti hai, Result Sheet ki class
-// setting is se kharab nahi hoti. Students ka snapshot (naam/father/
-// reg) bhi save hota hai taake baad mein student Drop ho jaye to
-// purana report card record data na uray. Ek hi Exam+Class+Session
-// dobara save ho to wohi record update hota hai, duplicate nahi banta.
+// Exam+class wise marks DATA_DIR/report-cards.json in atomic save +
+// .bak backup of with saved -- aadha save karke back kholne on
+// marks unchanged rehte are, restart/redeploy on also. Subjects of
+// your copy every exam of with save hoti is, Result Sheet of class
+// setting is from kharab not hoti. Students of snapshot (name/father/
+// reg) also save hota is so that after in student Drop ho jaye to
+// old report card record data na uray. Ek hi Exam+Class+Session
+// again save ho to wohi record update hota is, duplicate not banta.
 const REPORT_CARDS_FILE = path.join(DATA_DIR, 'report-cards.json');
 function rcCleanText(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 160); }
 function rcCleanSubjects(list) {
@@ -2826,7 +2826,7 @@ function rcValidateExam(body) {
       return { error: 'Subject "' + name + '" is written twice. Please keep each subject once.' };
     subjects.push({ name, total: Math.round(total * 100) / 100 });
   }
-  // Obtained marks subject total se zyada hon to save block, saaf error.
+  // Obtained marks subject total from more hon to save block, clean error.
   const totals = {};
   subjects.forEach(s => { totals[s.name] = s.total; });
   const marks = (body && body.marks && typeof body.marks === 'object' && !Array.isArray(body.marks))
@@ -2934,13 +2934,13 @@ app.post('/api/payments', requirePrincipal, (req, res) => {
   sentRows.forEach(r => {
     if (r && CLASSES.includes(String(r.class))) {
       counts[String(r.class)] = cleanCount(r.students);
-      // Principal ke khud likhe Paid Students (visit/verification) final hain.
+      // Principal of automatically likhe Paid Students (visit/verification) final are.
       if (r.paid !== undefined && r.paid !== null && r.paid !== '') paidCounts[String(r.class)] = cleanCount(r.paid);
     }
   });
-  // Rates server par recalculate hote hain. Paid Students manual hon to
-  // wohi final (Students se zyada bhi allow, warning sirf screen par);
-  // manual na hon to suggestion: Nursery/Prep formula, baqi tamam.
+  // Rates server on recalculate hote are. Paid Students manual hon to
+  // wohi final (Students from more also allow, warning only screen on);
+  // manual na hon to suggestion: Nursery/Prep formula, remaining all.
   const oneToTen = CLASSES.slice(2).reduce((sum, c) => sum + (counts[c] || 0), 0);
   const formulaPaid = Math.floor(oneToTen / 10);
   const rows = CLASSES.map(c => {
@@ -2963,10 +2963,10 @@ app.post('/api/payments', requirePrincipal, (req, res) => {
     updatedAt: now
   };
   if (idx >= 0) list[idx] = record; else list.push(record);
-  // Income & Expense Register mein is month ki PEF Payment income
-  // entry khud ban/update ho jaye (duplicate kabhi nahi). Income save
-  // na ho sakay to payment record bhi save na karo, taake hisab aur
-  // record alag alag na ho jayen.
+  // Income & Expense Register in this month of PEF Payment income
+  // entry automatically ban/update ho jaye (duplicate kabhi not). Income save
+  // na ho can to payment record also save na karo, so that calculation and
+  // record alag alag na ho go.
   let incomeEntry = null;
   try { incomeEntry = syncPaymentIncomeEntry(record); }
   catch (e) { return res.status(500).json({ error: 'Payment record could not be saved. Please try again.' }); }
@@ -2979,8 +2979,8 @@ app.delete('/api/payments/:month', requirePrincipal, (req, res) => {
   const list = loadPayments();
   const next = list.filter(p => p.month !== month);
   if (next.length === list.length) return res.status(404).json({ error: 'Payment record not found.' });
-  // Is record se bani linked PEF income entry bhi sath hat jaye taake
-  // Income & Expense hisab ghalat na ho. Manual entry nahi chhuti.
+  // Is record from bani linked PEF income entry also with remove jaye so that
+  // Income & Expense calculation ghalat na ho. Manual entry not chhuti.
   try { removePaymentIncomeEntry(month); }
   catch (e) { return res.status(500).json({ error: 'Payment record could not be deleted. Please try again.' }); }
   savePayments(next);
@@ -2989,11 +2989,11 @@ app.delete('/api/payments/:month', requirePrincipal, (req, res) => {
 
 
 // ---- Result Sheet settings (Principal only, Services page) ----
-// Har class ki setting alag mehfooz hoti hai DATA_DIR/result-settings.json
-// mein (atomic save + .bak backup), taake redeploy/restart par setting
-// na uray. Principal khud subjects/marks set karke save karta hai:
-// Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan, baqi QAT 25/25
-// sirf app ke default hain -- saved setting hamesha default par jeet-ti hai.
+// Every class of setting alag saved hoti is DATA_DIR/result-settings.json
+// in (atomic save + .bak backup), so that redeploy/restart on setting
+// na uray. Principal automatically subjects/marks set karke save karta is:
+// Class 5/8 PECTA 100/100, Class 9/10 Board DG Khan, remaining QAT 25/25
+// only app of default are -- saved setting hamesha default on jeet-ti is.
 const RESULT_SETTINGS_FILE = path.join(DATA_DIR, 'result-settings.json');
 const RESULT_TYPES = ['QAT', 'PECTA', 'Board DG Khan', 'Custom'];
 function loadResultSettings() {
@@ -3033,22 +3033,22 @@ app.put('/api/result-settings', requirePrincipal, (req, res) => {
 
 
 // ---- School Time Table (Principal only, Services page) ----
-// Poore school ka ek hi time table: Assembly, Period aur Break
-// 30 minute. Period ki tadad 2 se 10 tak kam zyada ho sakti hai
-// (default 5, ➕ Add Period / ➖ Remove Period). Break Position se
-// Break kisi bhi period ke baad aage peeche adjust ho sakta hai,
-// default Period 3 ke baad. Nursery se Class 10 har class ki row,
-// har khane mein subject + teacher. Assembly, har Period aur Break
-// ka time Principal khud badal sakta hai. Poora timetable (period
-// tadad aur break position samait) DATA_DIR/timetable.json mein
-// atomic save + .bak backup ke sath mehfooz hota hai,
-// redeploy/restart par nahi urta.
+// Poore school of one hi time table: Assembly, Period and Break
+// 30 minute. Period of count 2 from 10 until less more ho can is
+// (default 5, ➕ Add Period / ➖ Remove Period). Break Position from
+// Break any also period of after aage peeche adjust ho can is,
+// default Period 3 of after. Nursery from Class 10 every class of row,
+// every khane in subject + teacher. Assembly, every Period and Break
+// of time Principal automatically change can is. Poora timetable (period
+// count and break position including) DATA_DIR/timetable.json in
+// atomic save + .bak backup of with saved hota is,
+// redeploy/restart on not urta.
 const TIMETABLE_FILE = path.join(DATA_DIR, 'timetable.json');
 const TT_MIN_PERIODS = 2, TT_MAX_PERIODS = 10, TT_DEFAULT_PERIODS = 5;
-// Times ab Start/End structured hain {start:'07:20',end:'08:00'} taake
-// app mein auto time chain chale (ek ka End = agle ka Start). Purani
-// saved file mein time text tha jaisay '7:20–8:00' ya '7:00–7:20 AM',
-// woh bhi parse karke structured ban jata hai, data nahi urta.
+// Times ab Start/End structured are {start:'07:20',end:'08:00'} so that
+// app in auto time chain know (one of End = agle of Start). Purani
+// saved file in time text was like '7:20–8:00' ya '7:00–7:20 AM',
+// that also parse karke structured ban jata is, data not urta.
 const TT_DEFAULT_TIMES = {
   assembly: { start: '07:00', end: '07:20' }, break: { start: '09:20', end: '09:50' },
   p1: { start: '07:20', end: '08:00' }, p2: { start: '08:00', end: '08:40' },
@@ -3068,7 +3068,7 @@ function ttParseClock(v) {
     if (h > 12) return null;
     h = (h % 12) + (/^[Pp]/.test(m[3]) ? 12 : 0);
   } else if (h >= 1 && h <= 6) {
-    h += 12; // school ke din mein 1-6 dopahar ke baad (PM)
+    h += 12; // school of day in 1-6 dopahar of after (PM)
   }
   return h * 60 + min;
 }
@@ -3076,12 +3076,12 @@ function ttHHMM(min) {
   const t = ((Math.round(min) % 1440) + 1440) % 1440;
   return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 }
-// Ek time value structured {start,end} mein: naya object bhi, purana
-// text range bhi. Parse na ho to null (default lagega). Ulta time
-// (End, Start se pehle) jaisa bheja waisa mehfooz — app warning deti
-// hai, save nahi rukta.
-// Structured value hamesha 24-hour hoti hai ('06:00' subah 6 baje),
-// us par purani text wali AM/PM andaza-parsing nahi chalegi.
+// Ek time value structured {start,end} in: new object also, old
+// text range also. Parse na ho to null (default will be marked). Ulta time
+// (End, Start from first) jaisa bheja waisa saved — app warning deti
+// is, save not rukta.
+// Structured value hamesha 24-hour hoti is ('06:00' morning 6 o clock),
+// us on old text one AM/PM andaza-parsing not chalegi.
 function ttParseClock24(v) {
   const m = String(v === undefined || v === null ? '' : v).trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!m) return null;
@@ -3103,10 +3103,10 @@ function ttParseRange(v) {
 function normalizeTimetable(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const srcRows = (src.rows && typeof src.rows === 'object') ? src.rows : {};
-  // Period tadad: sahi value (2-10) wohi. Purani saved file mein ye
-  // field hai hi nahi, ya ghalat value aye (0, 99, text), to rows ki
-  // lambai se andaza, warna default 5 — tadad hamesha 2-10 ke andar
-  // rehti hai aur purana data bilkul nahi urta.
+  // Period count: correct value (2-10) wohi. Purani saved file in this
+  // field is hi not, ya ghalat value aye (0, 99, text), to rows of
+  // lambai from andaza, warna default 5 — count hamesha 2-10 of inside
+  // rehti is and old data bilkul not urta.
   let periodCount = Math.floor(Number(src.periodCount));
   if (!Number.isFinite(periodCount) || periodCount < TT_MIN_PERIODS || periodCount > TT_MAX_PERIODS) {
     let inferred = 0;
@@ -3127,8 +3127,8 @@ function normalizeTimetable(raw) {
   const rows = {};
   CLASSES.forEach(cls => {
     const cells = Array.isArray(srcRows[cls]) ? srcRows[cls] : [];
-    // Har row ki lambai period tadad ke barabar: kam hon to khali
-    // khane jud jate hain, zyada hon to akhri kat jate hain.
+    // Every row of lambai period count of barabar: less hon to empty
+    // khane jud jate are, more hon to last kat jate are.
     rows[cls] = Array.from({ length: periodCount }, (_, p) => {
       const cell = (cells[p] && typeof cells[p] === 'object') ? cells[p] : {};
       return {
@@ -3137,9 +3137,9 @@ function normalizeTimetable(raw) {
       };
     });
   });
-  // Break kis period ke baad hai: 1 se (tadad-1) tak. Purani saved
-  // file mein ye field hai hi nahi, ya ghalat/bahar ki value aye, to
-  // safe default After Period 3 (tadad kam ho to akhri mumkin jagah).
+  // Break which period of after is: 1 from (count-1) until. Purani saved
+  // file in this field is hi not, ya ghalat/outside of value aye, to
+  // safe default After Period 3 (count less ho to last mumkin jagah).
   const bp = Math.floor(Number(src.breakPosition));
   const breakPosition = (Number.isFinite(bp) && bp >= 1)
     ? Math.min(bp, periodCount - 1)
@@ -3166,15 +3166,15 @@ app.put('/api/timetable', requirePrincipal, (req, res) => {
 });
 
 // ---- Certificates (Principal only, Services page) ----
-// Student Character Certificate aur Teacher Experience Certificate.
-// Issuing Authority (Principal) ka CNIC ek dafa save ho jaye to har
-// certificate par khud aata hai -- ye CNIC sirf Principal login ko
-// milta hai, staff ko endpoint 403 hai. Serial har type aur har saal
-// alag chalta hai (Character MPS-CC-001-26, Experience MPS-EC-001-26);
-// Preview dekhne se serial zaya nahi hota, sirf Issue & Print par
-// serial pakka assign hokar record mehfooz hota hai taake Reprint
-// wohi serial ke sath ho sakay. Sab DATA_DIR/certificates.json mein
-// atomic save + .bak backup ke sath, restart/redeploy safe.
+// Student Character Certificate and Teacher Experience Certificate.
+// Issuing Authority (Principal) of CNIC one dafa save ho jaye to every
+// certificate on automatically aata is -- this CNIC only Principal login to
+// milta is, staff to endpoint 403 is. Serial every type and every year
+// alag chalta is (Character MPS-CC-001-26, Experience MPS-EC-001-26);
+// Preview dekhne from serial zaya not hota, only Issue & Print on
+// serial pakka assign hokar record saved hota is so that Reprint
+// wohi serial of with ho can. All DATA_DIR/certificates.json in
+// atomic save + .bak backup of with, restart/redeploy safe.
 const CERTIFICATES_FILE = path.join(DATA_DIR, 'certificates.json');
 const CERT_TYPES = ['character', 'experience'];
 function certFormatCnic(v) {
@@ -3292,16 +3292,16 @@ app.post('/api/certificates/issue', requirePrincipal, (req, res) => {
 });
 
 // ---- Issued Documents / Verification Register (Principal only) ----
-// Sirf Certificates (Character, Experience, School Leaving) aur Letter
-// Pad ki issued copy system mein save rehti hai taake kal koi verify
-// karwaye to pata chale document waqai school ne issue kiya tha.
-// ID Cards, Admission Form, Attendance Register, Result Sheet aur
-// Time Table ki copy save NAHI hoti. Letter copies aur letter serial
-// counter DATA_DIR/issued-documents.json mein atomic save + .bak ke
-// sath mehfooz hain; Character/Experience purane certificates.json se
-// aur Leaving Certificate student record (data.json) se register mein
-// khud aa jate hain, duplicate nahi bante. Record delete ka koi
-// endpoint nahi hai -- verification record mitna nahi chahiye.
+// Only Certificates (Character, Experience, School Leaving) and Letter
+// Pad of issued copy system in save rehti is so that tomorrow any verify
+// karwaye to know know document really school ne issue kiya was.
+// ID Cards, Admission Form, Attendance Register, Result Sheet and
+// Time Table of copy save NAHI hoti. Letter copies and letter serial
+// counter DATA_DIR/issued-documents.json in atomic save + .bak of
+// with saved are; Character/Experience purane certificates.json from
+// and Leaving Certificate student record (data.json) from register in
+// automatically aa jate are, duplicate not bante. Record delete of any
+// endpoint not is -- verification record mitna not needed.
 const ISSUED_DOCUMENTS_FILE = path.join(DATA_DIR, 'issued-documents.json');
 function loadIssuedDocuments() {
   const data = loadJsonWithBackup(ISSUED_DOCUMENTS_FILE);
@@ -3321,16 +3321,16 @@ function loadIssuedDocuments() {
 function letterSerial(year, num) {
   return 'MPS-L-' + String(num).padStart(3, '0') + '-' + String(year).slice(2);
 }
-// Letter Issue & Print: pehle copy save, phir client print kholta hai.
-// Save fail ho to error jata hai aur print nahi khulta, taake baghair
-// record ke letter issue na ho. Ref No khali ho to MPS-L-001-26
-// tarteeb se saal wise khud banta hai; Principal khud Ref likhay to
-// wohi rehta hai aur copy usi Ref se save hoti hai.
+// Letter Issue & Print: first copy save, then client print kholta is.
+// Save fail ho to error jata is and print not khulta, so that baghair
+// record of letter issue na ho. Ref No empty ho to MPS-L-001-26
+// tarteeb from year wise automatically banta is; Principal automatically Ref likhay to
+// wohi rehta is and copy usi Ref from save hoti is.
 app.post('/api/issued-documents/letter', requirePrincipal, (req, res) => {
   const body = req.body || {};
   const letterBody = String(body.body || '').trim().slice(0, 20000);
   if (!letterBody)
-    return res.status(400).json({ error: 'Please write the letter first. Letter khali hai, copy save nahi hogi.' });
+    return res.status(400).json({ error: 'Please write the letter first.' });
   const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '')
     ? body.date : new Date().toISOString().slice(0, 10);
   const data = loadIssuedDocuments();
@@ -3357,14 +3357,14 @@ app.post('/api/issued-documents/letter', requirePrincipal, (req, res) => {
   try {
     saveJsonAtomic(ISSUED_DOCUMENTS_FILE, data);
   } catch (e) {
-    return res.status(500).json({ error: 'Letter ki copy save nahi hui. Dobara try karein, print abhi nahi khula.' });
+    return res.status(500).json({ error: 'Letter copy was not saved. Try again.' });
   }
   res.json({ ok: true, record });
 });
-// Register list: teeno sources mila kar nayi pehle. CNIC/B-Form list
-// ki aham tafseel mein nahi jata; poori copy sirf Principal ko milti
-// hai (ye endpoint hi Principal-only hai) taake Copy Dekhein/Reprint
-// bilkul waisa ho jaisa issue hua tha.
+// Register list: teeno sources found kar new first. CNIC/B-Form list
+// of aham tafseel in not jata; poori copy only Principal to milti
+// is (this endpoint hi Principal-only is) so that Copy View/Reprint
+// bilkul waisa ho jaisa issue hua was.
 app.get('/api/issued-documents', requirePrincipal, (req, res) => {
   const records = [];
   const seen = new Set();
@@ -3424,12 +3424,12 @@ app.get('/api/issued-documents', requirePrincipal, (req, res) => {
 
 
 // ---- Stock Register (Principal only, Services page) ----
-// School ke tamam products price ke sath, Furniture room wise record
-// samait, DATA_DIR/stock-register.json mein atomic save + .bak backup
-// ke sath mehfooz hain -- restart/redeploy par data nahi urta.
-// Product check list (Furniture/Chair/Science Lab waghera) app mein
-// isi data se banti hai. Stock Aaya/Gaya ki har tabdeeli product ki
-// history mein date/tadad/wajah ke sath save rehti hai.
+// School of all products price of with, Furniture room wise record
+// including, DATA_DIR/stock-register.json in atomic save + .bak backup
+// of with saved are -- restart/redeploy on data not urta.
+// Product check list (Furniture/Chair/Science Lab waghera) app in
+// isi data from banti is. Stock Aaya/Gaya of every tabdeeli product of
+// history in date/count/reason of with save rehti is.
 const STOCK_REGISTER_FILE = path.join(DATA_DIR, 'stock-register.json');
 const STOCK_CATEGORIES = ['Furniture', 'Electrical & CCTV', 'Science Lab', 'Sports', 'Stationery', 'Books', 'Electronics', 'Other'];
 const STOCK_CONDITIONS = ['New', 'Good', 'Working', 'Repair Chahiye', 'Kharab'];
@@ -3489,8 +3489,8 @@ function saveStockRegister(data) {
     scienceLabSeeded: !!data.scienceLabSeeded
   });
 }
-// Form validation: naam lazmi, quantity 0 ya zyada poora number,
-// price 0 ya zyada (muft/donation par 0 ho sakta hai).
+// Form validation: name required, quantity 0 ya more poora number,
+// price 0 ya more (free/donation on 0 ho can is).
 function stockValidateProduct(body) {
   const name = stockCleanText(body && body.name, 120);
   if (!name) return { error: 'Please write the Product Name.' };
@@ -3535,15 +3535,15 @@ function stockHistoryEntry(type, qty, balance, note, date) {
   };
 }
 // ---- Science Lab items seed (Principal OK, 2026-12-28) ----
-// School ki Science Lab ke items bill (Usman and Company) se aik dafa
-// Stock Register mein add hote hain: Physics 10, Chemistry 15,
-// Biology 7 -- kul 32 items, quantity/rate bilkul bill walay,
-// kul value Rs. 23,640 (discount kahin nahi likha jata).
-// scienceLabSeeded flag file mein save rehta hai, is liye dobara
-// deploy/restart par items duplicate nahi hote aur Principal koi
-// item delete kar de to woh wapas bhi nahi aata. Pehle se mojood
-// stock kabhi nahi mitta; naam se milta julta item pehle se ho to
-// woh dobara add nahi hota (purana wala waisa hi rehta hai).
+// School of Science Lab of items bill (Usman and Company) from one dafa
+// Stock Register in add hote are: Physics 10, Chemistry 15,
+// Biology 7 -- total 32 items, quantity/rate bilkul bill ones,
+// total value Rs. 23,640 (discount kahin not likha jata).
+// scienceLabSeeded flag file in save rehta is, therefore again
+// deploy/restart on items duplicate not hote and Principal any
+// item delete kar de to that back also not aata. First from mojood
+// stock kabhi not mitta; name from milta julta item first from ho to
+// that again add not hota (old one waisa hi rehta is).
 const SCIENCE_LAB_SEED = [
   // Physics Lab (10)
   ['Physics', 'Ammeter dual range (0.06a & 0.3a) Analogue Same China', 1, 485],
@@ -3556,7 +3556,7 @@ const SCIENCE_LAB_SEED = [
   ['Physics', 'Meter Rod Half wooden Ply Thick 20"', 1, 70],
   ['Physics', 'Rectangular Glass Slab 2" x 3" 1/2" Thick', 1, 80],
   ['Physics', 'Screw Gauge 0-25 MM (Lc 0.01mm) China Rust Free', 1, 1370],
-  // Chemistry Lab (15, Stirrer samait)
+  // Chemistry Lab (15, Stirrer including)
   ['Chemistry', 'Beaker 100 ML Graduated Borosilicate Thick Glass Pyrex', 2, 150],
   ['Chemistry', 'Beaker 250 ML Graduated Borosilicate Thick Glass Pyrex', 1, 230],
   ['Chemistry', 'Conical flask 100 ML Graduated Borosilicate Thick Glass China', 1, 425],
@@ -3603,7 +3603,7 @@ function ensureScienceLabStockSeed() {
       billNo: '',
       remarks: group + ' Lab',
       history: [stockHistoryEntry('add', quantity, quantity,
-        'Science Lab item stock mein add kiya (bill se)', '')],
+        'Science Lab item stock in add kiya (bill from)', '')],
       createdAt: now, updatedAt: now
     });
     existingNames.add(normName(name));
@@ -3626,7 +3626,7 @@ app.post('/api/stock-register/products', requirePrincipal, (req, res) => {
   const product = Object.assign({}, checked.product, {
     id: 'stock-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
     history: [stockHistoryEntry('add', checked.product.quantity, checked.product.quantity,
-      'Product stock mein add kiya', checked.product.purchaseDate)],
+      'Product stock in add kiya', checked.product.purchaseDate)],
     createdAt: now, updatedAt: now
   });
   data.products.push(product);
@@ -3645,7 +3645,7 @@ app.put('/api/stock-register/products/:id', requirePrincipal, (req, res) => {
   if (checked.product.quantity !== old.quantity) {
     product.history = (old.history || []).concat([stockHistoryEntry('update',
       Math.abs(checked.product.quantity - old.quantity), checked.product.quantity,
-      'Quantity update: ' + old.quantity + ' se ' + checked.product.quantity, '')]).slice(-200);
+      'Quantity update: ' + old.quantity + ' from ' + checked.product.quantity, '')]).slice(-200);
   }
   data.products[idx] = product;
   try { saveStockRegister(data); }
@@ -3662,13 +3662,13 @@ app.delete('/api/stock-register/products/:id', requirePrincipal, (req, res) => {
   catch (e) { return res.status(500).json({ error: 'Product could not be deleted. Please try again.' }); }
   res.json({ ok: true, products: data.products });
 });
-// Stock Aaya/Gaya: tadad + wajah ke sath, quantity khud barhay/ghatay,
-// zero se neeche kabhi na jaye, history mein har tabdeeli mehfooz.
+// Stock Aaya/Gaya: count + reason of with, quantity automatically barhay/ghatay,
+// zero from below kabhi na jaye, history in every tabdeeli saved.
 app.post('/api/stock-register/products/:id/move', requirePrincipal, (req, res) => {
   const body = req.body || {};
   const direction = String(body.direction || '').trim();
   if (direction !== 'in' && direction !== 'out')
-    return res.status(400).json({ error: 'Please select Stock Aaya or Stock Gaya.' });
+    return res.status(400).json({ error: 'Please select Stock In or Stock Out.' });
   const qty = Number(body.qty);
   if (!Number.isFinite(qty) || Math.floor(qty) !== qty || qty <= 0 || qty > 1000000)
     return res.status(400).json({ error: 'Quantity is not correct. Please write quantity more than 0 in whole numbers.' });
@@ -3680,8 +3680,7 @@ app.post('/api/stock-register/products/:id/move', requirePrincipal, (req, res) =
   if (idx < 0) return res.status(404).json({ error: 'Product not found. Please refresh the Stock Register.' });
   const product = data.products[idx];
   if (direction === 'out' && qty > product.quantity)
-    return res.status(400).json({ error: 'Stock kam hai. "' + product.name + '" ki maujooda quantity sirf '
-      + product.quantity + ' hai, is se zyada Stock Gaya nahi ho sakta.' });
+    return res.status(400).json({ error: 'Low stock. "' + product.name + '" quantity is only ' + product.quantity + '. Stock Out cannot be more.' });
   product.quantity = direction === 'in' ? product.quantity + qty : product.quantity - qty;
   product.history = (product.history || []).concat([
     stockHistoryEntry(direction, qty, product.quantity, body.note, dateRaw)
@@ -3710,14 +3709,14 @@ app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
 });
 
 // ---- Data Backup (Principal only, 2026-12-24) ----
-// Tamam record JSON files ek hi backup file mein download hoti hain,
-// taake hosting ka masla ho ya data ur jaye to Restore se sab wapas
-// aa jaye. PIN/password/secret, staff selfies aur gallery/upload
-// photos backup mein kabhi nahi jatein; sirf record data jata hai.
+// All record JSON files one hi backup file in download hoti are,
+// so that hosting of masla ho ya data ur jaye to Restore from all back
+// aa jaye. PIN/password/secret, staff selfies and gallery/upload
+// photos backup in kabhi not jatein; only record data jata is.
 const BACKUP_META_FILE = path.join(DATA_DIR, 'backup-meta.json');
-// Sirf yehi record files backup/restore ho sakti hain (whitelist).
-// gallery.json / staff-profiles.json website ke record hain, is liye
-// shamil hain; un ki photos (uploads) binary hain, shamil nahi.
+// Only yehi record files backup/restore ho can are (whitelist).
+// gallery.json / staff-profiles.json website of record are, therefore
+// shamil are; un of photos (uploads) binary are, shamil not.
 const BACKUP_RECORD_FILES = [
   'data.json', 'booklet.json', 'booklet-previous.json', 'booklet-backup.json',
   'payments.json', 'staff-salary.json', 'result-settings.json', 'timetable.json',
@@ -3742,8 +3741,8 @@ function backupIsSecretKey(key) {
     'accesstoken', 'refreshtoken', 'env'].includes(k)
     || k.includes('password') || k.includes('secret');
 }
-// Record ke andar kahin PIN/password jaisi key ho to backup/restore
-// se pehle hata do; baqi data bilkul waisa hi rehta hai.
+// Record of inside kahin PIN/password jaisi key ho to backup/restore
+// from first hata two; remaining data bilkul waisa hi rehta is.
 function backupStripSecrets(value, removed) {
   if (Array.isArray(value)) return value.map(v => backupStripSecrets(v, removed));
   if (value && typeof value === 'object') {
@@ -3819,8 +3818,8 @@ app.post('/api/data-backup/restore', requirePrincipal, (req, res) => {
     if (v === null || typeof v !== 'object')
       return bad('This backup file is damaged (' + name + ' data is not correct). Nothing was changed.');
   }
-  // Restore se pehle maujooda tamam record files ki safety copy alag
-  // folder mein, taake galti ho jaye to purana data bhi mehfooz rahe.
+  // Restore from first current all record files of safety copy alag
+  // folder in, so that mistake ho jaye to old data also saved rahe.
   let safetyFolder = '';
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -3836,8 +3835,8 @@ app.post('/api/data-backup/restore', requirePrincipal, (req, res) => {
   } catch (e) {
     return res.status(500).json({ error: 'Safety copy of current data could not be made, so restore was stopped. Nothing was changed.' });
   }
-  // Jo files backup mein hain sirf wohi badalti hain (atomic + .bak);
-  // jo nahi hain un ka maujooda data bilkul barqarar rehta hai.
+  // Jo files backup in are only wohi badalti are (atomic + .bak);
+  // which not are un of current data bilkul unchanged rehta is.
   const restoredFiles = [];
   try {
     for (const name of Object.keys(files)) {
