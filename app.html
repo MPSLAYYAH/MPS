@@ -232,6 +232,7 @@
   #classGraph .donutLegend button{padding:5px 10px;font-size:12px;cursor:default}
   #classGraph .donutDot{width:12px;height:12px}
   #classGraph .donutSeg{cursor:default}
+  #classGraph .donutCenterTop{font-size:48px;fill:#14532d;stroke:#fbbf24;stroke-width:1.2px;paint-order:stroke;filter:drop-shadow(0 3px 0 #166534) drop-shadow(0 6px 5px #0005)}
   .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
   .searchFilters label{margin-top:0}
   .searchActions{display:none;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px auto;max-width:560px}
@@ -2578,8 +2579,8 @@ function donutChart(box,segments,centerTop,centerBottom){
   paths+='<ellipse cx="72" cy="52" rx="46" ry="20" fill="#ffffff" opacity=".28" transform="rotate(-24 72 52)" pointer-events="none"/>';
   const wrap=document.createElement('div'); wrap.className='donutWrap';
   wrap.innerHTML='<svg class="donutSvg" viewBox="0 0 200 200" role="img"><defs>'+defs+'</defs>'+paths
-    +'<text class="donutCenterTop" x="100" y="100" text-anchor="middle">'+escHtml(centerTop)+'</text>'
-    +'<text class="donutCenterBottom" x="100" y="120" text-anchor="middle">'+escHtml(centerBottom)+'</text></svg>';
+    +'<text class="donutCenterTop" x="100" y="'+(centerBottom?100:116)+'" text-anchor="middle">'+escHtml(centerTop)+'</text>'
+    +(centerBottom?'<text class="donutCenterBottom" x="100" y="120" text-anchor="middle">'+escHtml(centerBottom)+'</text>':'')+'</svg>';
   const legend=document.createElement('div'); legend.className='donutLegend';
   segments.forEach((seg,i)=>{
     const b=document.createElement('button'); b.type='button';
@@ -2898,7 +2899,7 @@ function renderClassGraph(){
     label:'Class '+d.cls,value:d.total,color:d.color,
     legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')'
   }));
-  donutChart(box,segments,String(total),'TOTAL STUDENTS');
+  donutChart(box,segments,String(total),'');
   const totals=document.createElement('div'); totals.className='genderTotals';
   totals.innerHTML='<span class="genderTotal boys">👦 Total Boys: '+totalBoys+'</span>'
     +'<span class="genderTotal girls">👧 Total Girls: '+totalGirls+'</span>';
