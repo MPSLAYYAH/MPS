@@ -206,18 +206,24 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 4px #bbf7d0}
   label{color:#14532d}
   .card{border-radius:16px;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;border:1px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb)}
-/* 3D circle (donut) graphs */
-  .donutWrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 6px}
-  .donutSvg{width:min(300px,78vw);height:auto;filter:drop-shadow(0 14px 14px #0003)}
+/* Soft Pastel Clean circle (donut) graphs — Option 3 */
+  .donutWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 6px}
+  .donutSvg{width:min(300px,78vw);height:auto;filter:drop-shadow(0 8px 10px #14532d1f)}
   .donutSeg{cursor:pointer;transition:opacity .15s,stroke-width .15s}
-  .donutSeg:hover{opacity:.85}
-  .donutCenterTop{font-size:30px;font-weight:900;fill:#14532d}
-  .donutCenterBottom{font-size:12px;font-weight:800;fill:#6b7280;letter-spacing:1px}
+  .donutSeg:hover,.donutSeg.tipActive{opacity:.92;stroke-width:30}
+  .donutCenterTop{font-size:30px;font-weight:900;fill:#147a3d}
+  .donutCenterBottom{font-size:12px;font-weight:800;fill:#8a9a8e;letter-spacing:1px}
+  .donutTip{position:absolute;z-index:30;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-118%) scale(.96);transition:opacity .14s,transform .14s,visibility .14s;background:#ffffff;border:2px solid #bfe3cc;border-radius:14px;box-shadow:0 10px 24px #14532d2e;padding:8px 12px;text-align:center;min-width:104px;max-width:220px}
+  .donutTip.show{opacity:1;visibility:visible;transform:translate(-50%,-118%) scale(1)}
+  .donutTip b{display:flex;align-items:center;justify-content:center;gap:7px;color:#14532d;font-size:14px;line-height:1.2}
+  .donutTip span{display:block;color:#52665a;font-size:12px;font-weight:700;margin-top:2px}
+  .donutTipDot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset -2px -2px 3px #0002,inset 2px 2px 3px #fff}
   .donutLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
-  .donutLegend button{display:flex;align-items:center;gap:7px;border:2px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #d1d5db,0 7px 12px #0001;transition:transform .12s}
-  .donutLegend button:active{transform:translateY(2px);box-shadow:0 2px 0 #d1d5db}
-  .donutLegend button.active{border-color:#166534;background:linear-gradient(180deg,#dcfce7,#bbf7d0);box-shadow:0 4px 0 #166534,0 7px 12px #0002}
-  .donutDot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px #0004,inset 3px 3px 5px #fff8,0 2px 4px #0003}
+  .donutLegend button{display:flex;align-items:center;gap:7px;border:2px solid #e3eee6;background:linear-gradient(180deg,#fff,#f7fbf8);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #dcebe1,0 6px 12px #14532d12;transition:transform .12s,border-color .12s}
+  .donutLegend button:hover{border-color:#a7d8b8}
+  .donutLegend button:active{transform:translateY(2px);box-shadow:0 1px 0 #dcebe1}
+  .donutLegend button.active{border-color:#57b87a;background:linear-gradient(180deg,#e7f7ec,#cdeed8);box-shadow:0 3px 0 #57b87a,0 6px 12px #14532d1f}
+  .donutDot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px #0002,inset 3px 3px 5px #fff,0 2px 4px #0002}
   /* Today's Attendance graph: small size (Attendance + Absent pages) */
   #todayGraph,#absentGraph{padding:10px!important}
   #todayGraph .donutWrap,#absentGraph .donutWrap{gap:6px;padding:6px 6px 2px}
@@ -231,7 +237,7 @@
   #classGraph .donutLegend{gap:6px}
   #classGraph .donutLegend button{padding:5px 10px;font-size:12px;cursor:default}
   #classGraph .donutDot{width:12px;height:12px}
-  #classGraph .donutSeg{cursor:default}
+  #classGraph .donutSeg{cursor:pointer}
   #classGraph .donutCenterTop{font-size:48px;fill:#14532d;stroke:#fbbf24;stroke-width:1.2px;paint-order:stroke;filter:drop-shadow(0 3px 0 #166534) drop-shadow(0 6px 5px #0005)}
   .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
   .searchFilters label{margin-top:0}
@@ -2555,47 +2561,90 @@ function renderBookletDetails(){
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
 
-// 3D circle (donut) graph helper — segments: {label,value,color,active,onclick,legend}
+// Soft Pastel Clean (Option 3) circle graph helper — segments:
+// {label,value,color,detail,active,onclick,legend}. Mouse hover ya mobile
+// tap par us color ki detail tooltip mein show hoti hai; mouse hate ya
+// bahir tap ho to hide ho jati hai.
 function donutChart(box,segments,centerTop,centerBottom){
   const total=segments.reduce((a,x)=>a+(x.value||0),0);
-  const R=70,C=2*Math.PI*R;
+  const pastel=['#a8d8b9','#f6cfa5','#a9c7e8','#f2b8c6','#cfc2e8','#bfe3cc','#f9dfa8','#a8d8d8','#f4c2a1','#c3d9a4','#e3b7d4','#b5d3f2'];
+  const special={Present:'#a8d8b9',Late:'#f6d49a',Absent:'#f2b8c6',Holiday:'#f6cfa5'};
+  const colorOf=(seg,i)=>special[seg.label]||pastel[i%pastel.length];
+  const R=78,C=2*Math.PI*R;
   let offset=0,paths='',defs='';
   const gradId='dg'+Math.random().toString(36).slice(2,8);
   segments.forEach((seg,i)=>{
-    defs+='<radialGradient id="'+gradId+i+'" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".55"/><stop offset="45%" stop-color="'+seg.color+'"/><stop offset="100%" stop-color="'+seg.color+'"/></radialGradient>';
+    const col=colorOf(seg,i);
+    defs+='<radialGradient id="'+gradId+i+'" cx="35%" cy="28%" r="88%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".72"/><stop offset="48%" stop-color="'+col+'"/><stop offset="100%" stop-color="'+col+'"/></radialGradient>';
   });
-  // 3D depth: dark base circle shifted down
-  paths+='<circle cx="100" cy="108" r="'+R+'" fill="none" stroke="#00000033" stroke-width="36"/>';
+  // soft clean depth: halki si shadow base, Option 3 jaisi patli ring
+  paths+='<circle cx="100" cy="104" r="'+R+'" fill="none" stroke="#14532d14" stroke-width="24"/>';
   if(!total){
-    paths+='<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="#e5e7eb" stroke-width="34"/>';
+    paths+='<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="#e7efe9" stroke-width="24"/>';
   }
   segments.forEach((seg,i)=>{
     if(!seg.value) return;
-    const frac=seg.value/total, len=Math.max(0,frac*C-3);
+    const frac=seg.value/total, len=Math.max(0,frac*C-2);
     const rot=-90+offset*360; offset+=frac;
-    paths+='<circle class="donutSeg" data-seg="'+i+'" cx="100" cy="100" r="'+R+'" fill="none" stroke="url(#'+gradId+i+')" stroke-width="'+(seg.active?42:34)+'" stroke-dasharray="'+len+' '+(C-len)+'" transform="rotate('+rot+' 100 100)"><title>'+escHtml(seg.label)+': '+seg.value+'</title></circle>';
+    paths+='<circle class="donutSeg" data-seg="'+i+'" cx="100" cy="100" r="'+R+'" fill="none" stroke="url(#'+gradId+i+')" stroke-width="'+(seg.active?30:24)+'" stroke-dasharray="'+len+' '+(C-len)+'" transform="rotate('+rot+' 100 100)"></circle>';
   });
-  // glossy highlight
-  paths+='<ellipse cx="72" cy="52" rx="46" ry="20" fill="#ffffff" opacity=".28" transform="rotate(-24 72 52)" pointer-events="none"/>';
+  // halki glossy highlight
+  paths+='<ellipse cx="74" cy="43" rx="42" ry="13" fill="#ffffff" opacity=".38" transform="rotate(-24 74 43)" pointer-events="none"/>';
   const wrap=document.createElement('div'); wrap.className='donutWrap';
   wrap.innerHTML='<svg class="donutSvg" viewBox="0 0 200 200" role="img"><defs>'+defs+'</defs>'+paths
     +'<text class="donutCenterTop" x="100" y="'+(centerBottom?100:116)+'" text-anchor="middle">'+escHtml(centerTop)+'</text>'
-    +(centerBottom?'<text class="donutCenterBottom" x="100" y="120" text-anchor="middle">'+escHtml(centerBottom)+'</text>':'')+'</svg>';
+    +(centerBottom?'<text class="donutCenterBottom" x="100" y="120" text-anchor="middle">'+escHtml(centerBottom)+'</text>':'')+'</svg>'
+    +'<div class="donutTip" role="status"></div>';
+  const tip=wrap.querySelector('.donutTip');
+  const pctText=v=>total?((Math.round(v/total*1000)/10).toString().replace(/\.0$/,'')+'%'):'0%';
+  function showTip(i,x,y){
+    const seg=segments[i]; if(!seg) return;
+    wrap.querySelectorAll('.donutSeg').forEach(el=>el.classList.toggle('tipActive',Number(el.dataset.seg)===i));
+    tip.style.borderColor=colorOf(seg,i);
+    tip.innerHTML='<b><i class="donutTipDot" style="background:'+colorOf(seg,i)+'"></i>'+escHtml(seg.label)+'</b>'
+      +'<span>'+escHtml(seg.value)+(seg.noPercent?'':' &middot; '+pctText(seg.value))+(seg.detail?'<br>'+escHtml(seg.detail):'')+'</span>';
+    const wr=wrap.getBoundingClientRect();
+    let left=(x==null?wr.width/2:x-wr.left), top=(y==null?54:y-wr.top);
+    left=Math.max(72,Math.min(wr.width-72,left));
+    top=Math.max(52,top);
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    tip.classList.add('show');
+  }
+  function hideTip(){
+    tip.classList.remove('show');
+    wrap.querySelectorAll('.donutSeg.tipActive').forEach(el=>el.classList.remove('tipActive'));
+  }
   const legend=document.createElement('div'); legend.className='donutLegend';
   segments.forEach((seg,i)=>{
-    const b=document.createElement('button'); b.type='button';
+    const b=document.createElement('button'); b.type='button'; b.dataset.seg=i;
     if(seg.active) b.className='active';
     b.setAttribute('aria-label',seg.label);
-    b.innerHTML='<span class="donutDot" style="background:'+seg.color+'"></span><span></span>';
+    b.innerHTML='<span class="donutDot" style="background:'+colorOf(seg,i)+'"></span><span></span>';
     b.querySelector('span:last-child').textContent=seg.legend||(seg.label+': '+seg.value);
-    if(seg.onclick) b.onclick=seg.onclick; else b.style.cursor='default';
+    if(seg.onclick) b.onclick=seg.onclick;
     legend.appendChild(b);
   });
   wrap.appendChild(legend);
   box.appendChild(wrap);
   wrap.querySelectorAll('.donutSeg').forEach(el=>{
-    const seg=segments[Number(el.dataset.seg)];
-    if(seg && seg.onclick) el.addEventListener('click',seg.onclick);
+    const i=Number(el.dataset.seg), seg=segments[i];
+    el.addEventListener('mouseenter',e=>showTip(i,e.clientX,e.clientY));
+    el.addEventListener('mousemove',e=>showTip(i,e.clientX,e.clientY));
+    el.addEventListener('mouseleave',hideTip);
+    el.addEventListener('click',e=>{ showTip(i,e.clientX,e.clientY); if(seg && seg.onclick) seg.onclick(e); });
+  });
+  legend.querySelectorAll('button').forEach(b=>{
+    const i=Number(b.dataset.seg);
+    b.addEventListener('mouseenter',e=>showTip(i,e.clientX,e.clientY));
+    b.addEventListener('mouseleave',hideTip);
+    b.addEventListener('focus',()=>{ const r=b.getBoundingClientRect(); showTip(i,r.left+r.width/2,r.top); });
+    b.addEventListener('blur',hideTip);
+    b.addEventListener('click',e=>showTip(i,e.clientX,e.clientY));
+  });
+  // Mobile tap ke baad bahir tap karne par tooltip hide
+  document.addEventListener('pointerdown',function outside(e){
+    if(!wrap.isConnected){ document.removeEventListener('pointerdown',outside); return; }
+    if(!wrap.contains(e.target)) hideTip();
   });
 }
 
@@ -2897,7 +2946,7 @@ function renderClassGraph(){
   const totalGirls=active.filter(s=>s.gender==='Female').length;
   const segments=data.map(d=>({
     label:'Class '+d.cls,value:d.total,color:d.color,
-    legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')'
+    legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')',detail:'Boys '+d.boys+' | Girls '+d.girls
   }));
   donutChart(box,segments,String(total),'');
   const totals=document.createElement('div'); totals.className='genderTotals';
@@ -3252,7 +3301,7 @@ let todayAttRecords = []; // aaj ki saved hazri (graph live update ke liye)
 function attGraphRender(donutId,countsId,records,holiday){
   if(holiday){
     const box=$(donutId); box.innerHTML='';
-    donutChart(box,[{label:'Holiday',value:1,color:'#f59e0b',legend:'Holiday'}],'🏖️','HOLIDAY');
+    donutChart(box,[{label:'Holiday',value:1,color:'#f59e0b',legend:'Holiday',detail:'Attendance nahi gini jayegi',noPercent:true}],'🏖️','HOLIDAY');
     $(countsId).textContent='🏖️ Holiday: '+(holiday.name||holiday)+' — is din attendance nahi gini jayegi.';
     return;
   }
