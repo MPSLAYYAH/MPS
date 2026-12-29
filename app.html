@@ -3756,12 +3756,13 @@ document.getElementById('forgotPin').addEventListener('click', e=>{
 document.getElementById('sendOtpBtn').addEventListener('click', async()=>{
   const btn=document.getElementById('sendOtpBtn');
   const msg=document.getElementById('forgotMsg');
-  btn.disabled=true; msg.style.color='#166534'; msg.textContent='Sending OTP…';
+  btn.disabled=true; msg.style.cssText='color:#166534;font-size:14px;font-weight:600;text-align:center'; msg.textContent='Sending OTP…';
   try{
     const r=await fetch('/api/forgot-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:forgotRole})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(d.error||'OTP could not be sent.');
-    msg.textContent=d.message||'OTP sent to school email.';
+    msg.style.cssText='color:#15803d;background:#dcfce7;border:2px solid #22c55e;border-radius:10px;padding:12px;font-size:20px;font-weight:800;text-align:center;margin-top:12px';
+    msg.textContent='✅ OTP Successfully Sent';
     let wait=60;
     btn.textContent='Send Again ('+wait+'s)';
     clearInterval(otpResendTimer);
@@ -3771,7 +3772,8 @@ document.getElementById('sendOtpBtn').addEventListener('click', async()=>{
       else btn.textContent='Send Again ('+wait+'s)';
     },1000);
   }catch(e){
-    msg.style.color='#b91c1c'; msg.textContent=e.message; btn.disabled=false;
+    msg.style.cssText='color:#b91c1c;background:#fee2e2;border:2px solid #ef4444;border-radius:10px;padding:12px;font-size:16px;font-weight:800;text-align:center;margin-top:12px';
+    msg.textContent='❌ '+(e.message||'OTP could not be sent.'); btn.disabled=false;
   }
 });
 document.getElementById('resetPinBtn').addEventListener('click', async()=>{
@@ -3779,7 +3781,7 @@ document.getElementById('resetPinBtn').addEventListener('click', async()=>{
   const otp=document.getElementById('otpInput').value.trim();
   const newPin=document.getElementById('newPinInput').value.trim();
   const confirmPin=document.getElementById('confirmPinInput').value.trim();
-  msg.style.color='#b91c1c';
+  msg.style.cssText='color:#b91c1c;font-size:14px;font-weight:700;text-align:center';
   if(!/^\d{6}$/.test(otp)){ msg.textContent='Please enter the 6-digit OTP from school email.'; return; }
   if(!/^\d{4,10}$/.test(newPin)){ msg.textContent='New PIN must be 4 to 10 digits.'; return; }
   if(newPin!==confirmPin){ msg.textContent='New PIN and Confirm PIN do not match.'; return; }
