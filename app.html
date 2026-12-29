@@ -399,6 +399,13 @@
   .salEntry .btn.small{padding:5px 10px;font-size:12px}
   @media(max-width:560px){.salHazriRow{grid-template-columns:1fr 128px}.salHazriRow input[type=time]{grid-column:2}}
   /* GPS Hazri (staff) + Pending list (Principal) */
+  .holPanel{background:#fffbeb;border:2px solid #f59e0b;border-radius:16px;padding:14px 16px;margin:12px 0}
+  .holPanel h3{margin:0 0 6px;color:#92400e}
+  .holNote{font-size:13.5px;color:#444;margin:0 0 10px}
+  .holItem{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #fcd34d;border-radius:12px;padding:9px 12px;margin:7px 0}
+  .holItem b{color:#92400e}
+  .holItem small{display:block;color:#555}
+  .holWarn{background:#fffbeb;border:2px solid #f59e0b;color:#92400e;border-radius:12px;padding:12px;font-weight:800;text-align:center;margin:10px 0}
   .gpsCard{max-width:520px;margin:14px auto;background:#f0fdf4;border:2px solid #86efac;border-radius:18px;padding:18px 16px;text-align:center}
   .gpsCard select{font-size:17px;font-weight:800;text-align:center}
   .gpsSelfiePrev{width:150px;height:150px;object-fit:cover;border-radius:50%;border:4px solid #16a34a;margin:12px auto;display:none}
@@ -1010,6 +1017,21 @@
 <section id="attendance">
   <h2>Daily Attendance</h2>
   <div class="aiCard" id="aiAttendance"></div>
+  <div class="holPanel" id="holidaysPanel">
+    <h3>🏖️ Holidays</h3>
+    <p class="holNote"><b>Sunday khud holiday hai.</b> Summer/Winter vacations, Govt ya local holiday yahan add karein — woh din bachon ki attendance %, absent aur staff salary katoti mein <b>nahi gina jayega</b>, aur us din hazri bhi nahi lagegi.</p>
+    <div id="holFormWrap">
+      <label>Holiday Naam</label>
+      <input id="holName" placeholder="Maslan: Winter Vacations / Govt Holiday / Local Holiday">
+      <div class="row">
+        <div><label>From Date</label><input type="date" id="holFrom"></div>
+        <div><label>To Date</label><input type="date" id="holTo"></div>
+      </div>
+      <button class="btn gold" id="addHolidayBtn" type="button">🏖️ Holiday Add Karein</button>
+    </div>
+    <div class="msg" id="holMsg" style="text-align:center;font-weight:800"></div>
+    <div id="holList"></div>
+  </div>
   <div id="todayGraph" style="background:#f4fbf6;border:2px solid #1a7f4b;border-radius:16px;padding:16px;margin:10px 0;text-align:center">
     <div style="font-weight:bold;font-size:15px">📊 Today's Attendance</div>
     <div id="todayDonut"></div>
@@ -1122,7 +1144,7 @@
   <div id="staffList" style="margin-top:16px"></div>
   <div class="salPanel" id="staffSalaryWrap" style="display:none">
     <h2>💰 Staff Salary &amp; Hazri</h2>
-    <p class="salNote">Sirf Principal ke liye hai. <b>Per Day Salary = Monthly Salary ÷ 30.</b> Mahine mein <b>2 chuttiyan allowed</b> hain, us se zyada chutti par per-day hisab se katoti hogi. <b>Absent bhi chutti mein gina jata hai</b> (2 allowed ke baad katoti mein shamil). Sunday/holiday par hazri na lage to koi katoti nahi — sirf mark ki gayi Chutti/Absent gini jati hai.</p>
+    <p class="salNote">Sirf Principal ke liye hai. <b>Per Day Salary = Monthly Salary ÷ 30.</b> Mahine mein <b>2 chuttiyan allowed</b> hain, us se zyada chutti par per-day hisab se katoti hogi. <b>Absent bhi chutti mein gina jata hai</b> (2 allowed ke baad katoti mein shamil). Sunday aur Holidays (Attendance page par add ki gayi) chutti/katoti mein nahi gini jatin — sirf school khulne wale din ki mark Chutti/Absent gini jati hai.</p>
     <h3>⏳ Pending Hazri (GPS)</h3>
     <p class="salNote">Staff GPS + selfie se hazri bhejta hai. <b>Accept</b> karein to us din Present lag jayega, <b>Reject</b> karein to staff dobara bhej sakta hai. Pending par katoti nahi lagti.</p>
     <div class="pendList" id="pendList"></div>
@@ -1975,6 +1997,8 @@ function showApp(){
   ['aiHome','aiStudents','aiStaff','aiBooklet','aiPayment'].forEach(id=>{ if($(id)) $(id).style.display = staffOnly ? 'none' : ''; });
   try{ renderAllAi(); aiLoadTodayAttendance(); if(!staffOnly) aiLoadPendingCount(); }catch(e){}
   if($('staffSalaryWrap')) $('staffSalaryWrap').style.display = staffOnly ? 'none' : 'block';
+  if($('holFormWrap')) $('holFormWrap').style.display = staffOnly ? 'none' : '';
+  try{ loadHolidays(); }catch(e){}
   if(staffOnly){ goTab('attendance'); } else { goTab('home'); loadStaff(); }
 }
 async function api(url, opts){
@@ -3121,6 +3145,71 @@ $('saveStudent').addEventListener('click', async()=>{
     $('studentMsg').textContent=wasReactive?'Student Reactive ho gaya — naya data save hai aur student Active hai ✓':(wasEdit?'Student update ho gaya. Data har jagah update hai ✓':'Student add ho gaya. Class, gender, graphs aur counts har jagah update hain ✓');
   }catch(e){ showStudentFormError(e.message); }
 });
+// ---- Holidays: Sunday auto + Principal ki add ki gayi chuttiyan ----
+// Staff sirf list dekh sakta hai, add/delete sirf Principal (server par bhi rok hai).
+let holidaysList=[];
+function holidayNameFor(date){
+  if(!date) return '';
+  const d=new Date(date+'T00:00:00Z');
+  if(!isNaN(d) && d.getUTCDay()===0) return 'Sunday';
+  const hit=holidaysList.find(h=>date>=h.from && date<=h.to);
+  return hit?hit.name:'';
+}
+function holDateText(h){ return h.from===h.to?h.from:(h.from+' se '+h.to+' tak'); }
+function renderHolidays(){
+  const box=$('holList'); if(!box) return;
+  box.innerHTML='';
+  const sun=document.createElement('div'); sun.className='holItem';
+  sun.innerHTML='<div><b>🏖️ Sunday</b><small>Har Sunday — khud holiday hai</small></div>';
+  box.appendChild(sun);
+  if(!holidaysList.length){
+    const p=document.createElement('p'); p.className='holNote';
+    p.textContent=appRole==='staff'?'Abhi koi aur holiday add nahi hai.':'Abhi koi holiday add nahi hai — upar naam aur From-To date de kar add karein.';
+    box.appendChild(p); return;
+  }
+  holidaysList.forEach(h=>{
+    const row=document.createElement('div'); row.className='holItem';
+    const info=document.createElement('div');
+    info.innerHTML='<b></b><small></small>';
+    info.querySelector('b').textContent='🏖️ '+h.name;
+    info.querySelector('small').textContent=holDateText(h);
+    row.appendChild(info);
+    if(appRole!=='staff'){
+      const del=document.createElement('button'); del.type='button'; del.className='btn red printBtn'; del.textContent='🗑 Delete';
+      del.onclick=async()=>{
+        if(!confirm('Holiday delete karein?\n\n'+h.name+' ('+holDateText(h)+')\n\nDelete ke baad ye din aam din gine jayenge.')) return;
+        try{
+          const r=await api('/api/holidays/'+encodeURIComponent(h.id),{method:'DELETE'});
+          holidaysList=r.holidays||[]; renderHolidays();
+          $('holMsg').textContent='Holiday delete ho gayi ✓';
+          loadTodayGraph(); loadAbsentGraph(); aiLoadTodayAttendance();
+        }catch(e){ $('holMsg').textContent=e.message; }
+      };
+      row.appendChild(del);
+    }
+    box.appendChild(row);
+  });
+}
+async function loadHolidays(){
+  if(!appToken) return;
+  try{ const r=await api('/api/holidays'); holidaysList=r.holidays||[]; }catch(e){ holidaysList=[]; }
+  renderHolidays();
+}
+$('addHolidayBtn').addEventListener('click', async()=>{
+  const name=$('holName').value.trim(), from=$('holFrom').value, to=$('holTo').value||from;
+  if(!name){ $('holMsg').textContent='Holiday ka naam likhein, maslan Winter Vacations.'; return; }
+  if(!from){ $('holMsg').textContent='From date select karein.'; return; }
+  if(to<from){ $('holMsg').textContent='To date, From date se pehle nahi ho sakti.'; return; }
+  const btn=$('addHolidayBtn'); btn.disabled=true;
+  try{
+    const r=await api('/api/holidays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,from:from,to:to})});
+    holidaysList=r.holidays||[]; renderHolidays();
+    $('holName').value=''; $('holFrom').value=''; $('holTo').value='';
+    $('holMsg').textContent='🏖️ Holiday add ho gayi ✓ '+name+' ('+(from===to?from:from+' se '+to+' tak')+') — ye din attendance % aur salary katoti mein nahi gine jayenge.';
+    attClearList(); loadTodayGraph(); loadAbsentGraph(); aiLoadTodayAttendance();
+  }catch(e){ $('holMsg').textContent=e.message; }
+  btn.disabled=false;
+});
 let attState = {};
 let attStudents = []; // load ki gayi class ke bachay (save ke baad absent list ke liye)
 // Save ke baad: sirf absent bachay (Late nahi), har aik ke samne bara
@@ -3155,7 +3244,13 @@ function renderAttSendList(date,cls,absentList){
 let todayAttRecords = []; // aaj ki saved hazri (graph live update ke liye)
 // Graph: Late hazir mein gina jata hai, magar alag peela hissa/count bhi
 // dikhta hai. Centre % = (Present+Late) / Total Students.
-function attGraphRender(donutId,countsId,records){
+function attGraphRender(donutId,countsId,records,holiday){
+  if(holiday){
+    const box=$(donutId); box.innerHTML='';
+    donutChart(box,[{label:'Holiday',value:1,color:'#f59e0b',legend:'Holiday'}],'🏖️','HOLIDAY');
+    $(countsId).textContent='🏖️ Holiday: '+(holiday.name||holiday)+' — is din attendance nahi gini jayegi.';
+    return;
+  }
   const total=records.length;
   const present=records.filter(x=>x.status==='Present').length;
   const late=records.filter(x=>x.status==='Late').length;
@@ -3173,10 +3268,10 @@ async function loadTodayGraph(){
   try{
     const date=$('attDate').value || new Date().toISOString().slice(0,10);
     const r=await api('/api/attendance?date='+date);
-    attGraphRender('todayDonut','todayCounts',r.records||[]);
+    attGraphRender('todayDonut','todayCounts',r.records||[],r.holiday);
     if(date===today()){
       todayAttRecords=r.records||[];
-      aiTodayAtt={date:date,records:r.records||[],lowAttendance:r.lowAttendance||[],lowAttendanceTotal:r.lowAttendanceTotal||0};
+      aiTodayAtt={date:date,holiday:r.holiday||null,records:r.records||[],lowAttendance:r.lowAttendance||[],lowAttendanceTotal:r.lowAttendanceTotal||0};
       try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){}
     }
   }catch(e){}
@@ -3219,7 +3314,7 @@ async function loadAbsentGraph(){
     const date=$('absDate').value || new Date().toISOString().slice(0,10);
     const cls=$('absClass').value;
     const r=await api('/api/attendance?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
-    attGraphRender('absentDonut','absentCounts',r.records||[]);
+    attGraphRender('absentDonut','absentCounts',r.records||[],r.holiday);
   }catch(e){}
 }
 $('absDate').addEventListener('change', loadAbsentGraph);
@@ -3232,6 +3327,13 @@ document.querySelector('nav button[data-tab="absent"]').addEventListener('click'
 $('loadAtt').addEventListener('click', async()=>{
   hideAttSendBox();
   const date=$('attDate').value, cls=$('attClass').value;
+  const holName=holidayNameFor(date);
+  if(holName){
+    attClearList();
+    $('attList').innerHTML='<div class="holWarn">🏖️ Holiday hai ('+escHtml(holName)+') — is din attendance nahi lagegi, aur ye din attendance % mein bhi nahi gina jayega.</div>';
+    $('attMsg').textContent='';
+    return;
+  }
   try{
     const all = (await api('/api/students?class='+encodeURIComponent(cls))).filter(isActiveStu);
     attStudents=all;
@@ -3273,6 +3375,8 @@ $('loadAtt').addEventListener('click', async()=>{
 $('saveAtt').addEventListener('click', async()=>{
   const btn=$('saveAtt'); btn.disabled=true;
   const date=$('attDate').value, cls=$('attClass').value;
+  const holName=holidayNameFor(date);
+  if(holName){ $('attMsg').textContent='🏖️ Holiday hai ('+holName+') — is din attendance save nahi hogi.'; btn.disabled=false; return; }
   try{
     await api('/api/attendance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:date, class:cls, records:attState})});
     const vals=Object.values(attState);
@@ -3311,7 +3415,10 @@ $('loadAbs').addEventListener('click', async()=>{
   const date=$('absDate').value, cls=$('absClass').value;
   const list = await api('/api/absent?date='+date+(cls?'&class='+encodeURIComponent(cls):''));
   aiAbsentList={date:date,cls:cls,list:list}; try{ renderAiAbsent(); }catch(e){}
-  const box=$('absList'); box.innerHTML = list.length ? '' : '<p>No absent students for this date.</p>';
+  const holName=holidayNameFor(date);
+  const box=$('absList'); box.innerHTML = holName
+    ? '<div class="holWarn">🏖️ Holiday hai ('+escHtml(holName)+') — is din koi absent nahi gina jayega, parents ko message nahi bhejna.</div>'
+    : (list.length ? '' : '<p>No absent students for this date.</p>');
   list.forEach(s=>{
     const d=document.createElement('div'); d.className='card';
     const info=document.createElement('div'); info.className='info'; info.innerHTML='<b></b><small></small>';
@@ -3427,9 +3534,11 @@ async function loadSalHazri(){
   if(appRole==='staff') return;
   const date=$('salAttDate').value || salLocalToday();
   let records={};
-  try{ const d=await api('/api/staff-salary/attendance?date='+encodeURIComponent(date)); records=d.records||{}; }
+  let holName=holidayNameFor(date);
+  try{ const d=await api('/api/staff-salary/attendance?date='+encodeURIComponent(date)); records=d.records||{}; if(d.holiday) holName=d.holiday.name; }
   catch(e){ $('salAttMsg').textContent='Hazri load nahi ho saki: '+e.message; }
   renderSalHazri(records);
+  if(holName) $('salAttMsg').textContent='🏖️ Holiday hai ('+holName+') — is din staff hazri nahi lagegi aur salary katoti bhi nahi hogi.';
 }
 function renderSalHazri(records){
   const box=$('salHazriList'); box.innerHTML='';
@@ -3469,6 +3578,8 @@ function renderSalHazri(records){
 async function saveSalHazri(){
   const date=$('salAttDate').value;
   if(!date){ $('salAttMsg').textContent='Pehle date select karein.'; return; }
+  const holName=holidayNameFor(date);
+  if(holName){ $('salAttMsg').textContent='🏖️ Holiday hai ('+holName+') — is din staff hazri save nahi hogi, salary katoti bhi nahi hogi.'; return; }
   const records={};
   document.querySelectorAll('#salHazriList .salStatus').forEach(sel=>{
     const time=document.querySelector('#salHazriList .salTime[data-staff-id="'+sel.dataset.staffId+'"]');
@@ -3639,6 +3750,7 @@ async function loadGpsStatus(){
   localStorage.setItem('mps_gps_staff',staffId);
   try{
     const d=await api('/api/my-hazri/status?staffId='+encodeURIComponent(staffId));
+    if(d.holiday){ gpsStatusBox('pending','🏖️ Aaj holiday hai ('+d.holiday.name+') — hazri ki zaroorat nahi, salary katoti bhi nahi hogi.'); return; }
     if(d.manualStatus==='Present'){ gpsStatusBox('accepted','✅ Aaj ki hazri lag chuki hai — Present'+(d.manualTime?' ('+d.manualTime+')':'')); return; }
     const r=d.request;
     if(!r){ gpsStatusBox('',''); return; }
@@ -4558,7 +4670,7 @@ async function aiLoadTodayAttendance(){
   if(!appToken) return;
   try{
     const r=await api('/api/attendance?date='+today());
-    aiTodayAtt={date:today(),records:r.records||[],lowAttendance:r.lowAttendance||[],lowAttendanceTotal:r.lowAttendanceTotal||0};
+    aiTodayAtt={date:today(),holiday:r.holiday||null,records:r.records||[],lowAttendance:r.lowAttendance||[],lowAttendanceTotal:r.lowAttendanceTotal||0};
   }catch(e){ aiTodayAtt=null; }
   try{ renderAiHome(); renderAiAttendance(); renderAiAbsent(); }catch(e){}
 }
@@ -4579,7 +4691,8 @@ function renderAiHome(){
   const att=aiAttCounts();
   const lines=[];
   if(aiPendingCount>0) lines.push('⏳ Pending Attendance: '+aiPendingCount);
-  if(att && att.marked>0) lines.push('📅 Today Present: '+Math.round(att.hazir/att.marked*100)+'% • ❌ Absent: '+att.absent+(att.late?' • 🕐 Late: '+att.late:''));
+  if(aiTodayAtt && aiTodayAtt.holiday) lines.push('🏖️ Holiday Today: '+aiTodayAtt.holiday.name);
+  else if(att && att.marked>0) lines.push('📅 Today Present: '+Math.round(att.hazir/att.marked*100)+'% • ❌ Absent: '+att.absent+(att.late?' • 🕐 Late: '+att.late:''));
   else if(att) lines.push('📅 Attendance not marked today');
   else lines.push('📅 No attendance data yet');
   const alerts=[];
@@ -4621,6 +4734,11 @@ function aiLowAttLine(){
   return '⚠️ Low Attendance: '+shown+(total>2?' +'+(total-2)+' more':'');
 }
 function renderAiAttendance(){
+  if(aiTodayAtt && aiTodayAtt.holiday){
+    const lines=['🏖️ Holiday Today: '+aiTodayAtt.holiday.name,'📅 Attendance not counted today'];
+    const lowLine=aiLowAttLine(); if(lowLine) lines.push(lowLine);
+    aiSet('aiAttendance','✨ AI Insight',lines.slice(0,4)); return;
+  }
   const att=aiAttCounts();
   const lowLine=aiLowAttLine();
   if(!att){
@@ -4650,6 +4768,9 @@ function renderAiAttendance(){
   aiSet('aiAttendance','✨ AI Insight',lines.slice(0,4));
 }
 function renderAiAbsent(){
+  if(aiTodayAtt && aiTodayAtt.holiday && (!aiAbsentList || aiAbsentList.date===today())){
+    aiSet('aiAbsent','✨ AI Insight',['🏖️ Holiday Today: '+aiTodayAtt.holiday.name,'✅ No Absent: Today']); return;
+  }
   let list=null, label='Today';
   if(aiAbsentList && Array.isArray(aiAbsentList.list)){
     list=aiAbsentList.list;
@@ -9302,7 +9423,7 @@ function rcInit(){
 // Tamam record data ek file mein download; Restore par pehle summary,
 // phir double confirm. PIN file mein kabhi nahi jata.
 let bkPendingRestore=null;
-const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Pichli Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Hazri','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','gallery.json':'Gallery List (photos nahi)','staff-profiles.json':'Website Staff Profiles'};
+const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Pichli Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Hazri','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','holidays.json':'Holidays','gallery.json':'Gallery List (photos nahi)','staff-profiles.json':'Website Staff Profiles'};
 function bkFmtDate(iso){
   const d=new Date(iso);
   if(isNaN(d)) return String(iso||'');

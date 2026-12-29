@@ -336,6 +336,37 @@ function loadJsonWithBackup(file) {
   try { return JSON.parse(fs.readFileSync(file + '.bak', 'utf8')); } catch (e) {}
   return null;
 }
+// ---- Holidays (Principal 2026-12-29) ----
+// Sunday khud holiday hai. Summer/Winter vacations, Govt ya local
+// holiday Principal From-To date + naam ke sath add karta hai; data
+// DATA_DIR/holidays.json mein atomic save + .bak backup ke sath.
+// Holiday din bachon ki attendance %/absent/AI aur staff salary
+// chutti/katoti mein nahi gina jata, aur us din hazri lagti bhi nahi.
+const HOLIDAYS_FILE = path.join(DATA_DIR, 'holidays.json');
+function loadHolidays() {
+  const d = loadJsonWithBackup(HOLIDAYS_FILE);
+  const list = d && Array.isArray(d.holidays) ? d.holidays : (Array.isArray(d) ? d : []);
+  return list.filter(h => h && validDateStr(h.from) && validDateStr(h.to) && h.from <= h.to)
+    .map(h => ({ id: String(h.id || ''), name: String(h.name || 'Holiday').slice(0, 80),
+      from: h.from, to: h.to, createdAt: h.createdAt || null }))
+    .sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+}
+function saveHolidays(holidays) { saveJsonAtomic(HOLIDAYS_FILE, { holidays }); }
+function isSundayDate(date) {
+  const d = new Date(String(date || '') + 'T00:00:00Z');
+  return !isNaN(d) && d.getUTCDay() === 0;
+}
+function holidayForDate(date, holidays) {
+  const d = validDateStr(date);
+  if (!d) return null;
+  if (isSundayDate(d)) return { name: 'Sunday', from: d, to: d, sunday: true };
+  const hit = (holidays || loadHolidays()).find(h => d >= h.from && d <= h.to);
+  return hit ? { id: hit.id, name: hit.name, from: hit.from, to: hit.to } : null;
+}
+function holidayBlockError(date) {
+  const h = holidayForDate(date);
+  return h ? ('🏖️ Holiday hai (' + h.name + ') — is din attendance nahi lagegi, aur ye din attendance % / salary katoti mein bhi nahi gina jayega.') : '';
+}
 function loadBooklet() {
   const b = loadJsonWithBackup(BOOKLET_FILE);
   if (b && Array.isArray(b.students)) return b;
@@ -687,6 +718,36 @@ app.post('/api/logout', (req, res) => {
 
 // Everything below needs the PIN token.
 app.use('/api', requireAuth);
+// GET /api/holidays -- Principal aur Staff dono dekh sakte hain
+app.get('/api/holidays', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ holidays: loadHolidays(), sundayAuto: true });
+});
+// POST /api/holidays { name, from, to } -- sirf Principal add kare
+app.post('/api/holidays', requirePrincipal, (req, res) => {
+  const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
+  const from = validDateStr(req.body && req.body.from);
+  const to = validDateStr(req.body && (req.body.to || req.body.from));
+  if (!name) return res.status(400).json({ error: 'Holiday ka naam likhein, maslan Winter Vacations ya Govt Holiday.' });
+  if (!from || !to) return res.status(400).json({ error: 'From aur To date sahi select karein.' });
+  if (to < from) return res.status(400).json({ error: 'To date, From date se pehle nahi ho sakti.' });
+  const days = Math.round((new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000) + 1;
+  if (days > 366) return res.status(400).json({ error: 'Aik holiday zyada se zyada 366 din ka ho sakta hai.' });
+  const holidays = loadHolidays();
+  const entry = { id: crypto.randomUUID(), name, from, to, createdAt: new Date().toISOString() };
+  holidays.push(entry);
+  saveHolidays(holidays);
+  res.status(201).json({ ok: true, holiday: entry, holidays: loadHolidays() });
+});
+// DELETE /api/holidays/:id -- sirf Principal delete kare
+app.delete('/api/holidays/:id', requirePrincipal, (req, res) => {
+  const holidays = loadHolidays();
+  const next = holidays.filter(h => h.id !== req.params.id);
+  if (next.length === holidays.length) return res.status(404).json({ error: 'Holiday nahi mili.' });
+  saveHolidays(next);
+  res.json({ ok: true, holidays: next });
+});
+
 
 app.get('/api/classes', (req, res) => res.json(CLASSES));
 
@@ -1531,8 +1592,11 @@ app.post('/api/students/promote/undo', requirePrincipal, (req, res) => {
 function lowAttendanceList(data) {
   const from = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
   const counts = {};
+  const holidays = loadHolidays();
   Object.entries(data.attendance || {}).forEach(([date, recs]) => {
     if (date < from || !recs || typeof recs !== 'object') return;
+    if (holidayForDate(date, holidays)) return; // Sunday/holiday % mein nahi
+
     Object.entries(recs).forEach(([id, status]) => {
       if (!['Present', 'Absent', 'Late'].includes(status)) return;
       if (!counts[id]) counts[id] = { present: 0, late: 0, absent: 0 };
@@ -1557,11 +1621,13 @@ app.get('/api/attendance', (req, res) => {
   let students = data.students.filter(isActiveStudent); // Pass Out/Dropped attendance mein nahi
   if (cls) students = students.filter((s) => s.class === cls);
   const low = lowAttendanceList(data);
+  const holiday = holidayForDate(date);
   res.json({
     date,
+    holiday,
     // class bhi bheja jata hai taake Attendance AI insight staff login par
     // bhi sab se zyada absent wali class bata sakay (koi sensitive data nahi)
-    records: students.map((s) => ({ studentId: s.id, class: s.class, status: day[s.id] || '' })),
+    records: students.map((s) => ({ studentId: s.id, class: s.class, status: holiday ? '' : (day[s.id] || '') })),
     lowAttendance: low.list,
     lowAttendanceTotal: low.total,
   });
@@ -1575,6 +1641,9 @@ app.post('/api/attendance', (req, res) => {
   if (!date || !records || typeof records !== 'object' || Array.isArray(records)) {
     return res.status(400).json({ error: 'date and records are required.' });
   }
+  if (!validDateStr(date)) return res.status(400).json({ error: 'Please select a valid date.' });
+  const holErr = holidayBlockError(date);
+  if (holErr) return res.status(400).json({ error: holErr });
   const validStatuses = ['Present', 'Absent', 'Late'];
   for (const status of Object.values(records)) {
     if (!validStatuses.includes(status)) {
@@ -1598,6 +1667,7 @@ app.post('/api/attendance', (req, res) => {
 app.get('/api/absent', requirePrincipal, (req, res) => {
   const { date, class: cls } = req.query;
   if (!date) return res.status(400).json({ error: 'date is required.' });
+  if (holidayForDate(date)) return res.json([]);
   const data = loadData();
   const day = data.attendance[date] || {};
   let absent = data.students.filter((s) => isActiveStudent(s) && day[s.id] === 'Absent');
@@ -1616,8 +1686,9 @@ app.get('/api/attendance-report', requirePrincipal, (req, res) => {
   const students = (data.students || []).filter(s => isActiveStudent(s) && (!cls || s.class === cls));
   const out = students.map(s => {
     let present=0, late=0, absent=0;
+    const holidays = loadHolidays();
     Object.entries(data.attendance || {}).forEach(([date, recs]) => {
-      if (date < from) return;
+      if (date < from || holidayForDate(date, holidays)) return;
       if (recs[s.id]==='Present') present++;
       else if (recs[s.id]==='Late') late++;
       else if (recs[s.id]==='Absent') absent++;
@@ -1734,8 +1805,10 @@ function staffSalarySummary(month) {
     const salary = cleanMoney(m.monthlySalary);
     const perDay = Math.round(salary / 30);
     let present = 0, leave = 0, absent = 0;
+    const holidays = loadHolidays();
     Object.entries(sal.attendance).forEach(([date, recs]) => {
       if (date.slice(0, 7) !== month || !recs || typeof recs !== 'object') return;
+      if (holidayForDate(date, holidays)) return; // Sunday/holiday chutti/katoti mein nahi
       const r = recs[m.id];
       if (!r) return;
       if (r.status === 'Present') present++;
@@ -1745,7 +1818,8 @@ function staffSalarySummary(month) {
     // GPS pending hazri: na hazir gini jati hai, na katoti lagti hai --
     // Principal Accept kare to Present, Chutti/Absent mark kare to katoti.
     const pending = (sal.gpsRequests || []).filter(r => r && r.staffId === m.id &&
-      r.status === 'Pending' && String(r.date || '').slice(0, 7) === month).length;
+      r.status === 'Pending' && String(r.date || '').slice(0, 7) === month &&
+      !holidayForDate(r.date, holidays)).length;
     const chuttiyan = leave + absent; // Absent bhi chutti mein gina jata hai
     const allowed = 2;
     const extra = Math.max(0, chuttiyan - allowed);
@@ -1802,7 +1876,7 @@ app.get('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
   if (!date) return res.status(400).json({ error: 'Please select a valid date.' });
   const sal = loadStaffSalary();
   res.set('Cache-Control', 'no-store');
-  res.json({ date, records: sal.attendance[date] || {} });
+  res.json({ date, holiday: holidayForDate(date), records: sal.attendance[date] || {} });
 });
 
 // POST /api/staff-salary/attendance { date, records: { staffId: {status, time} } }
@@ -1814,6 +1888,8 @@ app.post('/api/staff-salary/attendance', requirePrincipal, (req, res) => {
   if (!date || !records || typeof records !== 'object' || Array.isArray(records)) {
     return res.status(400).json({ error: 'Date aur hazri records lazmi hain.' });
   }
+  const holErr = holidayBlockError(date);
+  if (holErr) return res.status(400).json({ error: holErr });
   const data = loadData();
   const knownIds = new Set((Array.isArray(data.staff) ? data.staff : []).map(m => m.id));
   const sal = loadStaffSalary();
@@ -1913,7 +1989,7 @@ app.get('/api/my-hazri/status', (req, res) => {
   const latest = reqs.length ? reqs[reqs.length - 1] : null;
   const manual = sal.attendance[date] && sal.attendance[date][staffId];
   res.set('Cache-Control', 'no-store');
-  res.json({ date, request: latest ? gpsPublic(latest) : null,
+  res.json({ date, holiday: holidayForDate(date), request: latest ? gpsPublic(latest) : null,
     manualStatus: manual ? manual.status : '', manualTime: manual ? (manual.time || '') : '' });
 });
 // POST /api/my-hazri { staffId, lat, lng, accuracy, selfie }
@@ -1932,6 +2008,8 @@ app.post('/api/my-hazri', (req, res) => {
   if (buf.length < 100) return res.status(400).json({ error: 'Selfie sahi nahi ayi. Dobara live selfie lein.' });
   if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Selfie bohat bari hai. Dobara lein.' });
   const now = pkNow();
+  const holErr = holidayBlockError(now.date);
+  if (holErr) return res.status(400).json({ error: holErr });
   const sal = loadStaffSalary();
   if (!Array.isArray(sal.gpsRequests)) sal.gpsRequests = [];
   const manual = sal.attendance[now.date] && sal.attendance[now.date][staffId];
@@ -1984,6 +2062,9 @@ app.post('/api/staff-salary/gps-decide', requirePrincipal, (req, res) => {
   const entry = (sal.gpsRequests || []).find(r => r && r.id === id);
   if (!entry) return res.status(404).json({ error: 'Hazri request nahi mili.' });
   if (entry.status !== 'Pending') return res.status(409).json({ error: 'Is hazri ka faisla pehle ho chuka hai: ' + entry.status });
+  if (decision === 'Accept' && holidayForDate(entry.date)) {
+    return res.status(400).json({ error: holidayBlockError(entry.date) });
+  }
   entry.status = decision === 'Accept' ? 'Accepted' : 'Rejected';
   entry.decidedAt = new Date().toISOString(); entry.decidedBy = 'Principal';
   if (decision === 'Accept') {
@@ -3633,7 +3714,7 @@ const BACKUP_RECORD_FILES = [
   'payments.json', 'staff-salary.json', 'result-settings.json', 'timetable.json',
   'certificates.json', 'issued-documents.json', 'stock-register.json',
   'income-expense.json', 'income-statements.json', 'date-sheets.json',
-  'report-cards.json',
+  'report-cards.json', 'holidays.json',
   'gallery.json', 'staff-profiles.json'
 ];
 function backupPakistanParts(date) {
