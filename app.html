@@ -1308,6 +1308,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="oldpapers">
+      <h3>📚 Old Papers</h3>
+      <ul>
+        <li>Upload all old papers together</li>
+        <li>AI adjusts class, subject and date</li>
+        <li>Search, download and print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
     <button class="svcMenuCard" type="button" data-service="backup">
       <h3>💾 Data Backup</h3>
       <ul>
@@ -1902,6 +1911,23 @@
     <div id="docChildrenList"></div>
     <p class="svcTtNote" style="text-align:left">⚠️ Document files are saved on the server. Data Backup includes the documents record, but <b>not the photo/CNIC/B-Form files</b> themselves.</p>
     <div class="msg svcMsg" id="docMsg"></div>
+  </div>
+
+  <div class="svcCard svcPanel" id="svcPanelOldPapers">
+    <h3>📚 Old Papers</h3>
+    <p class="svcTtNote" style="text-align:left">Upload all old papers together. <b>AI reads the file name and paper text</b> and adjusts each paper in its <b>class, subject and date</b>. What AI cannot understand goes to <b>Others</b> — adjust it yourself there. Principal only.</p>
+    <h4 class="svcSubHead">📤 Upload All Papers</h4>
+    <input id="opFiles" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp">
+    <p class="svcTtNote" style="text-align:left">PDF or photo, maximum 25 MB each. File name like <b>Class 6 English 2026.pdf</b> gives the best AI result.</p>
+    <h4 class="svcSubHead">🔍 Search Papers</h4>
+    <div class="row">
+      <div><label>Class</label><select id="opFilterClass"><option value="">All Classes</option></select></div>
+      <div><label>Subject</label><select id="opFilterSubject"><option value="">All Subjects</option></select></div>
+      <div><label>Date / Year / Name</label><input id="opFilterText" placeholder="e.g. 2026 or 2026-12-21" autocomplete="off"></div>
+    </div>
+    <div id="opList"></div>
+    <p class="svcTtNote" style="text-align:left">⚠️ Paper files are saved on the server. Data Backup includes the papers record, but <b>not the paper files</b> themselves.</p>
+    <div class="msg svcMsg" id="opMsg"></div>
   </div>
 
   <div class="svcCard svcPanel" id="svcPanelBackup">
@@ -5044,7 +5070,7 @@ let svcSavedSettings = null;
 // Services home on only 12 cards; card click on wohi service complete
 // khulti is, baaki closed. Hide/show hi hota is, any form again
 // render not hota, therefore likhi hui unsaved values zaya not hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard',documents:'svcPanelDocuments',backup:'svcPanelBackup'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard',documents:'svcPanelDocuments',oldpapers:'svcPanelOldPapers',backup:'svcPanelBackup'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -5063,6 +5089,7 @@ function svcOpenService(name){
   if(name==='datesheet' && typeof dsOpen==='function') dsOpen();
   if(name==='reportcard' && typeof rcOpen==='function') rcOpen();
   if(name==='documents' && typeof docOpen==='function') docOpen();
+  if(name==='oldpapers' && typeof opOpen==='function') opOpen();
   if(name==='backup' && typeof bkOpen==='function') bkOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
 }
@@ -9885,11 +9912,201 @@ if($('docChildAdd')) $('docChildAdd').addEventListener('click',async()=>{
   }catch(e){ svcMsg('docMsg',e.message,'err'); }
 });
 
+// ---- Old Papers (Services, Principal only) ----
+// Upload All: AI reads file name + PDF text (free pdf.js) or photo OCR
+// (same free Tesseract as Documents) and adjusts class/subject/date.
+// Unclear class goes to "Others" for manual adjust. No paid API.
+let opData={papers:[]};
+const OP_CLASSES=[...CLASSES,'Others'];
+const OP_SUBJECTS=[
+  ['Pakistan Studies',['pakistan studies','pak studies','مطالعہ پاکستان']],
+  ['Social Studies',['social studies','social study']],
+  ['General Knowledge',['general knowledge','g.k','gk','general science knowledge']],
+  ['Islamiyat',['islamiyat','islamiat','islamic studies','اسلامیات']],
+  ['English',['english','انگریزی']],
+  ['Urdu',['urdu','اردو']],
+  ['Mathematics',['mathematics','maths','math','ریاضی']],
+  ['Science',['science','سائنس']],
+  ['Physics',['physics','طبیعیات']],
+  ['Chemistry',['chemistry','کیمیا']],
+  ['Biology',['biology','حیاتیات']],
+  ['Computer',['computer','کمپیوٹر']],
+  ['Arabic',['arabic','عربی']],
+  ['Quran',['quran','nazra','قرآن']],
+  ['Drawing',['drawing','art']],
+  ['Home Economics',['home economics']],
+  ['History',['history']],
+  ['Geography',['geography']]
+];
+function opNorm(t){
+  return ' '+String(t||'').toLowerCase()
+    .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/\.(pdf|jpe?g|png|webp)\b/g,' ')
+    .replace(/[_\-]+/g,' ')
+    .replace(/\s+/g,' ')+' ';
+}
+function opDetect(rawText){
+  let t=opNorm(rawText);
+  // Date first, then remove it so date numbers are not read as class.
+  let date='';
+  const months={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+  const pad=n=>String(n).padStart(2,'0');
+  let m=t.match(/\b(20\d{2})[\/.\s](\d{1,2})[\/.\s](\d{1,2})\b/);
+  if(m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31){ date=m[1]+'-'+pad(m[2])+'-'+pad(m[3]); t=t.replace(m[0],' '); }
+  if(!date){ m=t.match(/\b(\d{1,2})[\/.\s](\d{1,2})[\/.\s](20\d{2})\b/);
+    if(m&&+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31){ date=m[3]+'-'+pad(m[2])+'-'+pad(m[1]); t=t.replace(m[0],' '); } }
+  if(!date){ m=t.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?[\s,]+(20\d{2})\b/);
+    if(m){ date=m[3]+'-'+pad(months[m[1]])+'-'+pad(m[2]); t=t.replace(m[0],' '); } }
+  if(!date){ m=t.match(/\b(\d{1,2})(st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\.?(?:[\s,]+(20\d{2}))?\b/);
+    // "Math 8 December Test" = Class 8, not 8 December: without a year,
+    // only an ordinal (3rd December) or day over 10 is taken as a date.
+    if(m&&(m[4]||m[2]||+m[1]>10)){ if(m[4]) date=m[4]+'-'+pad(months[m[3]])+'-'+pad(m[1]); t=t.replace(m[0],' '); } }
+  if(!date){ m=t.match(/\b(20\d{2})\b/); if(m){ date=m[1]; t=t.replace(m[0],' '); } }
+  // Subject (longest keyword wins, list is already specific-first).
+  let subject='', subjectKw='';
+  for(const [name,kws] of OP_SUBJECTS){
+    for(const kw of kws){ if(t.includes(kw)&&kw.length>subjectKw.length){ subject=name; subjectKw=kw; } }
+  }
+  // Class.
+  let cls='';
+  if(/\bnursery\b/.test(t)||t.includes('نرسری')) cls='Nursery';
+  else if(/\bprep\b/.test(t)||/\bpreparatory\b/.test(t)||t.includes('پریپ')) cls='Prep';
+  if(!cls){ m=t.match(/\b(?:class|grade|std|standard)\s*[-:]?\s*(\d{1,2})\b/)||t.match(/جماعت\s*(\d{1,2})/);
+    if(m&&+m[1]>=1&&+m[1]<=10) cls=String(+m[1]); }
+  if(!cls){ const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+    m=t.match(/\b(?:class|grade)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b/);
+    if(m) cls=String(words[m[1]]); }
+  if(!cls){ const roman={x:10,ix:9,viii:8,vii:7,vi:6,v:5,iv:4,iii:3,ii:2,i:1};
+    m=t.match(/\b(?:class|grade)\s+(x|ix|viii|vii|vi|v|iv|iii|ii|i)\b/);
+    if(m) cls=String(roman[m[1]]); }
+  if(!cls){ m=t.match(/\b(10|[1-9])(?:st|nd|rd|th)\s+(?:class|grade)\b/)||t.match(/\b(?:class|grade)\s+(10|[1-9])(?:st|nd|rd|th)\b/);
+    if(m) cls=String(+m[1]); }
+  if(!cls&&subjectKw){
+    // e.g. "math 6", "english6", "6 math" — number next to the subject.
+    const esc=subjectKw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    m=t.match(new RegExp(esc+'\\s*(?:class\\s*)?(10|[1-9])\\b'))||t.match(new RegExp('\\b(10|[1-9])\\s*'+esc));
+    if(m) cls=String(+m[1]);
+  }
+  return {className:cls||'Others',subject:subject,date:date};
+}
+let opPdfJs=null;
+async function opPdfText(file){
+  if(!opPdfJs){
+    await new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload=res; sc.onerror=()=>rej(new Error('PDF reader could not load.')); document.head.appendChild(sc); });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    opPdfJs=window.pdfjsLib;
+  }
+  const buf=await file.arrayBuffer();
+  const pdf=await opPdfJs.getDocument({data:buf}).promise;
+  let text='';
+  for(let p=1;p<=Math.min(2,pdf.numPages);p++){
+    const page=await pdf.getPage(p);
+    const tc=await page.getTextContent();
+    text+=' '+tc.items.map(i=>i.str).join(' ');
+  }
+  return text;
+}
+async function opOpen(){ if(appRole==='staff') return; opFillFilters(); await opLoad(); }
+async function opLoad(){
+  try{ opData=await api('/api/old-papers'); }catch(e){ svcMsg('opMsg',e.message,'err'); }
+  opFillFilters(); opRender();
+}
+function opClassLabel(c){ return (c==='Nursery'||c==='Prep'||c==='Others')?c:'Class '+c; }
+function opFillFilters(){
+  const fc=$('opFilterClass'), fs=$('opFilterSubject'); if(!fc||!fs) return;
+  const cv=fc.value, sv=fs.value;
+  fc.innerHTML='<option value="">All Classes</option>'+OP_CLASSES.map(c=>'<option value="'+c+'">'+opClassLabel(c)+'</option>').join('');
+  const subjects=[...new Set((opData.papers||[]).map(p=>p.subject).filter(Boolean))].sort();
+  fs.innerHTML='<option value="">All Subjects</option>'+subjects.map(s=>'<option>'+docEsc(s)+'</option>').join('');
+  fc.value=cv; fs.value=sv;
+}
+function opRender(){
+  const box=$('opList'); if(!box) return;
+  const fc=$('opFilterClass').value, fs=$('opFilterSubject').value;
+  const q=String($('opFilterText').value||'').trim().toLowerCase();
+  const list=(opData.papers||[]).filter(p=>
+    (!fc||p.className===fc)&&(!fs||p.subject===fs)&&
+    (!q||[p.title,p.fileName,p.subject,p.date,opClassLabel(p.className)].join(' ').toLowerCase().includes(q)));
+  if(!(opData.papers||[]).length){ box.innerHTML='<p class="svcTtNote" style="text-align:left">No old paper saved yet. Upload all papers above.</p>'; return; }
+  if(!list.length){ box.innerHTML='<p class="svcTtNote" style="text-align:left">No paper found in this search.</p>'; return; }
+  let html='';
+  for(const c of OP_CLASSES){
+    const group=list.filter(p=>p.className===c); if(!group.length) continue;
+    html+='<h4 class="svcSubHead">'+(c==='Others'?'🗂 Others — adjust yourself':'📚 '+opClassLabel(c))+': '+group.length+'</h4>';
+    html+=group.map(p=>'<div style="border:1px solid '+(c==='Others'?'#f0d48a;background:#fffdf4':'#ddd')+';border-radius:10px;padding:10px;margin:8px 0">'
+      +'<b>'+docEsc(p.title||p.fileName)+'</b><br><small>'+opClassLabel(p.className)+(p.subject?' • '+docEsc(p.subject):' • Subject not set')+(p.date?' • '+docEsc(p.date):'')+' • '+Math.max(1,Math.round((p.size||0)/1024))+' KB</small>'
+      +'<div style="margin-top:6px"><button class="btn small" type="button" data-op-view="'+p.id+'">👁 View</button> <button class="btn gold small" type="button" data-op-print="'+p.id+'" data-op-mime="'+docEsc(p.mime)+'">🖨 Print</button> <button class="btn grey small" type="button" data-op-download="'+p.id+'" data-op-name="'+docEsc(p.fileName)+'">⬇ Download</button> <button class="btn red small" type="button" data-op-delete="'+p.id+'">🗑 Delete</button></div>'
+      +'<div class="row" style="margin-top:6px"><div><label>Class</label><select data-op-edit-class="'+p.id+'">'+OP_CLASSES.map(x=>'<option value="'+x+'"'+(x===p.className?' selected':'')+'>'+opClassLabel(x)+'</option>').join('')+'</select></div>'
+      +'<div><label>Subject</label><input data-op-edit-subject="'+p.id+'" value="'+docEsc(p.subject||'')+'" placeholder="e.g. English"></div>'
+      +'<div><label>Date</label><input data-op-edit-date="'+p.id+'" value="'+docEsc(p.date||'')+'" placeholder="2026 or 2026-12-21"></div></div>'
+      +'<div style="margin-top:6px"><button class="btn small" type="button" data-op-save="'+p.id+'">✅ Save Adjust</button></div></div>').join('');
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-op-view]').forEach(b=>b.addEventListener('click',()=>opFile(b.dataset.opView,'view')));
+  box.querySelectorAll('[data-op-print]').forEach(b=>b.addEventListener('click',()=>opFile(b.dataset.opPrint,'print',b.dataset.opMime)));
+  box.querySelectorAll('[data-op-download]').forEach(b=>b.addEventListener('click',()=>opFile(b.dataset.opDownload,'download','',b.dataset.opName)));
+  box.querySelectorAll('[data-op-delete]').forEach(b=>b.addEventListener('click',async()=>{
+    if(!confirm('Delete this old paper?')) return;
+    try{ await api('/api/old-papers/'+b.dataset.opDelete,{method:'DELETE'}); await opLoad(); svcMsg('opMsg','Paper deleted.','ok'); }
+    catch(e){ svcMsg('opMsg',e.message,'err'); }
+  }));
+  box.querySelectorAll('[data-op-save]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=b.dataset.opSave;
+    const body={className:box.querySelector('[data-op-edit-class="'+id+'"]').value,
+      subject:box.querySelector('[data-op-edit-subject="'+id+'"]').value.trim(),
+      date:box.querySelector('[data-op-edit-date="'+id+'"]').value.trim()};
+    if(body.date&&!/^\d{4}(-\d{2}-\d{2})?$/.test(body.date)){ svcMsg('opMsg','Date write like 2026 or 2026-12-21.','err'); return; }
+    try{ await api('/api/old-papers/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      await opLoad(); svcMsg('opMsg','Paper adjusted and saved ✓','ok'); }
+    catch(e){ svcMsg('opMsg',e.message,'err'); }
+  }));
+}
+async function opFile(id,mode,mime,name){
+  try{
+    const r=await fetch('/api/old-papers/file/'+id+(mode==='download'?'?download=1':''),{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}});
+    if(!r.ok) throw new Error('Could not open paper.');
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    if(mode==='download'){ const a=document.createElement('a'); a.href=url; a.download=name||'paper.pdf'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),4000); return; }
+    if(mode==='print'){
+      const w=window.open('','_blank'); if(!w){ svcMsg('opMsg','Popup blocked. Allow popups, then press Print again.','err'); return; }
+      w.document.write(mime==='application/pdf'?'<iframe src="'+url+'" style="width:100%;height:100vh;border:0"></iframe>':'<img src="'+url+'" style="max-width:100%" onload="setTimeout(()=>window.print(),300)">');
+      w.document.close(); if(mime==='application/pdf') setTimeout(()=>{ try{w.focus();w.print();}catch(e){} },800);
+      return;
+    }
+    window.open(url,'_blank');
+  }catch(e){ svcMsg('opMsg',e.message,'err'); }
+}
+async function opUploadAll(inp){
+  const files=Array.from(inp.files||[]); if(!files.length) return;
+  let adjusted=0, others=0, failed=0;
+  for(let i=0;i<files.length;i++){
+    const file=files[i];
+    svcMsg('opMsg','🤖 AI adjusting '+(i+1)+' of '+files.length+': '+file.name,'');
+    if(file.size>25*1024*1024){ failed++; continue; }
+    let text=file.name;
+    try{
+      if(file.type==='application/pdf') text+=' '+await opPdfText(file);
+      else if(file.type&&file.type.indexOf('image/')===0) text+=' '+await docOcrText(file);
+    }catch(e){ /* no text read: file name only, unclear goes to Others */ }
+    const det=opDetect(text);
+    try{
+      const dataBase64=await docFileBase64(file);
+      await api('/api/old-papers/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:file.name,mime:file.type,dataBase64,className:det.className,subject:det.subject,date:det.date})});
+      if(det.className==='Others') others++; else adjusted++;
+    }catch(e){ failed++; }
+  }
+  inp.value=''; await opLoad();
+  svcMsg('opMsg','🤖 AI adjusted in class: '+adjusted+' • Others (adjust yourself): '+others+(failed?' • Failed: '+failed+' (max 25 MB, PDF/JPG/PNG/WebP only).':''),failed?'err':'ok');
+}
+if($('opFiles')) $('opFiles').addEventListener('change',e=>opUploadAll(e.target));
+['opFilterClass','opFilterSubject'].forEach(id=>{ if($(id)) $(id).addEventListener('change',opRender); });
+if($('opFilterText')) $('opFilterText').addEventListener('input',opRender);
+
 // ---- Data Backup (Principal only) ----
 // All record data one file in download; Restore on first summary,
 // then double confirm. PIN file in kabhi not jata.
 let bkPendingRestore=null;
-const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Previous Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Attendance','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','holidays.json':'Holidays','documents.json':'Documents Record (files not included)','gallery.json':'Gallery List (photos not)','staff-profiles.json':'Website Staff Profiles'};
+const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Previous Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Attendance','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','holidays.json':'Holidays','documents.json':'Documents Record (files not included)','old-papers.json':'Old Papers Record (files not included)','gallery.json':'Gallery List (photos not)','staff-profiles.json':'Website Staff Profiles'};
 function bkFmtDate(iso){
   const d=new Date(iso);
   if(isNaN(d)) return String(iso||'');

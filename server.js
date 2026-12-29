@@ -3874,6 +3874,76 @@ app.post('/api/documents/link-child', requirePrincipal, (req,res)=>{
   saveDocuments(store); res.json({ok:true});
 });
 
+// ---- Old Papers (Services, Principal only) ----
+// Old exam papers (PDF/image) saved as files in DATA_DIR/old-papers;
+// metadata (class, subject, date) in old-papers.json. AI adjust on the
+// client reads file name / PDF text and sends class+subject+date here;
+// unclear papers are saved in class "Others" for manual adjust.
+// Binaries are NOT in Data Backup (only old-papers.json record is).
+const PAPERS_FILE = path.join(DATA_DIR, 'old-papers.json');
+const PAPERS_DIR = path.join(DATA_DIR, 'old-papers');
+const PAPER_CLASSES = [...CLASSES, 'Others'];
+function loadPapers(){
+  try{ const p=JSON.parse(fs.readFileSync(PAPERS_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {papers:Array.isArray(p.papers)?p.papers:[]}; }catch(e){}
+  try{ const p=JSON.parse(fs.readFileSync(PAPERS_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {papers:Array.isArray(p.papers)?p.papers:[]}; }catch(e){}
+  return {papers:[]};
+}
+function savePapers(d){ fs.mkdirSync(DATA_DIR,{recursive:true}); saveJsonAtomic(PAPERS_FILE,d); }
+function paperCleanClass(v){ const c=String(v||'').trim(); return PAPER_CLASSES.includes(c)?c:'Others'; }
+function paperCleanDate(v){ const d=String(v||'').trim(); return /^\d{4}(-\d{2}-\d{2})?$/.test(d)?d:''; }
+function paperPublicMeta(m){ return m?{id:m.id,title:m.title||'',className:m.className||'Others',subject:m.subject||'',date:m.date||'',fileName:m.fileName,mime:m.mime,size:m.size,uploadedAt:m.uploadedAt}:null; }
+app.get('/api/old-papers', requirePrincipal, (req,res)=>{
+  const store=loadPapers();
+  res.json({papers:store.papers.map(paperPublicMeta)});
+});
+app.post('/api/old-papers/upload', requirePrincipal, (req,res)=>{
+  const {fileName,mime,dataBase64,className,subject,date}=req.body||{};
+  const allowed={'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'};
+  if(!allowed[mime]) return res.status(400).json({error:'Only PDF, JPG, PNG or WebP paper is allowed.'});
+  const buf=Buffer.from(String(dataBase64||''),'base64');
+  if(!buf.length) return res.status(400).json({error:'File is empty.'});
+  if(buf.length>25*1024*1024) return res.status(400).json({error:'File is too large. Maximum 25 MB.'});
+  const store=loadPapers();
+  const id=crypto.randomUUID(); const stored=id+allowed[mime];
+  fs.mkdirSync(PAPERS_DIR,{recursive:true});
+  fs.writeFileSync(path.join(PAPERS_DIR,stored),buf);
+  const cleanName=String(fileName||'paper'+allowed[mime]).slice(0,140);
+  const meta={id,stored,title:cleanName.replace(/\.[^.]+$/,'').slice(0,120),className:paperCleanClass(className),subject:String(subject||'').trim().slice(0,60),date:paperCleanDate(date),fileName:cleanName,mime,size:buf.length,uploadedAt:new Date().toISOString()};
+  store.papers.unshift(meta); savePapers(store);
+  res.status(201).json({ok:true,paper:paperPublicMeta(meta),count:store.papers.length});
+});
+app.put('/api/old-papers/:id', requirePrincipal, (req,res)=>{
+  const store=loadPapers();
+  const meta=store.papers.find(m=>m&&m.id===req.params.id);
+  if(!meta) return res.status(404).json({error:'Paper not found.'});
+  const b=req.body||{};
+  if(b.className!==undefined) meta.className=paperCleanClass(b.className);
+  if(b.subject!==undefined) meta.subject=String(b.subject||'').trim().slice(0,60);
+  if(b.date!==undefined) meta.date=paperCleanDate(b.date);
+  if(b.title!==undefined&&String(b.title).trim()) meta.title=String(b.title).trim().slice(0,120);
+  savePapers(store);
+  res.json({ok:true,paper:paperPublicMeta(meta)});
+});
+app.get('/api/old-papers/file/:id', requirePrincipal, (req,res)=>{
+  const store=loadPapers();
+  const found=store.papers.find(m=>m&&m.id===req.params.id)||null;
+  if(!found) return res.status(404).json({error:'Paper not found.'});
+  const file=path.join(PAPERS_DIR,path.basename(found.stored||''));
+  if(!fs.existsSync(file)) return res.status(404).json({error:'Paper file is missing.'});
+  res.setHeader('Content-Type',found.mime||'application/octet-stream');
+  res.setHeader('Content-Disposition',(req.query.download?'attachment':'inline')+'; filename="'+String(found.fileName||'paper').replace(/"/g,'')+'"');
+  res.setHeader('Cache-Control','no-store');
+  fs.createReadStream(file).pipe(res);
+});
+app.delete('/api/old-papers/:id', requirePrincipal, (req,res)=>{
+  const store=loadPapers();
+  const idx=store.papers.findIndex(m=>m&&m.id===req.params.id);
+  if(idx>=0){ const old=store.papers[idx]; store.papers.splice(idx,1); savePapers(store);
+    if(old.stored) try{fs.unlinkSync(path.join(PAPERS_DIR,path.basename(old.stored)));}catch(e){}
+  }
+  res.json({ok:true,count:store.papers.length});
+});
+
 // ---- Data Backup (Principal only, 2026-12-24) ----
 // All record JSON files one hi backup file in download hoti are,
 // so that hosting of masla ho ya data ur jaye to Restore from all back
@@ -3889,7 +3959,7 @@ const BACKUP_RECORD_FILES = [
   'certificates.json', 'issued-documents.json', 'stock-register.json',
   'income-expense.json', 'income-statements.json', 'date-sheets.json',
   'report-cards.json', 'holidays.json',
-  'gallery.json', 'staff-profiles.json', 'documents.json'
+  'gallery.json', 'staff-profiles.json', 'documents.json', 'old-papers.json'
 ];
 function backupPakistanParts(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
