@@ -1967,6 +1967,8 @@
       <div><label>Category</label><select id="impFilterCategory"><option value="">All Categories</option></select></div>
       <div><label>Name / Date / Expiry / Note</label><input id="impFilterText" placeholder="e.g. licence or 2027" autocomplete="off"></div>
     </div>
+    <div class="svcBtnRow" style="justify-content:center"><button class="btn gold" id="impShowBtn" type="button">👁 Show Documents</button></div>
+    <p class="svcTtNote" style="text-align:left">Documents stay closed below. Search above, or press <b>Show Documents</b>, then click a document name to open its details.</p>
     <div id="impSummary"></div>
     <div id="impList"></div>
     <p class="svcTtNote" style="text-align:left">✅ <b>Full Data Backup (ZIP)</b> includes these important document files with the records. Keep the backup safe; do not send it to anyone.</p>
@@ -10200,6 +10202,7 @@ if($('opFilterText')) $('opFilterText').addEventListener('input',opRender);
 // document can be edited later. Expiry badge warns when expired or
 // expiring within 30 days.
 let impData={documents:[],categories:[]};
+let impListOpen=false, impOpenDocId=null;
 const IMP_CATEGORIES=['School Licence','Building','Health','Staff','PEF','Board / Exam','Bank','Other'];
 function impCats(){ return (impData.categories&&impData.categories.length)?impData.categories:IMP_CATEGORIES; }
 function impFillCats(){
@@ -10209,7 +10212,7 @@ function impFillCats(){
   fil.innerHTML='<option value="">All Categories</option>'+impCats().map(c=>'<option>'+docEsc(c)+'</option>').join('');
   if(cv) sel.value=cv; fil.value=fv;
 }
-async function impOpen(){ if(appRole==='staff') return; impFillCats(); await impLoad(); }
+async function impOpen(){ if(appRole==='staff') return; impListOpen=false; impOpenDocId=null; if($('impFilterText')) $('impFilterText').value=''; if($('impFilterCategory')) $('impFilterCategory').value=''; impFillCats(); await impLoad(); }
 async function impLoad(){
   try{ impData=await api('/api/important-documents'); }catch(e){ svcMsg('impMsg',e.message,'err'); }
   impFillCats(); impRender();
@@ -10230,6 +10233,8 @@ function impRender(){
   const expired=all.filter(d=>{ const i=impExpiryInfo(d.expiryDate); return i&&i.kind==='expired'; }).length;
   const soon=all.filter(d=>{ const i=impExpiryInfo(d.expiryDate); return i&&i.kind==='soon'; }).length;
   if(sum) sum.innerHTML=all.length?'<div class="svcCount" style="text-align:left">🏛️ Important Documents: '+all.length+(expired?' • 🔴 Expired: '+expired:'')+(soon?' • 🟠 Expiring in 30 days: '+soon:'')+'</div>':'';
+  const showBtn=$('impShowBtn'); if(showBtn) showBtn.textContent=impListOpen?'🙈 Hide Documents':'👁 Show Documents';
+  if(!impListOpen){ box.innerHTML=all.length?'<p class="svcTtNote" style="text-align:left">🔒 '+all.length+' document(s) saved. Search above or press <b>Show Documents</b> to see them.</p>':'<p class="svcTtNote" style="text-align:left">No important document saved yet. Upload documents above with details.</p>'; return; }
   const fc=$('impFilterCategory').value;
   const q=String($('impFilterText').value||'').trim().toLowerCase();
   const list=all.filter(d=>(!fc||d.category===fc)&&(!q||[d.name,d.category,d.date,d.expiryDate,d.note,d.fileName].join(' ').toLowerCase().includes(q)));
@@ -10242,20 +10247,22 @@ function impRender(){
     html+=group.map(d=>{
       const info=impExpiryInfo(d.expiryDate);
       const border=info&&info.kind==='expired'?'#e5a3a3;background:#fff5f5':(info&&info.kind==='soon'?'#f0d48a;background:#fffdf4':'#ddd');
+      const isOpen=String(impOpenDocId)===String(d.id);
       return '<div style="border:1px solid '+border+';border-radius:10px;padding:10px;margin:8px 0">'
-      +'<b>'+docEsc(d.name||d.fileName)+'</b>'+(info?' <b>'+info.label+'</b>':'')
+      +'<button class="btn grey small" type="button" data-imp-toggle="'+d.id+'" style="width:100%;text-align:left">'+(isOpen?'▾ ':'▸ ')+docEsc(d.name||d.fileName)+(info?' — '+info.label:'')+'</button>'
       +'<br><small>'+docEsc(d.category)+(d.date?' • Date: '+docEsc(d.date):'')+(d.expiryDate?' • Expiry: '+docEsc(d.expiryDate):' • No expiry date')+' • '+Math.max(1,Math.round((d.size||0)/1024))+' KB</small>'
-      +(d.note?'<br><small>📝 '+docEsc(d.note)+'</small>':'')
+      +(isOpen?((d.note?'<br><small>📝 '+docEsc(d.note)+'</small>':'')
       +'<div style="margin-top:6px"><button class="btn small" type="button" data-imp-view="'+d.id+'">👁 View</button> <button class="btn gold small" type="button" data-imp-print="'+d.id+'" data-imp-mime="'+docEsc(d.mime)+'">🖨 Print</button> <button class="btn grey small" type="button" data-imp-download="'+d.id+'" data-imp-name="'+docEsc(d.fileName)+'">⬇ Download</button> <button class="btn red small" type="button" data-imp-delete="'+d.id+'">🗑 Delete</button></div>'
       +'<div class="row" style="margin-top:6px"><div><label>Name</label><input data-imp-edit-name="'+d.id+'" value="'+docEsc(d.name||'')+'"></div>'
       +'<div><label>Category</label><select data-imp-edit-cat="'+d.id+'">'+impCats().map(x=>'<option'+(x===d.category?' selected':'')+'>'+docEsc(x)+'</option>').join('')+'</select></div></div>'
       +'<div class="row"><div><label>Document Date</label><input type="date" data-imp-edit-date="'+d.id+'" value="'+docEsc(d.date||'')+'"></div>'
       +'<div><label>Expiry Date</label><input type="date" data-imp-edit-expiry="'+d.id+'" value="'+docEsc(d.expiryDate||'')+'"></div></div>'
       +'<label>Note</label><input data-imp-edit-note="'+d.id+'" value="'+docEsc(d.note||'')+'" placeholder="Optional note">'
-      +'<div style="margin-top:6px"><button class="btn small" type="button" data-imp-save="'+d.id+'">✅ Save Changes</button></div></div>';
+      +'<div style="margin-top:6px"><button class="btn small" type="button" data-imp-save="'+d.id+'">✅ Save Changes</button></div>'):'')+'</div>';
     }).join('');
   }
   box.innerHTML=html;
+  box.querySelectorAll('[data-imp-toggle]').forEach(b=>b.addEventListener('click',()=>{ impOpenDocId=String(impOpenDocId)===String(b.dataset.impToggle)?null:b.dataset.impToggle; impRender(); }));
   box.querySelectorAll('[data-imp-view]').forEach(b=>b.addEventListener('click',()=>impFile(b.dataset.impView,'view')));
   box.querySelectorAll('[data-imp-print]').forEach(b=>b.addEventListener('click',()=>impFile(b.dataset.impPrint,'print',b.dataset.impMime)));
   box.querySelectorAll('[data-imp-download]').forEach(b=>b.addEventListener('click',()=>impFile(b.dataset.impDownload,'download','',b.dataset.impName)));
@@ -10314,8 +10321,9 @@ async function impUploadAll(inp){
   svcMsg('impMsg','✅ Saved: '+saved+' document(s) in '+category+(failed?' • Failed: '+failed+' (max 25 MB, PDF/JPG/PNG/WebP only).':''),failed?'err':'ok');
 }
 if($('impFiles')) $('impFiles').addEventListener('change',e=>impUploadAll(e.target));
-if($('impFilterCategory')) $('impFilterCategory').addEventListener('change',impRender);
-if($('impFilterText')) $('impFilterText').addEventListener('input',impRender);
+if($('impShowBtn')) $('impShowBtn').addEventListener('click',()=>{ impListOpen=!impListOpen; if(!impListOpen) impOpenDocId=null; impRender(); });
+if($('impFilterCategory')) $('impFilterCategory').addEventListener('change',()=>{ impListOpen=true; impRender(); });
+if($('impFilterText')) $('impFilterText').addEventListener('input',()=>{ impListOpen=true; impRender(); });
 
 // ---- Data Backup (Principal only) ----
 // All record data one file in download; Restore on first summary,
