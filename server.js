@@ -2930,14 +2930,23 @@ app.post('/api/payments', requirePrincipal, (req, res) => {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: 'Please select a valid month first.' });
   const sentRows = Array.isArray(req.body && req.body.rows) ? req.body.rows : [];
   const counts = {};
-  sentRows.forEach(r => { if (r && CLASSES.includes(String(r.class))) counts[String(r.class)] = cleanCount(r.students); });
-  // Recalculate on the server so the saved record always matches the
-  // school rates and the Nursery/Prep paid-students rule.
+  const paidCounts = {};
+  sentRows.forEach(r => {
+    if (r && CLASSES.includes(String(r.class))) {
+      counts[String(r.class)] = cleanCount(r.students);
+      // Principal ke khud likhe Paid Students (visit/verification) final hain.
+      if (r.paid !== undefined && r.paid !== null && r.paid !== '') paidCounts[String(r.class)] = cleanCount(r.paid);
+    }
+  });
+  // Rates server par recalculate hote hain. Paid Students manual hon to
+  // wohi final (Students se zyada bhi allow, warning sirf screen par);
+  // manual na hon to suggestion: Nursery/Prep formula, baqi tamam.
   const oneToTen = CLASSES.slice(2).reduce((sum, c) => sum + (counts[c] || 0), 0);
   const formulaPaid = Math.floor(oneToTen / 10);
   const rows = CLASSES.map(c => {
     const students = counts[c] || 0;
-    const paid = (c === 'Nursery' || c === 'Prep') ? Math.min(students, formulaPaid) : students;
+    const suggested = (c === 'Nursery' || c === 'Prep') ? Math.min(students, formulaPaid) : students;
+    const paid = Object.prototype.hasOwnProperty.call(paidCounts, c) ? paidCounts[c] : suggested;
     const rate = PAY_RATES[c];
     return { class: c, students, paid, rate, amount: paid * rate };
   });
