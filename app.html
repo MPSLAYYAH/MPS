@@ -1212,9 +1212,9 @@
     <button class="svcMenuCard" type="button" data-service="register">
       <h3>📒 Attendance Register</h3>
       <ul>
+        <li>Students or Staff register</li>
         <li>Select class and month</li>
-        <li>PEF, Non PEF or Both</li>
-        <li>Student names appear automatically for printing</li>
+        <li>Names appear automatically for printing</li>
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
@@ -1357,16 +1357,22 @@
 
   <div class="svcCard svcPanel" id="svcPanelRegister">
     <h3>📒 Attendance Register</h3>
+    <div class="pa idKindRow">
+      <button type="button" id="regKindStudents" class="selP">🎓 Students</button>
+      <button type="button" id="regKindStaff">👩‍🏫 Staff</button>
+    </div>
     <div class="row">
-      <div><label>Class</label><select id="regClass"></select></div>
+      <div id="regClassWrap"><label>Class</label><select id="regClass"></select></div>
       <div><label>Month / Year</label><input id="regMonth" type="month"></div>
     </div>
+    <div id="regCatWrap">
     <label>Students</label>
     <select id="regCat">
       <option value="Both" selected>Both (All Students)</option>
       <option value="PEF">PEF Only</option>
       <option value="Non PEF">Non PEF Only</option>
     </select>
+    </div>
     <div class="svcCount" id="regCount"></div>
     <button class="btn gold small printBtn" id="printRegister" type="button">🖨 Print Attendance Register</button>
     <div class="msg svcMsg" id="regMsg"></div>
@@ -3665,6 +3671,7 @@ async function loadStaff(){
   });
   try{ if($('svcPanelIdCards')&&$('svcPanelIdCards').classList.contains('open')) idRefresh(); }catch(e){}
   try{ if($('svcPanelCertificates')&&$('svcPanelCertificates').classList.contains('open')) certRefreshLists(); }catch(e){}
+  try{ svcUpdateCounts(); }catch(e){}
 }
 $('cancelStaffEdit').addEventListener('click', ()=>{ showStaffForm(false); $('staffId').value=''; $('staffFormTitle').textContent='Add Staff'; $('cancelStaffEdit').style.display='none'; ['sName','sRole','sWa','sSalary'].forEach(i=>$(i).value=''); $('sClassIncharge').value=''; $('sGender').value=''; });
 $('saveStaff').addEventListener('click', async()=>{
@@ -5161,11 +5168,28 @@ function svcMsg(id, text, kind){
   el.textContent=text||'';
   el.className='msg svcMsg'+(kind?' '+kind:'');
 }
+let regKind='students';
+function svcSetRegKind(kind){
+  regKind=kind==='staff'?'staff':'students';
+  const staff=regKind==='staff';
+  if($('regKindStudents')) $('regKindStudents').classList.toggle('selP',!staff);
+  if($('regKindStaff')) $('regKindStaff').classList.toggle('selP',staff);
+  if($('regClassWrap')) $('regClassWrap').style.display=staff?'none':'';
+  if($('regCatWrap')) $('regCatWrap').style.display=staff?'none':'';
+  if($('printRegister')) $('printRegister').textContent=staff?'🖨 Print Staff Attendance Register':'🖨 Print Attendance Register';
+  svcMsg('regMsg','','');
+  svcUpdateCounts();
+}
 function svcUpdateCounts(){
   if(!$('regClass') || !$('resClass')) return;
   if(appRole==='staff') return;
-  const reg=svcStudents($('regClass').value, $('regCat').value);
-  $('regCount').textContent='👥 Students in Register: '+reg.length+' ('+svcCatLabel($('regCat').value)+')';
+  if(regKind==='staff'){
+    const n=(staffMembers||[]).filter(s=>s&&String(s.name||'').trim()).length;
+    $('regCount').textContent='👩‍🏫 Staff in Register: '+n;
+  }else{
+    const reg=svcStudents($('regClass').value, $('regCat').value);
+    $('regCount').textContent='👥 Students in Register: '+reg.length+' ('+svcCatLabel($('regCat').value)+')';
+  }
   const res=svcStudents($('resClass').value, $('resCat').value);
   $('resCount').textContent='👥 Students in Result Sheet: '+res.length+' ('+svcCatLabel($('resCat').value)+')';
 }
@@ -5372,10 +5396,39 @@ function svcRegisterHtml(list, cls, cat, monthVal){
     +'</style></head><body>'+pages
     +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
 }
-function svcPrintRegister(){
+function svcStaffRegisterHtml(list, monthVal){
+  const title='Staff Attendance Register — '+svcMonthLabel(monthVal);
+  const dayHead=Array.from({length:31},(_,i)=>'<th class="day">'+(i+1)+'</th>').join('');
+  const pages=svcChunkPages(list,20).map((page,pi)=>{
+    const rows=page.map((s,i)=>'<tr><td class="c">'+(pi*20+i+1)+'</td><td class="name">'+escHtml(s.name||'')+'</td><td class="desig">'+escHtml(s.role||'')+'</td>'
+      +Array.from({length:31},()=>'<td class="day"></td>').join('')+'</tr>').join('');
+    return '<div class="page">'+svcPrintHead(title)
+      +'<table><thead><tr><th class="c">Sr</th><th>Staff Name</th><th>Designation</th>'+dayHead+'</tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<div class="sign"><div><b>Checked By</b></div><div><b>Principal Sign &amp; Stamp</b></div></div></div>';
+  }).join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escHtml(title)+'</title><style>'
+    +svcPrintCss('landscape')
+    +'table{font-size:11px}th,td{height:27px;padding:3px 4px}'
+    +'td.c,th.c{text-align:center;width:34px}td.name{width:175px;font-weight:bold}td.desig{width:135px}'
+    +'th.day,td.day{text-align:center;padding:2px 1px;font-size:10px}'
+    +'.sign{margin-top:44px}'
+    +'</style></head><body>'+pages
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script></body></html>';
+}
+async function svcPrintRegister(){
   if(appRole==='staff') return;
-  const cls=$('regClass').value, cat=$('regCat').value, month=$('regMonth').value;
+  const month=$('regMonth').value;
   if(!month){ svcMsg('regMsg','Please select Month / Year first.','err'); return; }
+  if(regKind==='staff'){
+    if(!staffMembers.length){ try{ await loadStaff(); }catch(e){} }
+    const list=(staffMembers||[]).filter(s=>s&&String(s.name||'').trim());
+    svcUpdateCounts();
+    if(!list.length){ svcMsg('regMsg','No staff found. An empty register will not print.','err'); return; }
+    svcMsg('regMsg','','');
+    svcOpenPrint(svcStaffRegisterHtml(list,month),'regMsg');
+    return;
+  }
+  const cls=$('regClass').value, cat=$('regCat').value;
   const list=svcStudents(cls,cat);
   svcUpdateCounts();
   if(!list.length){ svcMsg('regMsg','No students found for Class '+cls+' ('+svcCatLabel(cat)+'). An empty register will not print.','err'); return; }
@@ -10415,6 +10468,8 @@ function svcInit(){
   $('regMonth').value=today().slice(0,7);
   $('printLetterPad').addEventListener('click', svcPrintLetterPad);
   $('printRegister').addEventListener('click', svcPrintRegister);
+  if($('regKindStudents')) $('regKindStudents').addEventListener('click', ()=>svcSetRegKind('students'));
+  if($('regKindStaff')) $('regKindStaff').addEventListener('click', ()=>svcSetRegKind('staff'));
   $('printResultSheet').addEventListener('click', svcPrintResult);
   $('resSaveSetting').addEventListener('click', svcSaveSetting);
   $('resAddSubject').addEventListener('click', ()=>{
