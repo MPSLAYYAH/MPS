@@ -1877,7 +1877,7 @@
 <section id="payment">
   <h2><span class="rsNote"><i></i><b>Rs.</b><i></i></span>PEF Monthly Payment</h2>
   <div class="aiCard" id="aiPayment"></div>
-  <p class="payNote"><b>Students</b> come automatically from the <b>PEF Students</b> in the app, class wise. <b>Paid Students</b> aap khud visit / verification ke mutabiq har class mein adjust kar sakte hain — payment sirf unhi Paid Students par count hogi. Nursery / Prep mein pehle formula wali tadad suggestion ke tor par ayegi, lekin final wohi hogi jo aap likhenge. Phir <b>Calculate</b> dabayen.</p>
+  <p class="payNote"><b>Students</b> come automatically from the <b>PEF Students</b> in the app, class wise. <b>Paid Students</b> aap khud visit / verification ke mutabiq har class mein adjust kar sakte hain — payment sirf unhi Paid Students par count hogi. Nursery / Prep mein pehle formula wali tadad suggestion ke tor par ayegi, lekin final wohi hogi jo aap likhenge. Paid Students likhte hi har class ki <b>Amount</b> rate ke hisab se khud calculate hoti jayegi. End par <b>Calculate Payment</b> dabayen, <b>Total PEF Payment</b> aa jayegi.</p>
   <p class="payNote"><b>Note:</b> Payment counts <b>only PEF category students</b>. Non PEF students are not included in payment. When a Non PEF student is verified by PEF, <b>Update</b> his category to <b>PEF</b> — then he will be included in payment.</p>
   <div class="payControls">
     <label>📅 Select Month</label>
@@ -3970,6 +3970,13 @@ function payMonthLabel(value){
   const d=new Date(v+'-01T00:00:00');
   return isNaN(d) ? v : d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
 }
+function payShowLiveAmounts(calc){
+  // Paid Students likhte hi har class ki Amount rate ke hisab se live update.
+  (calc.rows||[]).forEach(r=>{
+    const td=document.querySelector('#payRows .payAmount[data-cls="'+r.cls+'"]');
+    if(td) td.textContent=r.amount.toLocaleString('en-PK');
+  });
+}
 function payShowWarn(calc){
   const el=$('payWarn'); if(!el) return;
   const over=(calc.rows||[]).filter(r=>r.paid>r.actual);
@@ -3999,7 +4006,6 @@ function renderPayment(){
       payCounts[r.cls]=Math.max(0,Math.floor(Number(inp.value)||0));
       payGenerated=false;
       $('payTotalBox').style.display='none'; if($('savePayment')) $('savePayment').style.display='none';
-      document.querySelectorAll('#payRows .payAmount').forEach(td=>{ td.textContent='—'; });
       // Jin classes ke Paid Students Principal ne khud nahi likhe, un ki
       // suggestion naye Students ke mutabiq update ho jaye (manual final rehta hai).
       const fresh=payCalculate(payCounts);
@@ -4008,6 +4014,7 @@ function renderPayment(){
         if(pi && !fr.manual) pi.value=fr.paid;
         if(pi) pi.classList.toggle('payPaidOver', (Math.max(0,Math.floor(Number(pi.value)||0)))>fr.actual);
       });
+      payShowLiveAmounts(fresh);
       payShowWarn(fresh);
       $('payMsg').textContent='Counts changed. Paid Students check karke Calculate Payment dabayen.';
       try{ renderAiPayment(); }catch(e){}
@@ -4024,16 +4031,16 @@ function renderPayment(){
       payPaidManual[r.cls]=Math.max(0,Math.floor(Number(pinp.value)||0));
       payGenerated=false;
       $('payTotalBox').style.display='none'; if($('savePayment')) $('savePayment').style.display='none';
-      document.querySelectorAll('#payRows .payAmount').forEach(td=>{ td.textContent='—'; });
       const fresh=payCalculate(payCounts || payAppCounts());
+      payShowLiveAmounts(fresh);
       pinp.classList.toggle('payPaidOver', payPaidManual[r.cls] > (fresh.rows.find(x=>x.cls===r.cls)||{}).actual);
       payShowWarn(fresh);
-      $('payMsg').textContent='Paid Students adjust ho gaye. Calculate Payment dabayen.';
+      $('payMsg').textContent='Amount rate ke hisab se update ho gayi. Total ke liye Calculate Payment dabayen.';
       try{ renderAiPayment(); }catch(e){}
     });
     tdPaid.appendChild(pinp);
     const tdRate=document.createElement('td'); tdRate.textContent=r.rate.toLocaleString('en-PK');
-    const tdAmount=document.createElement('td'); tdAmount.className='payAmount'; tdAmount.textContent=payGenerated ? r.amount.toLocaleString('en-PK') : '—';
+    const tdAmount=document.createElement('td'); tdAmount.className='payAmount'; tdAmount.dataset.cls=r.cls; tdAmount.textContent=r.amount.toLocaleString('en-PK');
     tr.append(tdClass,tdActual,tdPaid,tdRate,tdAmount);
     tbody.appendChild(tr);
   });
@@ -4149,7 +4156,7 @@ async function savePaymentRecord(){
   finally{ btn.disabled=false; btn.textContent='💾 Save Payment Record'; }
 }
 $('payMonth').addEventListener('change', ()=>{ payGenerated=false; renderPayment(); $('payMsg').textContent='Press Calculate Payment to generate the payment.'; });
-$('calculatePayment').addEventListener('click', ()=>{ payGenerated=true; renderPayment(); $('payMsg').textContent='Payment generated.'; });
+$('calculatePayment').addEventListener('click', ()=>{ payGenerated=true; renderPayment(); $('payMsg').textContent='Total PEF Payment calculate ho gayi.'; });
 $('printPayment').addEventListener('click', printPaymentSheet);
 $('savePayment').addEventListener('click', savePaymentRecord);
 $('resetPayment').addEventListener('click', ()=>{ payCounts=null; payPaidManual={}; payGenerated=false; renderPayment(); $('payMsg').textContent='Students app PEF data se aur Paid Students suggestion par wapas aa gaye. Press Calculate Payment.'; });
