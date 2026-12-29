@@ -206,39 +206,42 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 4px #bbf7d0}
   label{color:#14532d}
   .card{border-radius:16px;box-shadow:0 4px 0 #e5e7eb,0 8px 16px #0001;border:1px solid #e5e7eb;background:linear-gradient(180deg,#fff,#f9fafb)}
-/* Royal Green + Gold circle (donut) graphs — Option 1 */
-  .donutWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 6px}
-  .donutSvg{width:min(300px,78vw);height:auto;filter:drop-shadow(0 10px 12px #052e1640)}
+/* Website matching green + golden circle (donut) graphs */
+  .donutWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 14px 14px;background:#fff;border:1px solid #dfe8dc;border-radius:18px;box-shadow:0 8px 22px #052e1614}
+  .donutSvg{width:min(320px,82vw);height:auto;filter:drop-shadow(0 8px 10px #052e1626)}
   .donutSeg{cursor:pointer;transition:opacity .15s,stroke-width .15s}
-  .donutSeg:hover,.donutSeg.tipActive{opacity:.95;stroke-width:36}
-  .donutCenterTop{font-size:30px;font-weight:900;fill:#065f2e;stroke:#d9b23a;stroke-width:.8px;paint-order:stroke;filter:drop-shadow(0 2px 0 #052e16) drop-shadow(0 4px 4px #0004)}
-  .donutCenterBottom{font-size:12px;font-weight:800;fill:#8a6d1f;letter-spacing:1px}
-  .donutTip{position:absolute;z-index:30;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-118%) scale(.96);transition:opacity .14s,transform .14s,visibility .14s;background:linear-gradient(180deg,#ffffff,#fff8df);border:2px solid #c9a227;border-radius:14px;box-shadow:0 10px 24px #052e1640;padding:8px 12px;text-align:center;min-width:104px;max-width:220px}
+  .donutSeg:hover,.donutSeg.tipActive{opacity:.94;stroke-width:38}
+  .donutCenterTop{font-size:34px;font-weight:900;fill:#004d35;filter:drop-shadow(2px 2px 0 #d9a928)}
+  .donutCenterBottom{font-size:12px;font-weight:900;fill:#8a6508;letter-spacing:1px}
+  .donutTip{position:absolute;z-index:30;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-118%) scale(.96);transition:opacity .14s,transform .14s,visibility .14s;background:#fff;border:2px solid #d9a928;border-radius:12px;box-shadow:0 10px 24px #052e1633;padding:8px 12px;text-align:center;min-width:104px;max-width:220px}
   .donutTip.show{opacity:1;visibility:visible;transform:translate(-50%,-118%) scale(1)}
-  .donutTip b{display:flex;align-items:center;justify-content:center;gap:7px;color:#065f2e;font-size:14px;line-height:1.2}
+  .donutTip b{display:flex;align-items:center;justify-content:center;gap:7px;color:#004d35;font-size:14px;line-height:1.2}
   .donutTip span{display:block;color:#5c4a12;font-size:12px;font-weight:700;margin-top:2px}
-  .donutTipDot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset -2px -2px 3px #0003,inset 2px 2px 3px #fff9}
-  .donutLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
-  .donutLegend button{display:flex;align-items:center;gap:7px;border:2px solid #d9c77a;background:linear-gradient(180deg,#fff,#f4fbf6);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #c9a227,0 6px 12px #052e1626;transition:transform .12s,border-color .12s}
-  .donutLegend button:hover{border-color:#0b7a3e}
-  .donutLegend button:active{transform:translateY(2px);box-shadow:0 1px 0 #c9a227}
-  .donutLegend button.active{border-color:#065f2e;background:linear-gradient(180deg,#e7f7ec,#f6dd8a);box-shadow:0 3px 0 #065f2e,0 6px 12px #052e1633}
-  .donutDot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 5px #0003,inset 3px 3px 5px #fff9,0 2px 4px #0003}
+  .donutTipDot{width:12px;height:12px;border-radius:50%;flex:none}
+  .donutLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:620px}
+  .donutLegend button{display:flex;align-items:center;gap:8px;border:1px solid #dfe8dc;background:#f5f8f1;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:800;color:#173326;cursor:pointer;transition:transform .12s,border-color .12s,background .12s;text-align:left}
+  .donutLegend button:hover{border-color:#d9a928;background:#fffdf4}
+  .donutLegend button:active{transform:translateY(1px)}
+  .donutLegend button.active{border-color:#005c36;background:#eef7ef;box-shadow:inset 0 0 0 1px #005c36}
+  .donutLegendLabel{flex:1;min-width:0}
+  .donutLegendValue{color:#005c36;font-weight:900}
+  .donutDot{width:16px;height:16px;border-radius:50%;flex:none}
   /* Today's Attendance graph: small size (Attendance + Absent pages) */
-  #todayGraph,#absentGraph{padding:10px!important}
-  #todayGraph .donutWrap,#absentGraph .donutWrap{gap:6px;padding:6px 6px 2px}
-  #todayGraph .donutSvg,#absentGraph .donutSvg{width:min(170px,55vw)}
-  #todayGraph .donutLegend,#absentGraph .donutLegend{gap:6px}
-  #todayGraph .donutLegend button,#absentGraph .donutLegend button{padding:5px 10px;font-size:12px}
+  #todayGraph,#absentGraph{padding:10px!important;background:#f7faf3!important;border:1px solid #dfe8dc!important}
+  #todayGraph .donutWrap,#absentGraph .donutWrap{gap:10px;padding:14px 10px 10px}
+  #todayGraph .donutSvg,#absentGraph .donutSvg{width:min(200px,62vw)}
+  #todayGraph .donutLegend,#absentGraph .donutLegend{grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px}
+  #todayGraph .donutLegend button,#absentGraph .donutLegend button{padding:7px 9px;font-size:12px}
   #todayGraph .donutDot,#absentGraph .donutDot{width:12px;height:12px}
-  /* Home graphs: small size */
-  #classGraph .donutWrap{gap:6px;padding:6px 6px 2px}
-  #classGraph .donutSvg{width:min(190px,58vw)}
-  #classGraph .donutLegend{gap:6px}
-  #classGraph .donutLegend button{padding:5px 10px;font-size:12px;cursor:default}
-  #classGraph .donutDot{width:12px;height:12px}
+  @media(max-width:520px){#todayGraph .donutLegend,#absentGraph .donutLegend{grid-template-columns:1fr 1fr}}
+  /* Home class graph: website sample jaisa */
+  #classGraph .donutWrap{gap:14px;padding:18px 14px 14px}
+  #classGraph .donutSvg{width:min(320px,82vw)}
+  #classGraph .donutLegend{gap:8px}
+  #classGraph .donutLegend button{padding:9px 12px;font-size:13px;cursor:pointer}
+  #classGraph .donutDot{width:16px;height:16px}
   #classGraph .donutSeg{cursor:pointer}
-  #classGraph .donutCenterTop{font-size:48px;fill:#14532d;stroke:#fbbf24;stroke-width:1.2px;paint-order:stroke;filter:drop-shadow(0 3px 0 #166534) drop-shadow(0 6px 5px #0005)}
+  #classGraph .donutCenterTop{font-size:54px;fill:#004d35;filter:drop-shadow(3px 3px 0 #d9a928)}
   .searchFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
   .searchFilters label{margin-top:0}
   .searchActions{display:none;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px auto;max-width:560px}
@@ -930,7 +933,7 @@
     </div>
   </div>
   <div class="homeTotals" id="homeTotals"></div>
-  <h3 class="graphTitle" style="margin:22px 0 8px;color:#1d4ed8">📚 Class-wise Students Graph</h3>
+  <h3 class="graphTitle" style="margin:22px 0 8px;color:#004d35">📚 Class Wise Students</h3>
     <div id="classGraph"></div>
 </section>
 <section id="booklet">
@@ -2698,37 +2701,31 @@ function renderBookletDetails(){
 }
 function statusValue(s,type){ const v=String(s[type]||'').trim(); return v||'Not Set'; }
 
-// Royal Green + Gold (Option 1) circle graph helper — segments:
+// Website matching green + golden circle graph helper — segments:
 // {label,value,color,detail,active,onclick,legend}. Mouse hover ya mobile
 // tap on us color of detail tooltip in show hoti is; mouse hate ya
 // bahir tap ho to hide ho jati is. Centre number barqarar rehta is.
 function donutChart(box,segments,centerTop,centerBottom){
   const total=segments.reduce((a,x)=>a+(x.value||0),0);
-  const royal=['#065f2e','#c9a227','#16a34a','#f2d06b','#0b7a3e','#a97b12','#4caf6d','#e5c158','#14532d','#d9b23a','#2e9e5b','#f6dd8a'];
-  const special={Present:'#065f2e',Late:'#d9b23a',Absent:'#92400e',Holiday:'#e5c158'};
+  const royal=['#005c36','#d99a16','#008a4b','#f4c84a','#087244','#b87b08','#32a866','#f2cf72','#004d35','#cf941e','#4ebd7c','#a66a00'];
+  const special={Present:'#005c36',Late:'#f4c84a',Absent:'#a66a00',Holiday:'#d99a16'};
   const colorOf=(seg,i)=>special[seg.label]||royal[i%royal.length];
   const R=76,C=2*Math.PI*R;
-  let offset=0,paths='',defs='';
-  const gradId='dg'+Math.random().toString(36).slice(2,8);
-  segments.forEach((seg,i)=>{
-    const col=colorOf(seg,i);
-    defs+='<radialGradient id="'+gradId+i+'" cx="35%" cy="28%" r="88%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".34"/><stop offset="42%" stop-color="'+col+'"/><stop offset="100%" stop-color="'+col+'"/></radialGradient>';
-  });
-  // royal depth: gehri green shadow base, Option 1 jaisi moti ring
-  paths+='<circle cx="100" cy="105" r="'+R+'" fill="none" stroke="#052e1633" stroke-width="30"/>';
+  let offset=0,paths='';
+  // Website sample jaisi flat moti ring, white gaps ke sath
   if(!total){
-    paths+='<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="#e8e3c8" stroke-width="30"/>';
+    paths+='<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="#e8e3c8" stroke-width="34"/>';
   }
   segments.forEach((seg,i)=>{
     if(!seg.value) return;
-    const frac=seg.value/total, len=Math.max(0,frac*C-2);
+    const frac=seg.value/total, len=Math.max(0,frac*C-3);
     const rot=-90+offset*360; offset+=frac;
-    paths+='<circle class="donutSeg" data-seg="'+i+'" cx="100" cy="100" r="'+R+'" fill="none" stroke="url(#'+gradId+i+')" stroke-width="'+(seg.active?36:30)+'" stroke-dasharray="'+len+' '+(C-len)+'" transform="rotate('+rot+' 100 100)"></circle>';
+    paths+='<circle class="donutSeg" data-seg="'+i+'" cx="100" cy="100" r="'+R+'" fill="none" stroke="'+colorOf(seg,i)+'" stroke-width="'+(seg.active?38:34)+'" stroke-dasharray="'+len+' '+(C-len)+'" transform="rotate('+rot+' 100 100)"></circle>';
   });
-  // halki golden glossy highlight
-  paths+='<ellipse cx="74" cy="42" rx="42" ry="12" fill="#fff7cc" opacity=".30" transform="rotate(-24 74 42)" pointer-events="none"/>';
+  // Sample jaisa white centre, halki golden inner line
+  paths+='<circle cx="100" cy="100" r="58" fill="#fff" stroke="#e7c66a" stroke-width="1.5" pointer-events="none"/>';
   const wrap=document.createElement('div'); wrap.className='donutWrap';
-  wrap.innerHTML='<svg class="donutSvg" viewBox="0 0 200 200" role="img"><defs>'+defs+'</defs>'+paths
+  wrap.innerHTML='<svg class="donutSvg" viewBox="0 0 200 200" role="img">'+paths
     +'<text class="donutCenterTop" x="100" y="'+(centerBottom?100:116)+'" text-anchor="middle">'+escHtml(centerTop)+'</text>'
     +(centerBottom?'<text class="donutCenterBottom" x="100" y="120" text-anchor="middle">'+escHtml(centerBottom)+'</text>':'')+'</svg>'
     +'<div class="donutTip" role="status"></div>';
@@ -2756,8 +2753,9 @@ function donutChart(box,segments,centerTop,centerBottom){
     const b=document.createElement('button'); b.type='button'; b.dataset.seg=i;
     if(seg.active) b.className='active';
     b.setAttribute('aria-label',seg.label);
-    b.innerHTML='<span class="donutDot" style="background:'+colorOf(seg,i)+'"></span><span></span>';
-    b.querySelector('span:last-child').textContent=seg.legend||(seg.label+': '+seg.value);
+    b.innerHTML='<span class="donutDot" style="background:'+colorOf(seg,i)+'"></span><span class="donutLegendLabel"></span><span class="donutLegendValue"></span>';
+    b.querySelector('.donutLegendLabel').textContent=seg.legendLabel||seg.label;
+    b.querySelector('.donutLegendValue').textContent=(seg.legendValue==null?seg.value:seg.legendValue);
     if(seg.onclick) b.onclick=seg.onclick;
     legend.appendChild(b);
   });
@@ -3070,7 +3068,7 @@ function printAdmissionForms(list){
 }
 function renderClassGraph(){
   const box=$('classGraph'); if(!box) return; box.innerHTML='';
-  const palette=['#065f2e','#c9a227','#16a34a','#f2d06b','#0b7a3e','#a97b12','#4caf6d','#e5c158','#14532d','#d9b23a','#2e9e5b','#f6dd8a'];
+  const palette=['#005c36','#d99a16','#008a4b','#f4c84a','#087244','#b87b08','#32a866','#f2cf72','#004d35','#cf941e','#4ebd7c','#a66a00'];
   const active=activeStudents();
   const data=CLASSES.map((c,i)=>{
     const inClass=active.filter(s=>s.class===c);
@@ -3082,8 +3080,8 @@ function renderClassGraph(){
   const totalBoys=active.filter(s=>s.gender!=='Female').length;
   const totalGirls=active.filter(s=>s.gender==='Female').length;
   const segments=data.map(d=>({
-    label:'Class '+d.cls,value:d.total,color:d.color,
-    legend:'Class '+d.cls+': '+d.total+' (Boys '+d.boys+' | Girls '+d.girls+')',detail:'Boys '+d.boys+' | Girls '+d.girls
+    label:(d.cls==='Nursery'||d.cls==='Prep'?d.cls:'Class '+d.cls),value:d.total,color:d.color,
+    legendLabel:(d.cls==='Nursery'||d.cls==='Prep'?d.cls:'Class '+d.cls),legendValue:d.total,detail:'Boys '+d.boys+' | Girls '+d.girls
   }));
   donutChart(box,segments,String(total),'');
   const totals=document.createElement('div'); totals.className='genderTotals';
@@ -3440,7 +3438,7 @@ let todayAttRecords = []; // today of saved attendance (graph live update of liy
 function attGraphRender(donutId,countsId,records,holiday){
   if(holiday){
     const box=$(donutId); box.innerHTML='';
-    donutChart(box,[{label:'Holiday',value:1,color:'#e5c158',legend:'Holiday',detail:'Attendance will not be counted',noPercent:true}],'🏖️','HOLIDAY');
+    donutChart(box,[{label:'Holiday',value:1,color:'#d99a16',legendLabel:'Holiday',legendValue:'',detail:'Attendance will not be counted',noPercent:true}],'🏖️','HOLIDAY');
     $(countsId).textContent='🏖️ Holiday: '+(holiday.name||holiday)+' — attendance will not be counted for this day.';
     return;
   }
@@ -3451,9 +3449,9 @@ function attGraphRender(donutId,countsId,records,holiday){
   const pct=total?Math.round((present+late)/total*100):0;
   const box=$(donutId); box.innerHTML='';
   donutChart(box,[
-    {label:'Present',value:present,color:'#065f2e',legend:'Present: '+present},
-    {label:'Late',value:late,color:'#d9b23a',legend:'Late: '+late},
-    {label:'Absent',value:absent,color:'#92400e',legend:'Absent: '+absent}
+    {label:'Present',value:present,color:'#005c36',legendLabel:'Present',legendValue:present},
+    {label:'Late',value:late,color:'#f4c84a',legendLabel:'Late',legendValue:late},
+    {label:'Absent',value:absent,color:'#a66a00',legendLabel:'Absent',legendValue:absent}
   ],pct+'%','PRESENT');
   $(countsId).textContent='Present: '+present+' | Late: '+late+' | Absent: '+absent+' | Total Students: '+total;
 }
