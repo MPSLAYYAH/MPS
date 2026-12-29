@@ -1876,7 +1876,7 @@
     <h3>🗂️ Documents</h3>
     <p class="svcTtNote" style="text-align:left">Save each student's <b>Photo, Father CNIC, Mother CNIC and B-Form</b> copy. View, print or download when needed. Principal only.</p>
     <h4 class="svcSubHead">📤 Bulk Upload — Mixed Files</h4>
-    <p class="svcTtNote" style="text-align:left">Select many mixed photos/copies together. They will stay in <b>Pending</b>. Then assign each file to a student and document type.</p>
+    <p class="svcTtNote" style="text-align:left">Select many mixed files together. <b>AI reads the CNIC / B-Form number</b> and auto-saves only on an exact match. Unclear files stay in <b>Pending</b> for manual assign. Clear, straight photo gives the best result.</p>
     <input id="docBulkFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
     <div id="docPendingList"></div>
     <h4 class="svcSubHead">🔍 Student Documents</h4>
@@ -9646,6 +9646,7 @@ function docRenderPending(){
   const box=$('docPendingList'); if(!box) return;
   const pending=docData.pending||[];
   let html='<h4 class="svcSubHead">⏳ Pending Files: '+pending.length+'</h4>';
+  if(pending.length) html+='<div style="margin:6px 0"><button class="btn gold small" type="button" id="docAiCheckPending">🤖 AI Check Pending Files</button></div>';
   if(!pending.length) html+='<p class="svcTtNote" style="text-align:left">No pending file. Bulk upload mixed files above.</p>';
   html+=pending.map(m=>'<div style="border:1px solid #f0d48a;background:#fffdf4;border-radius:10px;padding:10px;margin:8px 0">'
     +(m.mime&&m.mime.indexOf('image/')===0?'<img data-doc-thumb="'+m.id+'" alt="" style="max-width:180px;max-height:180px;border-radius:8px;display:block;margin-bottom:6px">':'<div style="font-size:34px">📄</div>')
@@ -9660,6 +9661,7 @@ function docRenderPending(){
     try{ const r=await fetch('/api/documents/file/'+img.dataset.docThumb,{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}}); if(r.ok) img.src=URL.createObjectURL(await r.blob()); }catch(e){}
   });
   box.querySelectorAll('[data-doc-view]').forEach(b=>b.addEventListener('click',()=>docFile(b.dataset.docView,'view')));
+  const aiBtn=box.querySelector('#docAiCheckPending'); if(aiBtn) aiBtn.addEventListener('click',docAiCheckPending);
   box.querySelectorAll('[data-doc-pending-search]').forEach(inp=>inp.addEventListener('input',()=>{
     const sel=box.querySelector('[data-doc-pending-student="'+inp.dataset.docPendingSearch+'"]'); if(sel) sel.innerHTML=docStudentOptions(inp.value);
   }));
@@ -9678,21 +9680,143 @@ function docRenderPending(){
     }catch(e){ svcMsg('docMsg',e.message,'err'); }
   }));
 }
+// ---- Documents AI auto-adjust (free browser OCR, no paid API) ----
+// Tesseract.js is loaded only when needed. Auto-save happens ONLY on an
+// exact 13-digit CNIC / B-Form number match with a student record.
+// Anything unclear stays in Pending for manual assign. Student photos
+// and scanned PDFs have no readable number, so they stay Pending.
+let docOcrWorker=null;
+async function docOcrLoad(){
+  if(docOcrWorker) return docOcrWorker;
+  if(!window.Tesseract){
+    await new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; sc.onload=res; sc.onerror=()=>rej(new Error('OCR could not load. Check internet.')); document.head.appendChild(sc); });
+  }
+  docOcrWorker=await window.Tesseract.createWorker('eng');
+  return docOcrWorker;
+}
+function docDigits(v){ return String(v||'').replace(/\D/g,''); }
+function docNumberCandidates(text){
+  // OCR often reads 0 as O and 1 as l/I inside numbers; fix only in
+  // digit-like runs, then take exact 13-digit candidates.
+  const fixed=String(text||'').replace(/[0-9OoIl|SsB]{5,}[\s\-]*[0-9OoIl|SsB]{4,}[\s\-]*[0-9OoIl|SsB]/g,m=>m.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/S/g,'5').replace(/B/g,'8'));
+  const out=new Set();
+  const runs=fixed.match(/\d[\d\s\-]{11,}\d/g)||[];
+  for(const r of runs){ const d=docDigits(r); if(d.length===13) out.add(d); }
+  return [...out];
+}
+function docAutoMatch(candidates){
+  if(!candidates.length) return null;
+  const hits=[]; // {type, students:[...]}
+  for(const num of candidates){
+    const byB=(allStudents||[]).filter(s=>docDigits(s.bFormNo)===num);
+    const byF=(allStudents||[]).filter(s=>docDigits(s.fatherCnic)===num);
+    const byM=(allStudents||[]).filter(s=>docDigits(s.motherCnic)===num);
+    if(byB.length) hits.push({type:'bform',students:byB});
+    if(byF.length) hits.push({type:'fatherCnic',students:byF});
+    if(byM.length) hits.push({type:'motherCnic',students:byM});
+  }
+  if(!hits.length) return null;
+  // Pakka match only: all hits must be the same type and same family
+  // (same father/mother CNIC can belong to brothers/sisters together).
+  const types=[...new Set(hits.map(h=>h.type))];
+  if(types.length!==1) return null;
+  const ids=[...new Set(hits.flatMap(h=>h.students.map(s=>s.id)))];
+  const students=ids.map(id=>(allStudents||[]).find(s=>s.id===id)).filter(Boolean);
+  if(types[0]==='bform'&&students.length!==1) return null;
+  if(types[0]!=='bform'){
+    const key=types[0]==='fatherCnic'?'fatherCnic':'motherCnic';
+    const nums=[...new Set(students.map(s=>docDigits(s[key])))];
+    if(nums.length!==1) return null;
+  }
+  // Never overwrite an already saved document: assign only to students
+  // whose slot is empty. If every matched slot is full, keep Pending.
+  const free=students.filter(s=>!((docData.docs||{})[s.id]||{})[types[0]]);
+  if(!free.length) return null;
+  return {type:types[0],students:free};
+}
+async function docOcrText(file){
+  const worker=await docOcrLoad();
+  // Upscale + grayscale/contrast on canvas for clearer number reading.
+  let input=file;
+  try{
+    const bmp=await createImageBitmap(file);
+    const scale=Math.min(2,2000/Math.max(bmp.width,bmp.height)||1);
+    const cv=document.createElement('canvas'); cv.width=Math.round(bmp.width*scale); cv.height=Math.round(bmp.height*scale);
+    const ctx=cv.getContext('2d'); ctx.filter='grayscale(1) contrast(1.25)'; ctx.drawImage(bmp,0,0,cv.width,cv.height);
+    input=cv;
+  }catch(e){}
+  const {data}=await worker.recognize(input);
+  return data&&data.text?data.text:'';
+}
+async function docFileBase64(file){
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=rej; r.readAsDataURL(file); });
+}
+async function docTryAutoAssign(file){
+  // 1) Number written in the file name. 2) OCR number from the image.
+  let match=docAutoMatch(docNumberCandidates(file.name));
+  if(!match&&file.type&&file.type.indexOf('image/')===0){
+    const text=await docOcrText(file);
+    match=docAutoMatch(docNumberCandidates(text+' '+file.name));
+  }
+  if(!match) return null;
+  const dataBase64=await docFileBase64(file);
+  for(const s of match.students){
+    await api('/api/documents/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId:s.id,type:match.type,fileName:file.name,mime:file.type,dataBase64})});
+    docData.docs[s.id]=docData.docs[s.id]||{}; docData.docs[s.id][match.type]={id:'auto'};
+  }
+  return match;
+}
 async function docBulkUpload(inp){
   const files=Array.from(inp.files||[]); if(!files.length) return;
-  let done=0, failed=0;
-  for(const file of files){
-    svcMsg('docMsg','Uploading '+(done+failed+1)+' of '+files.length+': '+file.name,'');
+  let auto=0, pending=0, failed=0;
+  for(let i=0;i<files.length;i++){
+    const file=files[i];
+    svcMsg('docMsg','🤖 AI checking '+(i+1)+' of '+files.length+': '+file.name,'');
     if(file.size>8*1024*1024){ failed++; continue; }
     try{
-      const dataBase64=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=rej; r.readAsDataURL(file); });
+      const match=await docTryAutoAssign(file);
+      if(match){ auto++; continue; }
+    }catch(e){ /* OCR/internet problem: file still goes to Pending */ }
+    try{
+      const dataBase64=await docFileBase64(file);
       await api('/api/documents/pending/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:file.name,mime:file.type,dataBase64})});
-      done++;
+      pending++;
     }catch(e){ failed++; }
   }
   inp.value=''; await docLoad();
-  svcMsg('docMsg',done+' file(s) added to Pending ✓'+(failed?' '+failed+' failed (max 8 MB, JPG/PNG/WebP/PDF only).':''),failed?'err':'ok');
+  svcMsg('docMsg','🤖 AI auto-saved: '+auto+' • Pending (manual assign): '+pending+(failed?' • Failed: '+failed+' (max 8 MB, JPG/PNG/WebP/PDF only).':''),failed?'err':'ok');
 }
+async function docAiCheckPending(){
+  const list=[...(docData.pending||[])];
+  if(!list.length) return;
+  let auto=0, still=0;
+  for(let i=0;i<list.length;i++){
+    const m=list[i];
+    svcMsg('docMsg','🤖 AI checking pending '+(i+1)+' of '+list.length+': '+m.fileName,'');
+    try{
+      if(!m.mime||m.mime.indexOf('image/')!==0){ still++; continue; }
+      const r=await fetch('/api/documents/file/'+m.id,{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}});
+      if(!r.ok){ still++; continue; }
+      const blob=await r.blob();
+      const file=new File([blob],m.fileName||'document.jpg',{type:m.mime});
+      let match=docAutoMatch(docNumberCandidates(m.fileName));
+      if(!match){ const text=await docOcrText(file); match=docAutoMatch(docNumberCandidates(text+' '+m.fileName)); }
+      if(!match){ still++; continue; }
+      // Same family copy for brothers/sisters, then move the pending
+      // file itself to the first matched student.
+      const dataBase64=await docFileBase64(file);
+      for(const s of match.students.slice(1)){
+        await api('/api/documents/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId:s.id,type:match.type,fileName:m.fileName,mime:m.mime,dataBase64})});
+      }
+      await api('/api/documents/pending/'+m.id+'/assign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId:match.students[0].id,type:match.type})});
+      auto++;
+    }catch(e){ still++; }
+    await docLoad();
+  }
+  await docLoad();
+  svcMsg('docMsg','🤖 AI auto-saved from Pending: '+auto+' • Still pending: '+still,auto?'ok':'err');
+}
+
 function docRenderChildren(){
   const box=$('docChildrenList'); if(!box) return;
   const kids=docData.children||[]; const ready=kids.filter(c=>c.admissionReady); const waiting=kids.filter(c=>!c.admissionReady&&!c.admittedStudentId);
