@@ -1304,7 +1304,7 @@
       <ul>
         <li>Student photo, CNIC and B-Form copies</li>
         <li>View, print and download</li>
-        <li>Age 4 Admission Ready list</li>
+        <li>Play Group age 3, Ready age 4</li>
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
@@ -1878,14 +1878,14 @@
     <h4 class="svcSubHead">📤 Bulk Upload — Mixed Files</h4>
     <p class="svcTtNote" style="text-align:left">Select many mixed files together. <b>AI reads the CNIC / B-Form number</b> and auto-saves only on an exact match. Unclear files stay in <b>Pending</b> for manual assign. Clear, straight photo gives the best result.</p>
     <input id="docBulkFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
-    <div id="docPendingList"></div>
+    <div id="docPendingList"></div><div id="docOtherList"></div>
     <h4 class="svcSubHead">🔍 Student Documents</h4>
     <label>Search Student</label>
     <input id="docSearch" placeholder="Name, father name or Reg No" autocomplete="off">
     <div id="docResults"></div>
     <div id="docStudentBox"></div>
-    <h4 class="svcSubHead">👶 Younger Children — Admission Ready at Age 4</h4>
-    <p class="svcTtNote" style="text-align:left">Add younger brothers/sisters from the family B-Form. At <b>age 4</b>, the child appears in <b>Admission Ready</b> automatically.</p>
+    <h4 class="svcSubHead">👶 Younger Children — Play Group & Admission</h4>
+    <p class="svcTtNote" style="text-align:left">Add younger brothers/sisters from the family B-Form. At <b>age 3</b> the child goes to <b>Play Group</b>. At <b>age 4</b>, <b>Ready to Admission</b> automatically.</p>
     <div class="row">
       <div><label>Child Name *</label><input id="docChildName" placeholder="Child name"></div>
       <div><label>Date of Birth *</label><input id="docChildDob" type="date"></div>
@@ -9584,7 +9584,7 @@ let docData={docs:{},children:[],families:[],pending:[]}; let docSelectedId='';
 const DOC_SLOTS=[['photo','📷 Student Photo'],['fatherCnic','🪪 Father CNIC Copy'],['motherCnic','🪪 Mother CNIC Copy'],['bform','📄 B-Form Copy']];
 function docEsc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function docOpen(){ if(appRole==='staff') return; await docLoad(); docRenderResults(); }
-async function docLoad(){ try{ docData=await api('/api/documents'); }catch(e){ svcMsg('docMsg',e.message,'err'); } docRenderChildren(); docRenderPending(); if(docSelectedId) docRenderStudent(); }
+async function docLoad(){ try{ docData=await api('/api/documents'); }catch(e){ svcMsg('docMsg',e.message,'err'); } docRenderChildren(); docRenderPending(); docRenderOther(); if(docSelectedId) docRenderStudent(); }
 function docRenderResults(){
   const q=String($('docSearch').value||'').trim().toLowerCase(); const box=$('docResults'); if(!box) return;
   if(!q){ box.innerHTML='<p class="svcTtNote" style="text-align:left">Search a student to save documents.</p>'; return; }
@@ -9655,7 +9655,10 @@ function docRenderPending(){
     +'<label>Search Student</label><input placeholder="Name, father name or Reg No" data-doc-pending-search="'+m.id+'" autocomplete="off">'
     +'<label>Student</label><select data-doc-pending-student="'+m.id+'">'+docStudentOptions('')+'</select>'
     +'<label>Document Type</label><select data-doc-pending-type="'+m.id+'"><option value="">Select type</option>'+DOC_SLOTS.map(([t,l])=>'<option value="'+t+'">'+l+'</option>').join('')+'</select>'
-    +'<div style="margin-top:8px"><button class="btn gold small" type="button" data-doc-pending-assign="'+m.id+'">✅ Assign &amp; Save</button></div></div>').join('');
+    +'<div style="margin-top:8px"><button class="btn gold small" type="button" data-doc-pending-assign="'+m.id+'">✅ Assign &amp; Save</button></div>'
+    +'<label>Other Class / Other Documents Name</label><input placeholder="e.g. Class 6 old paper, school notice" data-doc-pending-other-name="'+m.id+'">'
+    +'<label>Save In</label><select data-doc-pending-other-cat="'+m.id+'"><option>Other Documents</option><option>Other Class</option></select>'
+    +'<div style="margin-top:8px"><button class="btn small" type="button" data-doc-pending-other="'+m.id+'">🗂 Save in Other</button></div></div>').join('');
   box.innerHTML=html;
   box.querySelectorAll('[data-doc-thumb]').forEach(async img=>{
     try{ const r=await fetch('/api/documents/file/'+img.dataset.docThumb,{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}}); if(r.ok) img.src=URL.createObjectURL(await r.blob()); }catch(e){}
@@ -9678,6 +9681,30 @@ function docRenderPending(){
     try{ await api('/api/documents/pending/'+id+'/assign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId,type})});
       docSelectedId=studentId; await docLoad(); svcMsg('docMsg','Document assigned and saved ✓','ok');
     }catch(e){ svcMsg('docMsg',e.message,'err'); }
+  }));
+  box.querySelectorAll('[data-doc-pending-other]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=b.dataset.docPendingOther;
+    const name=box.querySelector('[data-doc-pending-other-name="'+id+'"]').value.trim();
+    const category=box.querySelector('[data-doc-pending-other-cat="'+id+'"]').value;
+    if(!name){ svcMsg('docMsg','Write a name first.','err'); return; }
+    try{ await api('/api/documents/pending/'+id+'/other',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,category})});
+      await docLoad(); svcMsg('docMsg','Saved in '+category+' ✓','ok');
+    }catch(e){ svcMsg('docMsg',e.message,'err'); }
+  }));
+}
+function docRenderOther(){
+  const box=$('docOtherList'); if(!box) return;
+  const list=docData.other||[];
+  let html='<h4 class="svcSubHead">🗂 Other Documents: '+list.length+'</h4>';
+  if(!list.length) html+='<p class="svcTtNote" style="text-align:left">No other document saved yet.</p>';
+  html+=list.map(m=>'<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0"><b>'+docEsc(m.name||m.fileName)+'</b><br><small>'+docEsc(m.category||'Other Documents')+' • '+docEsc(m.fileName)+' • '+Math.max(1,Math.round((m.size||0)/1024))+' KB</small><div style="margin-top:6px"><button class="btn small" type="button" data-doc-view="'+m.id+'">👁 View</button> <button class="btn small" type="button" data-doc-print="'+m.id+'">🖨 Print</button> <button class="btn small" type="button" data-doc-download="'+m.id+'">⬇ Download</button> <button class="btn red small" type="button" data-doc-other-delete="'+m.id+'">🗑 Delete</button></div></div>').join('');
+  box.innerHTML=html;
+  box.querySelectorAll('[data-doc-view]').forEach(b=>b.addEventListener('click',()=>docFile(b.dataset.docView,'view')));
+  box.querySelectorAll('[data-doc-print]').forEach(b=>b.addEventListener('click',()=>docFile(b.dataset.docPrint,'print')));
+  box.querySelectorAll('[data-doc-download]').forEach(b=>b.addEventListener('click',()=>docFile(b.dataset.docDownload,'download')));
+  box.querySelectorAll('[data-doc-other-delete]').forEach(b=>b.addEventListener('click',async()=>{
+    if(!confirm('Delete this document?')) return;
+    try{ await api('/api/documents/other/'+b.dataset.docOtherDelete,{method:'DELETE'}); await docLoad(); svcMsg('docMsg','Document deleted.','ok'); }catch(e){ svcMsg('docMsg',e.message,'err'); }
   }));
 }
 // ---- Documents AI auto-adjust (free browser OCR, no paid API) ----
@@ -9819,10 +9846,12 @@ async function docAiCheckPending(){
 
 function docRenderChildren(){
   const box=$('docChildrenList'); if(!box) return;
-  const kids=docData.children||[]; const ready=kids.filter(c=>c.admissionReady); const waiting=kids.filter(c=>!c.admissionReady&&!c.admittedStudentId);
+  const kids=docData.children||[]; const ready=kids.filter(c=>c.admissionReady); const play=kids.filter(c=>c.playGroup); const waiting=kids.filter(c=>!c.admissionReady&&!c.playGroup&&!c.admittedStudentId);
   let html='';
-  html+='<h4 class="svcSubHead">✅ Admission Ready (Age 4+): '+ready.length+'</h4>';
+  html+='<h4 class="svcSubHead">✅ Ready to Admission (Age 4+): '+ready.length+'</h4>';
   html+=ready.length?ready.map(c=>'<div style="border:1px solid #bfe3bf;border-radius:10px;padding:10px;margin:8px 0"><b>'+docEsc(c.name)+'</b> — Father: '+docEsc(c.fatherName||'-')+'<br><small>DOB: '+docEsc(c.dob)+' • Age: '+c.ageYears+' years</small><div style="margin-top:6px"><button class="btn gold small" type="button" data-doc-admission="'+c.id+'">🎓 Admission</button> <button class="btn red small" type="button" data-doc-child-delete="'+c.id+'">🗑 Delete</button></div></div>').join(''):'<p class="svcTtNote" style="text-align:left">No child is age 4 yet.</p>';
+  html+='<h4 class="svcSubHead">🧸 Play Group (Age 3): '+play.length+'</h4>';
+  html+=play.length?play.map(c=>'<div style="border:1px solid #ffe1a8;background:#fffaf0;border-radius:10px;padding:10px;margin:8px 0"><b>'+docEsc(c.name)+'</b> — Father: '+docEsc(c.fatherName||'-')+'<br><small>DOB: '+docEsc(c.dob)+' • Age: 3 years • At age 4: Ready to Admission</small> <button class="btn red small" type="button" data-doc-child-delete="'+c.id+'">🗑 Delete</button></div>').join(''):'<p class="svcTtNote" style="text-align:left">No age 3 child yet.</p>';
   if(waiting.length){ html+='<h4 class="svcSubHead">⏳ Younger Children: '+waiting.length+'</h4>'+waiting.map(c=>'<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0"><b>'+docEsc(c.name)+'</b> — Father: '+docEsc(c.fatherName||'-')+'<br><small>DOB: '+docEsc(c.dob)+' • Age: '+(c.ageYears==null?'-':c.ageYears)+' years</small> <button class="btn red small" type="button" data-doc-child-delete="'+c.id+'">🗑 Delete</button></div>').join(''); }
   box.innerHTML=html;
   box.querySelectorAll('[data-doc-admission]').forEach(b=>b.addEventListener('click',()=>docAdmission(b.dataset.docAdmission)));
@@ -9852,7 +9881,7 @@ if($('docChildAdd')) $('docChildAdd').addEventListener('click',async()=>{
   if(!body.name||!body.dob){ svcMsg('docMsg','Child name and date of birth are required.','err'); return; }
   try{ await api('/api/documents/children',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     ['docChildName','docChildDob','docChildMother'].forEach(i=>$(i).value=''); $('docChildGender').value='';
-    await docLoad(); svcMsg('docMsg','Younger child saved ✓ At age 4, Admission Ready list will show this child.','ok');
+    await docLoad(); svcMsg('docMsg','Younger child saved ✓ Age 3 Play Group, age 4 Ready to Admission.','ok');
   }catch(e){ svcMsg('docMsg',e.message,'err'); }
 });
 
