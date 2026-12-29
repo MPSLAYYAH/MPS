@@ -3708,6 +3708,106 @@ app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
   res.json({ ok: true, profiles: clean });
 });
 
+
+// ---- Documents (Services, Principal only) ----
+// Student Photo, Father/Mother CNIC copy, B-Form copy saved as files in
+// DATA_DIR/student-documents; metadata + younger children in documents.json.
+// Binaries are NOT in Data Backup (only documents.json record is).
+const DOCUMENTS_FILE = path.join(DATA_DIR, 'documents.json');
+const DOCUMENTS_DIR = path.join(DATA_DIR, 'student-documents');
+const DOC_TYPES = ['photo','fatherCnic','motherCnic','bform'];
+function loadDocuments(){
+  try{ const p=JSON.parse(fs.readFileSync(DOCUMENTS_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {docs:p.docs||{},children:Array.isArray(p.children)?p.children:[]}; }catch(e){}
+  try{ const p=JSON.parse(fs.readFileSync(DOCUMENTS_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {docs:p.docs||{},children:Array.isArray(p.children)?p.children:[]}; }catch(e){}
+  return {docs:{},children:[]};
+}
+function saveDocuments(d){ fs.mkdirSync(DATA_DIR,{recursive:true}); saveJsonAtomic(DOCUMENTS_FILE,d); }
+function docAgeYears(dob){
+  const b=new Date(String(dob||'')+'T00:00:00Z'); if(isNaN(b)) return null;
+  const now=new Date(); let age=now.getUTCFullYear()-b.getUTCFullYear();
+  const m=now.getUTCMonth()-b.getUTCMonth();
+  if(m<0||(m===0&&now.getUTCDate()<b.getUTCDate())) age--;
+  return age;
+}
+function docPublicMeta(m){ return m?{id:m.id,fileName:m.fileName,mime:m.mime,size:m.size,uploadedAt:m.uploadedAt}:null; }
+app.get('/api/documents', requirePrincipal, (req,res)=>{
+  const store=loadDocuments(); const data=loadData();
+  const docs={};
+  for(const [sid,types] of Object.entries(store.docs)){ docs[sid]={}; for(const t of DOC_TYPES) if(types&&types[t]) docs[sid][t]=docPublicMeta(types[t]); }
+  const children=store.children.map(c=>{ const age=docAgeYears(c.dob); return {...c,ageYears:age,admissionReady:age!==null&&age>=4&&!c.admittedStudentId}; });
+  // One B-Form, many children: group students by father CNIC (else father name)
+  const famKey=s=>{ const d=String(s.fatherCnic||'').replace(/\D/g,''); return d.length===13?'cnic:'+d:'name:'+String(s.fatherName||'').trim().toLowerCase(); };
+  const families={};
+  for(const s of data.students){ const k=famKey(s); (families[k]=families[k]||[]).push({id:s.id,name:s.name,fatherName:s.fatherName,class:s.class,registrationNo:s.registrationNo,hasBForm:Boolean(store.docs[s.id]&&store.docs[s.id].bform)}); }
+  res.json({docs,children,families:Object.values(families).filter(f=>f.length>1||f[0].hasBForm)});
+});
+app.post('/api/documents/upload', requirePrincipal, (req,res)=>{
+  const {studentId,type,fileName,mime,dataBase64}=req.body||{};
+  if(!DOC_TYPES.includes(type)) return res.status(400).json({error:'Invalid document type.'});
+  const data=loadData(); const student=data.students.find(s=>s.id===studentId);
+  if(!student) return res.status(404).json({error:'Student not found.'});
+  const allowed={'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','application/pdf':'.pdf'};
+  if(!allowed[mime]) return res.status(400).json({error:'Only JPG, PNG, WebP image or PDF is allowed.'});
+  const buf=Buffer.from(String(dataBase64||''),'base64');
+  if(!buf.length) return res.status(400).json({error:'File is empty.'});
+  if(buf.length>8*1024*1024) return res.status(400).json({error:'File is too large. Maximum 8 MB.'});
+  const store=loadDocuments(); store.docs[studentId]=store.docs[studentId]||{};
+  const old=store.docs[studentId][type];
+  const id=crypto.randomUUID(); const stored=id+allowed[mime];
+  fs.mkdirSync(DOCUMENTS_DIR,{recursive:true});
+  fs.writeFileSync(path.join(DOCUMENTS_DIR,stored),buf);
+  store.docs[studentId][type]={id,stored,fileName:String(fileName||type+allowed[mime]).slice(0,120),mime,size:buf.length,uploadedAt:new Date().toISOString()};
+  saveDocuments(store);
+  if(old&&old.stored&&old.stored!==stored){
+    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored));
+    if(!stillUsed) try{fs.unlinkSync(path.join(DOCUMENTS_DIR,old.stored));}catch(e){}
+  }
+  res.status(201).json({ok:true,doc:docPublicMeta(store.docs[studentId][type])});
+});
+app.get('/api/documents/file/:docId', requirePrincipal, (req,res)=>{
+  const store=loadDocuments(); let found=null;
+  for(const types of Object.values(store.docs)) for(const m of Object.values(types||{})) if(m&&m.id===req.params.docId) found=m;
+  if(!found) return res.status(404).json({error:'Document not found.'});
+  const file=path.join(DOCUMENTS_DIR,path.basename(found.stored||''));
+  if(!fs.existsSync(file)) return res.status(404).json({error:'Document file is missing.'});
+  res.setHeader('Content-Type',found.mime||'application/octet-stream');
+  res.setHeader('Content-Disposition',(req.query.download?'attachment':'inline')+'; filename="'+String(found.fileName||'document').replace(/"/g,'')+'"');
+  res.setHeader('Cache-Control','no-store');
+  fs.createReadStream(file).pipe(res);
+});
+app.delete('/api/documents/:studentId/:type', requirePrincipal, (req,res)=>{
+  if(!DOC_TYPES.includes(req.params.type)) return res.status(400).json({error:'Invalid document type.'});
+  const store=loadDocuments(); const old=store.docs[req.params.studentId]&&store.docs[req.params.studentId][req.params.type];
+  if(old){ delete store.docs[req.params.studentId][req.params.type]; saveDocuments(store);
+    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored));
+    if(!stillUsed&&old.stored) try{fs.unlinkSync(path.join(DOCUMENTS_DIR,path.basename(old.stored)));}catch(e){}
+  }
+  res.json({ok:true});
+});
+app.post('/api/documents/children', requirePrincipal, (req,res)=>{
+  const b=req.body||{}; const name=String(b.name||'').trim(); const dob=String(b.dob||'').trim();
+  if(!name||!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return res.status(400).json({error:'Child name and date of birth are required.'});
+  const store=loadDocuments();
+  const child={id:crypto.randomUUID(),name,dob,fatherName:String(b.fatherName||'').trim(),motherName:String(b.motherName||'').trim(),gender:(b.gender==='Male'||b.gender==='Female')?b.gender:'',whatsappNumber:String(b.whatsappNumber||'').trim(),fatherCnic:String(b.fatherCnic||'').trim(),motherCnic:String(b.motherCnic||'').trim(),bformStudentId:String(b.bformStudentId||'').trim(),admittedStudentId:'',createdAt:new Date().toISOString()};
+  store.children.push(child); saveDocuments(store);
+  const age=docAgeYears(dob);
+  res.status(201).json({...child,ageYears:age,admissionReady:age!==null&&age>=4});
+});
+app.delete('/api/documents/children/:id', requirePrincipal, (req,res)=>{
+  const store=loadDocuments(); store.children=store.children.filter(c=>c.id!==req.params.id); saveDocuments(store); res.json({ok:true});
+});
+app.post('/api/documents/link-child', requirePrincipal, (req,res)=>{
+  const {childId,studentId}=req.body||{}; const store=loadDocuments(); const data=loadData();
+  const child=store.children.find(c=>c.id===childId); const student=data.students.find(s=>s.id===studentId);
+  if(!child||!student) return res.status(404).json({error:'Child or student not found.'});
+  child.admittedStudentId=studentId;
+  // Link saved family documents to the new student (same file, no re-upload).
+  const src=store.docs[child.bformStudentId]||{};
+  store.docs[studentId]=store.docs[studentId]||{};
+  for(const t of ['fatherCnic','motherCnic','bform']) if(src[t]&&!store.docs[studentId][t]) store.docs[studentId][t]={...src[t]};
+  saveDocuments(store); res.json({ok:true});
+});
+
 // ---- Data Backup (Principal only, 2026-12-24) ----
 // All record JSON files one hi backup file in download hoti are,
 // so that hosting of masla ho ya data ur jaye to Restore from all back
@@ -3723,7 +3823,7 @@ const BACKUP_RECORD_FILES = [
   'certificates.json', 'issued-documents.json', 'stock-register.json',
   'income-expense.json', 'income-statements.json', 'date-sheets.json',
   'report-cards.json', 'holidays.json',
-  'gallery.json', 'staff-profiles.json'
+  'gallery.json', 'staff-profiles.json', 'documents.json'
 ];
 function backupPakistanParts(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
