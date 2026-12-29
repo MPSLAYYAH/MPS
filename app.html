@@ -2052,7 +2052,11 @@
   </div>
   <div class="msg" id="payMsg" style="text-align:center"></div>
   <h3>📚 Saved Payment Records</h3>
-  <p class="payNote">Month-wise saved records. Click a month to see full details and print/delete options.</p>
+  <p class="payNote">Saved records stay closed below. Search a month, or press <b>Show Payment Records</b>, then click a month for details and print/delete options.</p>
+  <div class="svcBtnRow" style="justify-content:center;flex-wrap:wrap;gap:8px">
+    <input id="payRecordSearch" type="search" placeholder="Search month or year (e.g. December 2026)" style="min-width:240px;max-width:100%;padding:10px 12px;border:1px solid #c9d6c9;border-radius:10px;font-size:15px">
+    <button class="btn gold" id="payShowBtn" type="button">👁 Show Payment Records</button>
+  </div>
   <div class="payRecordList" id="payRecordList"></div>
 </section>
 </main>
@@ -4264,6 +4268,7 @@ function printPaymentData(calc, month){
 // ---- Saved payment records (month wise, server on save) ----
 let payRecords = [];
 let paySelectedMonth = '';
+let payListOpen = false;
 async function loadPaymentRecords(){
   if(appRole==='staff' || !$('payRecordList')) return;
   try{ payRecords = await api('/api/payments'); aiPayRecordsLoaded=true; }
@@ -4273,13 +4278,29 @@ async function loadPaymentRecords(){
 }
 function renderPaymentRecords(){
   const box=$('payRecordList'); if(!box) return;
+  const showBtn=$('payShowBtn'); if(showBtn) showBtn.textContent=payListOpen?'🙈 Hide Payment Records':'👁 Show Payment Records';
+  const q=(($('payRecordSearch')||{}).value||'').trim().toLowerCase();
   box.innerHTML='';
   if(!payRecords.length){
     const p=document.createElement('p'); p.className='payNote';
     p.textContent='No payment record saved yet. After Calculate, press Save Payment Record.';
     box.appendChild(p); return;
   }
-  payRecords.forEach(rec=>{
+  if(!payListOpen && !q){
+    const p=document.createElement('p'); p.className='payNote';
+    p.innerHTML='🔒 '+payRecords.length+' payment record(s) saved. Search a month above or press <b>Show Payment Records</b> to see them.';
+    box.appendChild(p); return;
+  }
+  const visible=q?payRecords.filter(rec=>{
+    const label=payMonthLabel(rec.month).toLowerCase();
+    return label.includes(q) || String(rec.month||'').toLowerCase().includes(q) || String(rec.total||'').includes(q.replace(/[^0-9]/g,'')||'\0');
+  }):payRecords;
+  if(!visible.length){
+    const p=document.createElement('p'); p.className='payNote';
+    p.textContent='No saved payment record found for this search.';
+    box.appendChild(p); return;
+  }
+  visible.forEach(rec=>{
     const card=document.createElement('div'); card.className='payRecord';
     const head=document.createElement('button'); head.type='button'; head.className='payRecordHead';
     const monthLabel=payMonthLabel(rec.month);
@@ -4336,10 +4357,11 @@ async function savePaymentRecord(){
       rows:calc.rows.map(r=>({class:r.cls,students:r.actual,paid:r.paid,rate:r.rate,amount:r.amount})),
       totalStudents:calc.totalStudents,totalPaid:calc.totalPaid,total:calc.total
     })});
-    paySelectedMonth=month;
+    paySelectedMonth='';
+    payListOpen=false;
+    const ps=$('payRecordSearch'); if(ps) ps.value='';
     $('payMsg').textContent=(d.updated?'Payment record updated: ':'Payment record saved: ')+payMonthLabel(month)+' — '+fmtRs(d.record.total)+'. PEF Payment income entry in the Income & Expense Register also '+(d.updated?'updated':'added')+'.';
     await loadPaymentRecords();
-    const list=$('payRecordList'); if(list) list.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){ $('payMsg').textContent='Could not save record: '+e.message; }
   finally{ btn.disabled=false; btn.textContent='💾 Save Payment Record'; }
 }
@@ -4348,7 +4370,9 @@ $('calculatePayment').addEventListener('click', ()=>{ payGenerated=true; renderP
 $('printPayment').addEventListener('click', printPaymentSheet);
 $('savePayment').addEventListener('click', savePaymentRecord);
 $('resetPayment').addEventListener('click', ()=>{ payCounts=null; payPaidManual={}; payGenerated=false; renderPayment(); $('payMsg').textContent='Students restored from app PEF data and Paid Students suggestion. Press Calculate Payment.'; });
-document.querySelector('nav button[data-tab="payment"]').addEventListener('click', ()=>{ payGenerated=false; renderPayment(); loadPaymentRecords(); });
+if($('payShowBtn')) $('payShowBtn').addEventListener('click',()=>{ payListOpen=!payListOpen; if(!payListOpen) paySelectedMonth=''; renderPaymentRecords(); });
+if($('payRecordSearch')) $('payRecordSearch').addEventListener('input',()=>{ paySelectedMonth=''; renderPaymentRecords(); });
+document.querySelector('nav button[data-tab="payment"]').addEventListener('click', ()=>{ payGenerated=false; payListOpen=false; paySelectedMonth=''; const ps=$('payRecordSearch'); if(ps) ps.value=''; renderPayment(); loadPaymentRecords(); });
 
 // ---- AI Notice Writer (AI istemal only Notice in) ----
 // Roman Urdu -> Urdu script (your message Urdu in ready karne of liye)
