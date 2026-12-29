@@ -34,13 +34,16 @@ function pinMatches(pin, expected) {
 }
 // ---- Forgot PIN: Email OTP (Principal ki pasand 2026-12-28, muft) ----
 // PIN screen par Forgot PIN -> Principal/Staff choose -> 6 digit OTP
-// school email mps.lyh@gmail.com par SMTP se jata hai -> OTP sahi ho to
+// school email mps.lyh@gmail.com par jata hai -> OTP sahi ho to
 // New PIN + Confirm PIN -> naya PIN DATA_DIR/pin-store.json mein sirf
 // scrypt hash ki surat mein mehfooz, purana PIN (env wala bhi) band.
 // OTP kabhi plain save/log nahi hota: hash, 10 minute expiry, 5 ghalat
-// koshish par khatam, dobara bhejna 60 second baad. SMTP setup Railway
-// Variables mein: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (Gmail
-// App Password). Setup na ho to saaf message, jhooti kamyabi nahi.
+// koshish par khatam, dobara bhejna 60 second baad. Railway par Gmail
+// SMTP port 587 aur 465 dono ETIMEDOUT hue, is liye pehla rasta Brevo
+// HTTPS API hai: Railway Variables mein BREVO_API_KEY, aur verified
+// sender ke liye BREVO_SENDER_EMAIL (na ho to school email). Brevo key
+// na ho to purana SMTP setup fallback hai: SMTP_HOST, SMTP_PORT,
+// SMTP_USER, SMTP_PASS. Setup na ho to saaf message, jhooti kamyabi nahi.
 // pin-store.json Data Backup mein shamil NAHI (whitelist mein nahi hai).
 const PIN_STORE_FILE = path.join(DATA_DIR, 'pin-store.json');
 const OTP_EMAIL = 'mps.lyh@gmail.com';
@@ -103,7 +106,72 @@ function smtpConfig() {
     from: (process.env.SMTP_FROM || '').trim() || user
   };
 }
+function brevoConfig() {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  if (!apiKey) return null;
+  return {
+    apiKey,
+    senderEmail: (process.env.BREVO_SENDER_EMAIL || '').trim() || OTP_EMAIL,
+    // Sirf test/mock ke liye override; aam halat mein Brevo ka asal
+    // HTTPS endpoint hi istemal hota hai.
+    apiUrl: (process.env.BREVO_API_URL || '').trim() || 'https://api.brevo.com/v3/smtp/email'
+  };
+}
+function emailOtpConfigured() {
+  return Boolean(brevoConfig() || smtpConfig());
+}
 async function sendOtpEmail(role, otp) {
+  const roleName = role === 'staff' ? 'Staff' : 'Principal';
+  const subject = 'MPS App ' + roleName + ' PIN Reset Code';
+  const text = 'Assalam-o-Alaikum,\n\nYour MPS App ' + roleName + ' PIN reset code is: ' + otp +
+    '\n\nThis code will expire in 10 minutes. If you did not ask for this code, please ignore this email.\n\nMadina Public School';
+
+  // Pehla rasta Brevo HTTPS API: Railway SMTP timeout se bachta hai.
+  const brevo = brevoConfig();
+  if (brevo) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let response;
+    try {
+      response = await fetch(brevo.apiUrl, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'api-key': brevo.apiKey
+        },
+        body: JSON.stringify({
+          sender: { name: 'Madina Public School', email: brevo.senderEmail },
+          to: [{ email: OTP_EMAIL }],
+          subject,
+          textContent: text
+        }),
+        signal: controller.signal
+      });
+    } catch (e) {
+      const err = new Error(e && e.name === 'AbortError'
+        ? 'Brevo API request timed out'
+        : 'Brevo API request failed: ' + String((e && e.message) || e || 'Unknown error'));
+      err.code = e && e.name === 'AbortError' ? 'BREVO_TIMEOUT' : 'BREVO_REQUEST_FAILED';
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const data = await response.json();
+        detail = [data && data.code, data && data.message].filter(Boolean).join(' ');
+      } catch (e) {}
+      const err = new Error('Brevo API error ' + response.status + (detail ? ': ' + detail : ''));
+      err.code = 'BREVO_' + response.status;
+      err.responseCode = response.status;
+      throw err;
+    }
+    return true;
+  }
+
+  // Brevo key na ho to purana SMTP setup fallback hai.
   const cfg = smtpConfig();
   if (!cfg) return false;
   const transporter = nodemailer.createTransport({
@@ -112,13 +180,11 @@ async function sendOtpEmail(role, otp) {
     auth: { user: cfg.user, pass: cfg.pass },
     connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 15000
   });
-  const roleName = role === 'staff' ? 'Staff' : 'Principal';
   await transporter.sendMail({
     from: cfg.from,
     to: OTP_EMAIL,
-    subject: 'MPS App ' + roleName + ' PIN Reset Code',
-    text: 'Assalam-o-Alaikum,\n\nYour MPS App ' + roleName + ' PIN reset code is: ' + otp +
-      '\n\nThis code will expire in 10 minutes. If you did not ask for this code, please ignore this email.\n\nMadina Public School'
+    subject,
+    text
   });
   return true;
 }
@@ -511,7 +577,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true, school: 'Madina Public
 // Is a PIN configured? (does not reveal the PIN)
 app.get('/api/auth-status', (req, res) => res.json({
   pinSet: pinIsSet('principal'), staffPinSet: pinIsSet('staff'),
-  emailOtpSet: Boolean(smtpConfig())
+  emailOtpSet: emailOtpConfigured()
 }));
 
 // POST /api/login { pin } -> { token }  (token is random, not the PIN)
@@ -535,8 +601,8 @@ app.post('/api/login', (req, res) => {
 // Email setup na ho to 503 saaf message; OTP bheje baghair kamyabi nahi.
 app.post('/api/forgot-pin', async (req, res) => {
   const role = req.body && req.body.role === 'staff' ? 'staff' : 'principal';
-  if (!smtpConfig()) {
-    return res.status(503).json({ error: 'Email setup pending. OTP email is not set up yet. Please set SMTP in Railway Variables.' });
+  if (!emailOtpConfigured()) {
+    return res.status(503).json({ error: 'Email setup pending. OTP email is not set up yet. Please set BREVO_API_KEY or SMTP in Railway Variables.' });
   }
   const now = Date.now();
   const last = otpLastSent.get(role) || 0;
@@ -549,11 +615,12 @@ app.post('/api/forgot-pin', async (req, res) => {
     await sendOtpEmail(role, otp);
   } catch (e) {
     // Railway logs mein asal wajah dikhe (auth fail / connection waghera)
-    // taake masla pakra ja sake. Password aur OTP kabhi log nahi hote:
+    // taake masla pakra ja sake. Key, password aur OTP kabhi log nahi hote:
     // message mein aa bhi jayein to pehle chhupa diye jate hain.
     let mailError = String((e && e.message) || e || 'Unknown mail error');
     const passRaw = process.env.SMTP_PASS || '';
-    [otp, passRaw, passRaw.replace(/\s+/g, '')].forEach((secret) => {
+    const brevoKey = (process.env.BREVO_API_KEY || '').trim();
+    [otp, brevoKey, passRaw, passRaw.replace(/\s+/g, '')].forEach((secret) => {
       if (secret) mailError = mailError.split(secret).join('[hidden]');
     });
     console.error('OTP email send failed:', (e && e.code) || 'NO_CODE',
