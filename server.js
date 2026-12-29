@@ -3717,9 +3717,9 @@ const DOCUMENTS_FILE = path.join(DATA_DIR, 'documents.json');
 const DOCUMENTS_DIR = path.join(DATA_DIR, 'student-documents');
 const DOC_TYPES = ['photo','fatherCnic','motherCnic','bform'];
 function loadDocuments(){
-  try{ const p=JSON.parse(fs.readFileSync(DOCUMENTS_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {docs:p.docs||{},children:Array.isArray(p.children)?p.children:[]}; }catch(e){}
-  try{ const p=JSON.parse(fs.readFileSync(DOCUMENTS_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {docs:p.docs||{},children:Array.isArray(p.children)?p.children:[]}; }catch(e){}
-  return {docs:{},children:[]};
+  try{ const p=JSON.parse(fs.readFileSync(DOCUMENTS_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {docs:p.docs||{},children:Array.isArray(p.children)?p.children:[],pending:Array.isArray(p.pending)?p.pending:[]}; }catch(e){}
+  try{ const p=JSON.parse(fs.readFileSync(DOCUMENTS_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {docs:p.docs||{},children:Array.isArray(p.children)?p.children:[],pending:Array.isArray(p.pending)?p.pending:[]}; }catch(e){}
+  return {docs:{},children:[],pending:[]};
 }
 function saveDocuments(d){ fs.mkdirSync(DATA_DIR,{recursive:true}); saveJsonAtomic(DOCUMENTS_FILE,d); }
 function docAgeYears(dob){
@@ -3739,7 +3739,7 @@ app.get('/api/documents', requirePrincipal, (req,res)=>{
   const famKey=s=>{ const d=String(s.fatherCnic||'').replace(/\D/g,''); return d.length===13?'cnic:'+d:'name:'+String(s.fatherName||'').trim().toLowerCase(); };
   const families={};
   for(const s of data.students){ const k=famKey(s); (families[k]=families[k]||[]).push({id:s.id,name:s.name,fatherName:s.fatherName,class:s.class,registrationNo:s.registrationNo,hasBForm:Boolean(store.docs[s.id]&&store.docs[s.id].bform)}); }
-  res.json({docs,children,families:Object.values(families).filter(f=>f.length>1||f[0].hasBForm)});
+  res.json({docs,children,pending:(store.pending||[]).map(docPublicMeta),families:Object.values(families).filter(f=>f.length>1||f[0].hasBForm)});
 });
 app.post('/api/documents/upload', requirePrincipal, (req,res)=>{
   const {studentId,type,fileName,mime,dataBase64}=req.body||{};
@@ -3759,7 +3759,7 @@ app.post('/api/documents/upload', requirePrincipal, (req,res)=>{
   store.docs[studentId][type]={id,stored,fileName:String(fileName||type+allowed[mime]).slice(0,120),mime,size:buf.length,uploadedAt:new Date().toISOString()};
   saveDocuments(store);
   if(old&&old.stored&&old.stored!==stored){
-    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored));
+    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored))||(store.pending||[]).some(m=>m&&m.stored===old.stored);
     if(!stillUsed) try{fs.unlinkSync(path.join(DOCUMENTS_DIR,old.stored));}catch(e){}
   }
   res.status(201).json({ok:true,doc:docPublicMeta(store.docs[studentId][type])});
@@ -3767,6 +3767,7 @@ app.post('/api/documents/upload', requirePrincipal, (req,res)=>{
 app.get('/api/documents/file/:docId', requirePrincipal, (req,res)=>{
   const store=loadDocuments(); let found=null;
   for(const types of Object.values(store.docs)) for(const m of Object.values(types||{})) if(m&&m.id===req.params.docId) found=m;
+  if(!found) found=(store.pending||[]).find(m=>m&&m.id===req.params.docId)||null;
   if(!found) return res.status(404).json({error:'Document not found.'});
   const file=path.join(DOCUMENTS_DIR,path.basename(found.stored||''));
   if(!fs.existsSync(file)) return res.status(404).json({error:'Document file is missing.'});
@@ -3775,15 +3776,59 @@ app.get('/api/documents/file/:docId', requirePrincipal, (req,res)=>{
   res.setHeader('Cache-Control','no-store');
   fs.createReadStream(file).pipe(res);
 });
+app.post('/api/documents/pending/upload', requirePrincipal, (req,res)=>{
+  const {fileName,mime,dataBase64}=req.body||{};
+  const allowed={'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','application/pdf':'.pdf'};
+  if(!allowed[mime]) return res.status(400).json({error:'Only JPG, PNG, WebP image or PDF is allowed.'});
+  const buf=Buffer.from(String(dataBase64||''),'base64');
+  if(!buf.length) return res.status(400).json({error:'File is empty.'});
+  if(buf.length>8*1024*1024) return res.status(400).json({error:'File is too large. Maximum 8 MB.'});
+  const store=loadDocuments(); store.pending=store.pending||[];
+  const id=crypto.randomUUID(); const stored=id+allowed[mime];
+  fs.mkdirSync(DOCUMENTS_DIR,{recursive:true});
+  fs.writeFileSync(path.join(DOCUMENTS_DIR,stored),buf);
+  const meta={id,stored,fileName:String(fileName||'document'+allowed[mime]).slice(0,120),mime,size:buf.length,uploadedAt:new Date().toISOString()};
+  store.pending.push(meta); saveDocuments(store);
+  res.status(201).json({ok:true,doc:docPublicMeta(meta),pendingCount:store.pending.length});
+});
+app.post('/api/documents/pending/:id/assign', requirePrincipal, (req,res)=>{
+  const {studentId,type}=req.body||{};
+  if(!DOC_TYPES.includes(type)) return res.status(400).json({error:'Select document type.'});
+  const data=loadData(); const student=data.students.find(s=>s.id===studentId);
+  if(!student) return res.status(404).json({error:'Select a student.'});
+  const store=loadDocuments(); store.pending=store.pending||[];
+  const idx=store.pending.findIndex(m=>m&&m.id===req.params.id);
+  if(idx<0) return res.status(404).json({error:'Pending file not found.'});
+  const meta=store.pending[idx];
+  store.docs[studentId]=store.docs[studentId]||{};
+  const old=store.docs[studentId][type];
+  store.docs[studentId][type]={...meta};
+  store.pending.splice(idx,1); saveDocuments(store);
+  if(old&&old.stored&&old.stored!==meta.stored){
+    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored))||store.pending.some(m=>m&&m.stored===old.stored);
+    if(!stillUsed) try{fs.unlinkSync(path.join(DOCUMENTS_DIR,path.basename(old.stored)));}catch(e){}
+  }
+  res.json({ok:true,pendingCount:store.pending.length});
+});
+app.delete('/api/documents/pending/:id', requirePrincipal, (req,res)=>{
+  const store=loadDocuments(); store.pending=store.pending||[];
+  const idx=store.pending.findIndex(m=>m&&m.id===req.params.id);
+  if(idx>=0){ const old=store.pending[idx]; store.pending.splice(idx,1); saveDocuments(store);
+    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored))||store.pending.some(m=>m&&m.stored===old.stored);
+    if(!stillUsed&&old.stored) try{fs.unlinkSync(path.join(DOCUMENTS_DIR,path.basename(old.stored)));}catch(e){}
+  }
+  res.json({ok:true,pendingCount:store.pending.length});
+});
 app.delete('/api/documents/:studentId/:type', requirePrincipal, (req,res)=>{
   if(!DOC_TYPES.includes(req.params.type)) return res.status(400).json({error:'Invalid document type.'});
   const store=loadDocuments(); const old=store.docs[req.params.studentId]&&store.docs[req.params.studentId][req.params.type];
   if(old){ delete store.docs[req.params.studentId][req.params.type]; saveDocuments(store);
-    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored));
+    const stillUsed=Object.values(store.docs).some(types=>Object.values(types||{}).some(m=>m&&m.stored===old.stored))||(store.pending||[]).some(m=>m&&m.stored===old.stored);
     if(!stillUsed&&old.stored) try{fs.unlinkSync(path.join(DOCUMENTS_DIR,path.basename(old.stored)));}catch(e){}
   }
   res.json({ok:true});
 });
+
 app.post('/api/documents/children', requirePrincipal, (req,res)=>{
   const b=req.body||{}; const name=String(b.name||'').trim(); const dob=String(b.dob||'').trim();
   if(!name||!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return res.status(400).json({error:'Child name and date of birth are required.'});
