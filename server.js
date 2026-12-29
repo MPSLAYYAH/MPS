@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 let nodemailer = null;
 try { nodemailer = require('nodemailer'); } catch (e) { nodemailer = null; }
 
@@ -3712,7 +3713,7 @@ app.put('/api/staff-profiles', requirePrincipal, (req, res) => {
 // ---- Documents (Services, Principal only) ----
 // Student Photo, Father/Mother CNIC copy, B-Form copy saved as files in
 // DATA_DIR/student-documents; metadata + younger children in documents.json.
-// Binaries are NOT in Data Backup (only documents.json record is).
+// Full Data Backup ZIP includes these files with the records.
 const DOCUMENTS_FILE = path.join(DATA_DIR, 'documents.json');
 const DOCUMENTS_DIR = path.join(DATA_DIR, 'student-documents');
 const DOC_TYPES = ['photo','fatherCnic','motherCnic','bform'];
@@ -3879,7 +3880,7 @@ app.post('/api/documents/link-child', requirePrincipal, (req,res)=>{
 // metadata (class, subject, date) in old-papers.json. AI adjust on the
 // client reads file name / PDF text and sends class+subject+date here;
 // unclear papers are saved in class "Others" for manual adjust.
-// Binaries are NOT in Data Backup (only old-papers.json record is).
+// Full Data Backup ZIP includes these files with the records.
 const PAPERS_FILE = path.join(DATA_DIR, 'old-papers.json');
 const PAPERS_DIR = path.join(DATA_DIR, 'old-papers');
 const PAPER_CLASSES = [...CLASSES, 'Others'];
@@ -3944,22 +3945,102 @@ app.delete('/api/old-papers/:id', requirePrincipal, (req,res)=>{
   res.json({ok:true,count:store.papers.length});
 });
 
+// ---- Important Documents (Services, Principal only) ----
+// School licence, building, health, staff and other important school
+// documents (image/PDF) saved as files in DATA_DIR/important-documents;
+// metadata (name, category, date, expiry date, note) in
+// important-documents.json. Full Data Backup ZIP includes these files.
+const IMPORTANT_FILE = path.join(DATA_DIR, 'important-documents.json');
+const IMPORTANT_DIR = path.join(DATA_DIR, 'important-documents');
+const IMPORTANT_CATEGORIES = ['School Licence','Building','Health','Staff','PEF','Board / Exam','Bank','Other'];
+function loadImportant(){
+  try{ const p=JSON.parse(fs.readFileSync(IMPORTANT_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {documents:Array.isArray(p.documents)?p.documents:[]}; }catch(e){}
+  try{ const p=JSON.parse(fs.readFileSync(IMPORTANT_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {documents:Array.isArray(p.documents)?p.documents:[]}; }catch(e){}
+  return {documents:[]};
+}
+function saveImportant(d){ fs.mkdirSync(DATA_DIR,{recursive:true}); saveJsonAtomic(IMPORTANT_FILE,d); }
+function importantCleanCategory(v){ const c=String(v||'').trim(); return IMPORTANT_CATEGORIES.includes(c)?c:'Other'; }
+function importantCleanDate(v){ const d=String(v||'').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d))?d:''; }
+function importantPublicMeta(m){ return m?{id:m.id,name:m.name||'',category:m.category||'Other',date:m.date||'',expiryDate:m.expiryDate||'',note:m.note||'',fileName:m.fileName,mime:m.mime,size:m.size,uploadedAt:m.uploadedAt}:null; }
+app.get('/api/important-documents', requirePrincipal, (req,res)=>{
+  const store=loadImportant();
+  res.json({documents:store.documents.map(importantPublicMeta),categories:IMPORTANT_CATEGORIES});
+});
+app.post('/api/important-documents/upload', requirePrincipal, (req,res)=>{
+  const {name,category,date,expiryDate,note,fileName,mime,dataBase64}=req.body||{};
+  const allowed={'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'};
+  if(!allowed[mime]) return res.status(400).json({error:'Only PDF, JPG, PNG or WebP document is allowed.'});
+  const buf=Buffer.from(String(dataBase64||''),'base64');
+  if(!buf.length) return res.status(400).json({error:'File is empty.'});
+  if(buf.length>25*1024*1024) return res.status(400).json({error:'File is too large. Maximum 25 MB.'});
+  const cleanDate=importantCleanDate(date), cleanExpiry=importantCleanDate(expiryDate);
+  if(date&&!cleanDate) return res.status(400).json({error:'Document date is not correct.'});
+  if(expiryDate&&!cleanExpiry) return res.status(400).json({error:'Expiry date is not correct.'});
+  if(cleanDate&&cleanExpiry&&cleanExpiry<cleanDate) return res.status(400).json({error:'Expiry date cannot be before the document date.'});
+  const store=loadImportant();
+  const id=crypto.randomUUID(); const stored=id+allowed[mime];
+  fs.mkdirSync(IMPORTANT_DIR,{recursive:true});
+  fs.writeFileSync(path.join(IMPORTANT_DIR,stored),buf);
+  const cleanName=String(fileName||'document'+allowed[mime]).slice(0,140);
+  const meta={id,stored,name:String(name||'').trim().slice(0,140)||cleanName.replace(/\.[^.]+$/,'').slice(0,140),category:importantCleanCategory(category),date:cleanDate,expiryDate:cleanExpiry,note:String(note||'').trim().slice(0,300),fileName:cleanName,mime,size:buf.length,uploadedAt:new Date().toISOString()};
+  store.documents.unshift(meta); saveImportant(store);
+  res.status(201).json({ok:true,document:importantPublicMeta(meta),count:store.documents.length});
+});
+app.put('/api/important-documents/:id', requirePrincipal, (req,res)=>{
+  const store=loadImportant();
+  const meta=store.documents.find(m=>m&&m.id===req.params.id);
+  if(!meta) return res.status(404).json({error:'Document not found.'});
+  const b=req.body||{};
+  const next={...meta};
+  if(b.name!==undefined){ if(!String(b.name).trim()) return res.status(400).json({error:'Document name is required.'}); next.name=String(b.name).trim().slice(0,140); }
+  if(b.category!==undefined) next.category=importantCleanCategory(b.category);
+  if(b.date!==undefined){ next.date=importantCleanDate(b.date); if(b.date&&!next.date) return res.status(400).json({error:'Document date is not correct.'}); }
+  if(b.expiryDate!==undefined){ next.expiryDate=importantCleanDate(b.expiryDate); if(b.expiryDate&&!next.expiryDate) return res.status(400).json({error:'Expiry date is not correct.'}); }
+  if(b.note!==undefined) next.note=String(b.note||'').trim().slice(0,300);
+  if(next.date&&next.expiryDate&&next.expiryDate<next.date) return res.status(400).json({error:'Expiry date cannot be before the document date.'});
+  Object.assign(meta,next); saveImportant(store);
+  res.json({ok:true,document:importantPublicMeta(meta)});
+});
+app.get('/api/important-documents/file/:id', requirePrincipal, (req,res)=>{
+  const store=loadImportant();
+  const found=store.documents.find(m=>m&&m.id===req.params.id)||null;
+  if(!found) return res.status(404).json({error:'Document not found.'});
+  const file=path.join(IMPORTANT_DIR,path.basename(found.stored||''));
+  if(!fs.existsSync(file)) return res.status(404).json({error:'Document file is missing.'});
+  res.setHeader('Content-Type',found.mime||'application/octet-stream');
+  res.setHeader('Content-Disposition',(req.query.download?'attachment':'inline')+'; filename="'+String(found.fileName||'document').replace(/"/g,'')+'"');
+  res.setHeader('Cache-Control','no-store');
+  fs.createReadStream(file).pipe(res);
+});
+app.delete('/api/important-documents/:id', requirePrincipal, (req,res)=>{
+  const store=loadImportant();
+  const idx=store.documents.findIndex(m=>m&&m.id===req.params.id);
+  if(idx>=0){ const old=store.documents[idx]; store.documents.splice(idx,1); saveImportant(store);
+    if(old.stored) try{fs.unlinkSync(path.join(IMPORTANT_DIR,path.basename(old.stored)));}catch(e){}
+  }
+  res.json({ok:true,count:store.documents.length});
+});
+
 // ---- Data Backup (Principal only, 2026-12-24) ----
-// All record JSON files one hi backup file in download hoti are,
-// so that hosting of masla ho ya data ur jaye to Restore from all back
-// aa jaye. PIN/password/secret, staff selfies and gallery/upload
-// photos backup in kabhi not jatein; only record data jata is.
+// Full backup: all record JSON files plus the actual student
+// document files, old paper files and important document files
+// download in one ZIP, so Restore
+// brings everything back. PIN/password/secret, staff selfies and
+// gallery/upload photos are never included.
 const BACKUP_META_FILE = path.join(DATA_DIR, 'backup-meta.json');
-// Only yehi record files backup/restore ho can are (whitelist).
-// gallery.json / staff-profiles.json website of record are, therefore
-// shamil are; un of photos (uploads) binary are, shamil not.
+// Only these record files can be backed up/restored (whitelist).
+// gallery.json / staff-profiles.json are website records; their
+// photos (uploads) are not included. Student document files and
+// old paper files and important document files ARE included in
+// the full backup ZIP.
 const BACKUP_RECORD_FILES = [
   'data.json', 'booklet.json', 'booklet-previous.json', 'booklet-backup.json',
   'payments.json', 'staff-salary.json', 'result-settings.json', 'timetable.json',
   'certificates.json', 'issued-documents.json', 'stock-register.json',
   'income-expense.json', 'income-statements.json', 'date-sheets.json',
   'report-cards.json', 'holidays.json',
-  'gallery.json', 'staff-profiles.json', 'documents.json', 'old-papers.json'
+  'gallery.json', 'staff-profiles.json', 'documents.json', 'old-papers.json',
+  'important-documents.json'
 ];
 function backupPakistanParts(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -4005,7 +4086,39 @@ app.get('/api/data-backup/status', requirePrincipal, (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ ok: true, lastBackupAt: loadBackupMeta().lastBackupAt });
 });
-app.get('/api/data-backup/download', requirePrincipal, (req, res) => {
+// ---- Full backup ZIP (records + document/paper files) ----
+// ZIP is written with the store method (no compression; JPG/PDF files
+// are already compressed) using only Node built-ins, so no new package
+// is needed. Restore accepts this ZIP and the old records-only JSON.
+const BACKUP_BINARY_DIRS = [
+  { key: 'documentFiles', zipDir: 'files/student-documents', dir: DOCUMENTS_DIR },
+  { key: 'paperFiles', zipDir: 'files/old-papers', dir: PAPERS_DIR },
+  { key: 'importantFiles', zipDir: 'files/important-documents', dir: IMPORTANT_DIR }
+];
+const BACKUP_BINARY_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(jpg|jpeg|png|webp|pdf)$/i;
+const CRC32_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c;
+  }
+  return t;
+})();
+function crc32Update(crc, buf) {
+  let c = crc ^ -1;
+  for (let i = 0; i < buf.length; i++) c = (c >>> 8) ^ CRC32_TABLE[(c ^ buf[i]) & 0xFF];
+  return c ^ -1;
+}
+function zipDosDateTime(date) {
+  const d = new Date(date);
+  const year = Math.min(2107, Math.max(1980, d.getFullYear()));
+  return {
+    time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
+    date: ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+  };
+}
+function collectBackupRecords() {
   const files = {};
   const skippedFiles = [];
   const removedSecretKeys = new Set();
@@ -4020,78 +4133,343 @@ app.get('/api/data-backup/download', requirePrincipal, (req, res) => {
     if (parsed === null || typeof parsed !== 'object') { skippedFiles.push(name); continue; }
     files[name] = backupStripSecrets(parsed, removedSecretKeys);
   }
+  return { files, skippedFiles };
+}
+function collectBackupBinaryFiles() {
+  const entries = [];
+  const counts = {};
+  const skipped = [];
+  for (const spec of BACKUP_BINARY_DIRS) {
+    counts[spec.key] = 0;
+    let names = [];
+    try { names = fs.readdirSync(spec.dir).sort(); } catch (e) { names = []; }
+    for (const name of names) {
+      const full = path.join(spec.dir, name);
+      let st = null;
+      try { st = fs.statSync(full); } catch (e) {}
+      if (!st || !st.isFile()) continue;
+      if (!BACKUP_BINARY_NAME.test(name) || st.size >= 0xFFFFFFFF) { skipped.push(spec.zipDir + '/' + name); continue; }
+      entries.push({ zipName: spec.zipDir + '/' + name, filePath: full, size: st.size, mtime: st.mtime });
+      counts[spec.key]++;
+    }
+  }
+  return { entries, counts, skipped };
+}
+async function zipWriteEntry(res, central, state, zipName, source) {
+  const nameBuf = Buffer.from(zipName, 'utf8');
+  const dt = zipDosDateTime(source.mtime || new Date());
+  const offset = state.offset;
+  const head = Buffer.alloc(30);
+  head.writeUInt32LE(0x04034b50, 0);
+  head.writeUInt16LE(20, 4);
+  head.writeUInt16LE(0x0808, 6); // UTF-8 names + data descriptor
+  head.writeUInt16LE(0, 8); // store
+  head.writeUInt16LE(dt.time, 10);
+  head.writeUInt16LE(dt.date, 12);
+  head.writeUInt16LE(nameBuf.length, 26);
+  res.write(head); res.write(nameBuf);
+  state.offset += head.length + nameBuf.length;
+  let crc = 0;
+  let size = 0;
+  const writeChunk = (chunk) => {
+    crc = crc32Update(crc, chunk);
+    size += chunk.length;
+    state.offset += chunk.length;
+    return res.write(chunk);
+  };
+  if (source.buffer) {
+    if (!writeChunk(source.buffer)) await new Promise(r => res.once('drain', r));
+  } else {
+    for await (const chunk of fs.createReadStream(source.filePath)) {
+      if (!writeChunk(chunk)) await new Promise(r => res.once('drain', r));
+    }
+  }
+  const desc = Buffer.alloc(16);
+  desc.writeUInt32LE(0x08074b50, 0);
+  desc.writeUInt32LE(crc >>> 0, 4);
+  desc.writeUInt32LE(size, 8);
+  desc.writeUInt32LE(size, 12);
+  res.write(desc);
+  state.offset += desc.length;
+  central.push({ nameBuf, dt, crc: crc >>> 0, size, offset });
+}
+function zipWriteCentral(res, central, state) {
+  const centralStart = state.offset;
+  for (const e of central) {
+    const head = Buffer.alloc(46);
+    head.writeUInt32LE(0x02014b50, 0);
+    head.writeUInt16LE(20, 4);
+    head.writeUInt16LE(20, 6);
+    head.writeUInt16LE(0x0808, 8);
+    head.writeUInt16LE(0, 10);
+    head.writeUInt16LE(e.dt.time, 12);
+    head.writeUInt16LE(e.dt.date, 14);
+    head.writeUInt32LE(e.crc, 16);
+    head.writeUInt32LE(e.size, 20);
+    head.writeUInt32LE(e.size, 24);
+    head.writeUInt16LE(e.nameBuf.length, 28);
+    head.writeUInt32LE(e.offset, 42);
+    res.write(head); res.write(e.nameBuf);
+    state.offset += head.length + e.nameBuf.length;
+  }
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(central.length, 8);
+  end.writeUInt16LE(central.length, 10);
+  end.writeUInt32LE(state.offset - centralStart, 12);
+  end.writeUInt32LE(centralStart, 16);
+  res.write(end);
+}
+app.get('/api/data-backup/download', requirePrincipal, async (req, res) => {
+  const { files, skippedFiles } = collectBackupRecords();
+  const binary = collectBackupBinaryFiles();
   const now = new Date();
   const wrapper = {
     app: 'Madina Public School MPS App',
     type: 'mps-backup',
-    version: 1,
+    version: 2,
+    fullBackup: true,
     createdAt: now.toISOString(),
     school: 'Madina Public School',
+    binaryCounts: binary.counts,
     files
   };
   if (skippedFiles.length) wrapper.skippedFiles = skippedFiles;
-  saveBackupMeta(wrapper.createdAt);
+  if (binary.skipped.length) wrapper.skippedBinaryFiles = binary.skipped;
   res.set('Cache-Control', 'no-store');
-  res.set('Content-Type', 'application/json; charset=utf-8');
+  res.set('Content-Type', 'application/zip');
   res.set('Content-Disposition',
-    'attachment; filename="madina-school-backup-' + backupPakistanParts(now).date + '.json"');
-  res.send(JSON.stringify(wrapper, null, 2));
+    'attachment; filename="madina-school-full-backup-' + backupPakistanParts(now).date + '.zip"');
+  const central = [];
+  const state = { offset: 0 };
+  try {
+    await zipWriteEntry(res, central, state, 'backup.json',
+      { buffer: Buffer.from(JSON.stringify(wrapper, null, 2), 'utf8'), mtime: now });
+    for (const entry of binary.entries) await zipWriteEntry(res, central, state, entry.zipName, entry);
+    zipWriteCentral(res, central, state);
+    res.end();
+    saveBackupMeta(wrapper.createdAt);
+  } catch (e) {
+    console.error('Full backup download error:', e && e.message);
+    try { res.destroy(); } catch (e2) {}
+  }
 });
-app.post('/api/data-backup/restore', requirePrincipal, (req, res) => {
-  const body = req.body;
-  const bad = (msg) => res.status(400).json({ error: msg });
+function parseBackupZip(buf) {
+  const bad = (msg) => { const e = new Error(msg); e.backupBad = true; throw e; };
+  if (!Buffer.isBuffer(buf) || buf.length < 22) bad('This is not a correct backup ZIP file. Nothing was changed.');
+  let eocd = -1;
+  const minPos = Math.max(0, buf.length - 22 - 65536);
+  for (let i = buf.length - 22; i >= minPos; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) bad('This is not a correct backup ZIP file. Nothing was changed.');
+  const count = buf.readUInt16LE(eocd + 10);
+  const centralSize = buf.readUInt32LE(eocd + 12);
+  const centralOffset = buf.readUInt32LE(eocd + 16);
+  if (count > 20000 || centralOffset + centralSize > buf.length)
+    bad('This backup ZIP file is damaged. Nothing was changed.');
+  const entries = [];
+  let pos = centralOffset;
+  let totalUncompressed = 0;
+  for (let n = 0; n < count; n++) {
+    if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50)
+      bad('This backup ZIP file is damaged. Nothing was changed.');
+    const method = buf.readUInt16LE(pos + 10);
+    const crc = buf.readUInt32LE(pos + 16);
+    const compSize = buf.readUInt32LE(pos + 20);
+    const size = buf.readUInt32LE(pos + 24);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const localOffset = buf.readUInt32LE(pos + 42);
+    const name = buf.toString('utf8', pos + 46, pos + 46 + nameLen);
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith('/')) continue;
+    totalUncompressed += size;
+    if (totalUncompressed > 2 * 1024 * 1024 * 1024)
+      bad('This backup ZIP file is too large. Nothing was changed.');
+    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50)
+      bad('This backup ZIP file is damaged. Nothing was changed.');
+    const lNameLen = buf.readUInt16LE(localOffset + 26);
+    const lExtraLen = buf.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    if (dataStart + compSize > buf.length)
+      bad('This backup ZIP file is damaged. Nothing was changed.');
+    const comp = buf.subarray(dataStart, dataStart + compSize);
+    let data;
+    try {
+      if (method === 0) data = Buffer.from(comp);
+      else if (method === 8) data = zlib.inflateRawSync(comp, { maxOutputLength: Math.max(size, 1) });
+      else bad('This backup ZIP file uses an unsupported format. Nothing was changed.');
+    } catch (e) {
+      if (e.backupBad) throw e;
+      bad('This backup ZIP file is damaged. Nothing was changed.');
+    }
+    if (data.length !== size || (crc32Update(0, data) >>> 0) !== crc)
+      bad('This backup ZIP file is damaged (a file inside does not match). Nothing was changed.');
+    entries.push({ name, data });
+  }
+  return entries;
+}
+function validateBackupWrapper(body) {
+  const bad = (msg) => { const e = new Error(msg); e.backupBad = true; throw e; };
   if (!body || typeof body !== 'object' || Array.isArray(body) || body.type !== 'mps-backup')
-    return bad('This is not a Madina Public School backup file. Please select the backup file downloaded from Data Backup. Nothing was changed.');
-  if (body.version !== 1)
-    return bad('This backup file version is not supported. Please use a backup file downloaded from this app. Nothing was changed.');
+    bad('This is not a Madina Public School backup file. Please select the backup file downloaded from Data Backup. Nothing was changed.');
+  if (body.version !== 1 && body.version !== 2)
+    bad('This backup file version is not supported. Please use a backup file downloaded from this app. Nothing was changed.');
   const files = body.files;
   if (!files || typeof files !== 'object' || Array.isArray(files) || !Object.keys(files).length)
-    return bad('This backup file has no data in it. Nothing was changed.');
+    bad('This backup file has no data in it. Nothing was changed.');
   for (const name of Object.keys(files)) {
     if (!BACKUP_RECORD_FILES.includes(name))
-      return bad('This backup file contains an unknown file: ' + name + '. Restore was stopped and nothing was changed.');
+      bad('This backup file contains an unknown file: ' + name + '. Restore was stopped and nothing was changed.');
     const v = files[name];
     if (v === null || typeof v !== 'object')
-      return bad('This backup file is damaged (' + name + ' data is not correct). Nothing was changed.');
+      bad('This backup file is damaged (' + name + ' data is not correct). Nothing was changed.');
   }
-  // Restore from first current all record files of safety copy alag
-  // folder in, so that mistake ho jaye to old data also saved rahe.
-  let safetyFolder = '';
+  return files;
+}
+function backupReferencedStoredNames(files) {
+  const refs = { documentFiles: new Set(), paperFiles: new Set(), importantFiles: new Set() };
+  const docs = files['documents.json'];
+  if (docs && typeof docs === 'object') {
+    const add = (m) => { if (m && m.stored) refs.documentFiles.add(path.basename(String(m.stored))); };
+    for (const types of Object.values(docs.docs || {})) for (const m of Object.values(types || {})) add(m);
+    for (const m of (docs.pending || [])) add(m);
+    for (const m of (docs.other || [])) add(m);
+  }
+  const papers = files['old-papers.json'];
+  if (papers && typeof papers === 'object')
+    for (const m of (papers.papers || [])) if (m && m.stored) refs.paperFiles.add(path.basename(String(m.stored)));
+  const important = files['important-documents.json'];
+  if (important && typeof important === 'object')
+    for (const m of (important.documents || [])) if (m && m.stored) refs.importantFiles.add(path.basename(String(m.stored)));
+  return refs;
+}
+app.post('/api/data-backup/restore', requirePrincipal,
+  express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '2gb' }),
+  (req, res) => {
+  let body = req.body;
+  let binaryByKey = null; // null = old records-only JSON, files stay unchanged
   try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const base = 'pre-restore-backup-' + backupPakistanParts(new Date()).stamp;
-    safetyFolder = base;
-    let n = 2;
-    while (fs.existsSync(path.join(DATA_DIR, safetyFolder))) safetyFolder = base + '-' + (n++);
-    fs.mkdirSync(path.join(DATA_DIR, safetyFolder), { recursive: true });
-    for (const name of BACKUP_RECORD_FILES.concat(['backup-meta.json'])) {
-      const src = path.join(DATA_DIR, name);
-      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DATA_DIR, safetyFolder, name));
+    if (Buffer.isBuffer(body)) {
+      const entries = parseBackupZip(body);
+      binaryByKey = {};
+      for (const spec of BACKUP_BINARY_DIRS) binaryByKey[spec.key] = [];
+      let wrapperEntry = null;
+      const seen = new Set();
+      for (const entry of entries) {
+        if (seen.has(entry.name)) { const e = new Error('This backup ZIP file is damaged (duplicate file). Nothing was changed.'); e.backupBad = true; throw e; }
+        seen.add(entry.name);
+        if (entry.name === 'backup.json') { wrapperEntry = entry; continue; }
+        const spec = BACKUP_BINARY_DIRS.find(d => entry.name.startsWith(d.zipDir + '/'));
+        const base = spec ? entry.name.slice(spec.zipDir.length + 1) : '';
+        if (!spec || base !== path.basename(base) || !BACKUP_BINARY_NAME.test(base)) {
+          const e = new Error('This backup ZIP file contains an unknown file: ' + entry.name + '. Restore was stopped and nothing was changed.');
+          e.backupBad = true; throw e;
+        }
+        binaryByKey[spec.key].push({ name: base, data: entry.data });
+      }
+      if (!wrapperEntry) { const e = new Error('This ZIP file has no Madina Public School backup data in it. Nothing was changed.'); e.backupBad = true; throw e; }
+      try { body = JSON.parse(wrapperEntry.data.toString('utf8')); }
+      catch (e) { const err = new Error('This backup ZIP file is damaged (backup data is not correct). Nothing was changed.'); err.backupBad = true; throw err; }
+      if (!body.fullBackup) binaryByKey = null;
+      else {
+        // Replace only the file folders this backup actually carries:
+        // a folder counts as carried when binaryCounts names it (new
+        // backups, even with 0 files) or the ZIP has files in it.
+        // Older backups without importantFiles leave current
+        // important document files unchanged.
+        const bc = (body.binaryCounts && typeof body.binaryCounts === 'object') ? body.binaryCounts : {};
+        for (const spec of BACKUP_BINARY_DIRS)
+          if (!(spec.key in bc) && !binaryByKey[spec.key].length) delete binaryByKey[spec.key];
+      }
     }
-  } catch (e) {
-    return res.status(500).json({ error: 'Safety copy of current data could not be made, so restore was stopped. Nothing was changed.' });
-  }
-  // Jo files backup in are only wohi badalti are (atomic + .bak);
-  // which not are un of current data bilkul unchanged rehta is.
-  const restoredFiles = [];
-  try {
-    for (const name of Object.keys(files)) {
-      saveJsonAtomic(path.join(DATA_DIR, name), backupStripSecrets(files[name], null));
-      restoredFiles.push(name);
+    const files = validateBackupWrapper(body);
+    // Safety copy of current records AND document/paper files first.
+    let safetyFolder = '';
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      const base = 'pre-restore-backup-' + backupPakistanParts(new Date()).stamp;
+      safetyFolder = base;
+      let n = 2;
+      while (fs.existsSync(path.join(DATA_DIR, safetyFolder))) safetyFolder = base + '-' + (n++);
+      fs.mkdirSync(path.join(DATA_DIR, safetyFolder), { recursive: true });
+      for (const name of BACKUP_RECORD_FILES.concat(['backup-meta.json'])) {
+        const src = path.join(DATA_DIR, name);
+        if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DATA_DIR, safetyFolder, name));
+      }
+      if (binaryByKey) for (const spec of BACKUP_BINARY_DIRS) {
+        if (!(spec.key in binaryByKey)) continue;
+        if (fs.existsSync(spec.dir))
+          fs.cpSync(spec.dir, path.join(DATA_DIR, safetyFolder, path.basename(spec.dir)), { recursive: true });
+      }
+    } catch (e) {
+      return res.status(500).json({ error: 'Safety copy of current data could not be made, so restore was stopped. Nothing was changed.' });
     }
+    const restoredFiles = [];
+    let restoredBinaryFiles = 0;
+    try {
+      for (const name of Object.keys(files)) {
+        saveJsonAtomic(path.join(DATA_DIR, name), backupStripSecrets(files[name], null));
+        restoredFiles.push(name);
+      }
+      if (binaryByKey) for (const spec of BACKUP_BINARY_DIRS) {
+        if (!(spec.key in binaryByKey)) continue;
+        fs.rmSync(spec.dir, { recursive: true, force: true });
+        fs.mkdirSync(spec.dir, { recursive: true });
+        for (const f of binaryByKey[spec.key]) {
+          fs.writeFileSync(path.join(spec.dir, f.name), f.data);
+          restoredBinaryFiles++;
+        }
+      }
+    } catch (e) {
+      // Best-effort rollback from the safety copy.
+      try {
+        for (const name of BACKUP_RECORD_FILES.concat(['backup-meta.json'])) {
+          const src = path.join(DATA_DIR, safetyFolder, name);
+          if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DATA_DIR, name));
+        }
+        if (binaryByKey) for (const spec of BACKUP_BINARY_DIRS) {
+          if (!(spec.key in binaryByKey)) continue;
+          const src = path.join(DATA_DIR, safetyFolder, path.basename(spec.dir));
+          fs.rmSync(spec.dir, { recursive: true, force: true });
+          if (fs.existsSync(src)) fs.cpSync(src, spec.dir, { recursive: true });
+          else fs.mkdirSync(spec.dir, { recursive: true });
+        }
+      } catch (e2) {}
+      return res.status(500).json({ error: 'Restore could not finish. Current data safety copy is saved on the server in folder ' + safetyFolder + '.' });
+    }
+    let missingReferencedFiles = 0;
+    if (binaryByKey) {
+      const refs = backupReferencedStoredNames(files);
+      for (const spec of BACKUP_BINARY_DIRS) {
+        if (!(spec.key in binaryByKey)) continue;
+        const present = new Set(binaryByKey[spec.key].map(f => f.name));
+        for (const name of refs[spec.key]) if (!present.has(name)) missingReferencedFiles++;
+      }
+    }
+    const createdAt = body.createdAt && !isNaN(Date.parse(body.createdAt))
+      ? new Date(body.createdAt).toISOString() : null;
+    if (createdAt) saveBackupMeta(createdAt);
+    res.json({
+      ok: true,
+      fullBackup: Boolean(binaryByKey),
+      restoredFiles,
+      restoredBinaryFiles,
+      documentFiles: binaryByKey && binaryByKey.documentFiles ? binaryByKey.documentFiles.length : null,
+      paperFiles: binaryByKey && binaryByKey.paperFiles ? binaryByKey.paperFiles.length : null,
+      importantFiles: binaryByKey && binaryByKey.importantFiles ? binaryByKey.importantFiles.length : null,
+      missingReferencedFiles,
+      keptFiles: BACKUP_RECORD_FILES.filter(n => !restoredFiles.includes(n)),
+      safetyFolder,
+      lastBackupAt: loadBackupMeta().lastBackupAt
+    });
   } catch (e) {
-    return res.status(500).json({ error: 'Restore could not finish. Current data safety copy is saved on the server in folder ' + safetyFolder + '.' });
+    if (e && e.backupBad) return res.status(400).json({ error: e.message });
+    console.error('Data backup restore error:', e && e.message);
+    return res.status(500).json({ error: 'Restore could not finish. Nothing was changed.' });
   }
-  const createdAt = body.createdAt && !isNaN(Date.parse(body.createdAt))
-    ? new Date(body.createdAt).toISOString() : null;
-  if (createdAt) saveBackupMeta(createdAt);
-  res.json({
-    ok: true,
-    restoredFiles,
-    keptFiles: BACKUP_RECORD_FILES.filter(n => !restoredFiles.includes(n)),
-    safetyFolder,
-    lastBackupAt: loadBackupMeta().lastBackupAt
-  });
 });
 
 const server = app.listen(PORT, () => {
