@@ -1317,6 +1317,15 @@
       </ul>
       <span class="svcOpen">Open →</span>
     </button>
+    <button class="svcMenuCard" type="button" data-service="notes">
+      <h3>📝 Notes</h3>
+      <ul>
+        <li>Upload all class notes together</li>
+        <li>AI adjusts notes class wise</li>
+        <li>View, download and print</li>
+      </ul>
+      <span class="svcOpen">Open →</span>
+    </button>
     <button class="svcMenuCard" type="button" data-service="important">
       <h3>🏛️ Important Documents</h3>
       <ul>
@@ -1945,6 +1954,21 @@
     <div class="msg svcMsg" id="opMsg"></div>
   </div>
 
+  <div class="svcCard svcPanel" id="svcPanelNotes">
+    <h3>📝 Notes</h3>
+    <p class="svcTtNote" style="text-align:left">Upload all class notes together. <b>AI reads the file name and notes text</b> and adjusts each note <b>class wise</b>. What AI cannot understand goes to <b>Others</b> — adjust it yourself there. Principal only.</p>
+    <h4 class="svcSubHead">📤 Upload All Notes</h4>
+    <input id="ntFiles" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp">
+    <p class="svcTtNote" style="text-align:left">PDF or photo, maximum 25 MB each. File name like <b>Class 6 English Notes.pdf</b> gives the best AI result.</p>
+    <h4 class="svcSubHead">📝 Notes by Class</h4>
+    <div id="ntClassBtns" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0"></div>
+    <div><label>Search Date / Year / Name</label><input id="ntFilterText" placeholder="e.g. 2026 or English" autocomplete="off"></div>
+    <p class="svcTtNote" style="text-align:left">Notes stay closed below. Press a <b>class button</b> to see its notes with <b>View, Download and Print</b>.</p>
+    <div id="ntList"></div>
+    <p class="svcTtNote" style="text-align:left">✅ <b>Full Data Backup (ZIP)</b> includes these notes files with the records.</p>
+    <div class="msg svcMsg" id="ntMsg"></div>
+  </div>
+
   <div class="svcCard svcPanel" id="svcPanelImportant">
     <h3>🏛️ Important Documents</h3>
     <p class="svcTtNote" style="text-align:left">Save the school <b>licence, building, health, staff</b> and other important documents as image or PDF. Search, print or download when needed. Principal only.</p>
@@ -1977,12 +2001,12 @@
 
   <div class="svcCard svcPanel" id="svcPanelBackup">
     <h3>💾 Data Backup</h3>
-    <p class="svcTtNote" style="text-align:left"><b>Full backup:</b> all records — <b>Students, Staff, Attendance, Booklet, Payment, Salary, Stock, Income/Expense, Date Sheets, Report Cards</b> — <b>plus the actual document files (photo/CNIC/B-Form), old paper files and important document files</b> download in <b>one ZIP file</b>. Keep it on your mobile/laptop or Google Drive. If data is ever lost, <b>Restore</b> from this ZIP to bring everything back. Take a backup every week or at month end.</p>
+    <p class="svcTtNote" style="text-align:left"><b>Full backup:</b> all records — <b>Students, Staff, Attendance, Booklet, Payment, Salary, Stock, Income/Expense, Date Sheets, Report Cards</b> — <b>plus the actual document files (photo/CNIC/B-Form), old paper files, notes files and important document files</b> download in <b>one ZIP file</b>. Keep it on your mobile/laptop or Google Drive. If data is ever lost, <b>Restore</b> from this ZIP to bring everything back. Take a backup every week or at month end.</p>
     <div class="svcCount" id="bkLastBackup">Last backup: …</div>
     <div class="svcBtnRow" style="justify-content:center">
       <button class="btn gold" id="bkDownloadBtn" type="button">⬇ Download Full Backup (ZIP)</button>
     </div>
-    <p class="svcTtNote" style="text-align:left">⚠️ <b>Caution:</b> the full backup contains student records <b>and document/paper/important files</b>, so <b>keep it with you only; do not send it to anyone</b>. The app <b>PIN is not in the file</b>; staff selfies and gallery photos are not included.</p>
+    <p class="svcTtNote" style="text-align:left">⚠️ <b>Caution:</b> the full backup contains student records <b>and document/paper/notes/important files</b>, so <b>keep it with you only; do not send it to anyone</b>. The app <b>PIN is not in the file</b>; staff selfies and gallery photos are not included.</p>
     <h4 class="svcSubHead">⬆ Restore Backup — Bring Data Back</h4>
     <p class="svcTtNote" style="text-align:left">Select a previously downloaded <b>full backup ZIP</b> (old .json backup also works, records only). Its details will show first; restore happens only after you confirm twice. Before restoring, a safety copy of current data and files is made on the server automatically.</p>
     <label>Select Backup File (.zip full backup, or old .json)</label>
@@ -5116,7 +5140,7 @@ let svcSavedSettings = null;
 // Services home on only 12 cards; card click on wohi service complete
 // khulti is, baaki closed. Hide/show hi hota is, any form again
 // render not hota, therefore likhi hui unsaved values zaya not hotin.
-const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard',documents:'svcPanelDocuments',oldpapers:'svcPanelOldPapers',important:'svcPanelImportant',backup:'svcPanelBackup'};
+const SVC_PANELS={letter:'svcPanelLetter',register:'svcPanelRegister',result:'svcPanelResult',timetable:'svcPanelTimetable',idcards:'svcPanelIdCards',certificates:'svcPanelCertificates',verification:'svcPanelVerification',stock:'svcPanelStock',income:'svcPanelIncome',datesheet:'svcPanelDateSheet',reportcard:'svcPanelReportCard',documents:'svcPanelDocuments',oldpapers:'svcPanelOldPapers',notes:'svcPanelNotes',important:'svcPanelImportant',backup:'svcPanelBackup'};
 function svcShowHome(){
   if($('svcHome')) $('svcHome').style.display='';
   if($('svcBackWrap')) $('svcBackWrap').style.display='none';
@@ -5136,6 +5160,7 @@ function svcOpenService(name){
   if(name==='reportcard' && typeof rcOpen==='function') rcOpen();
   if(name==='documents' && typeof docOpen==='function') docOpen();
   if(name==='oldpapers' && typeof opOpen==='function') opOpen();
+  if(name==='notes' && typeof ntOpen==='function') ntOpen();
   if(name==='important' && typeof impOpen==='function') impOpen();
   if(name==='backup' && typeof bkOpen==='function') bkOpen();
   const sec=$('services'); if(sec) sec.scrollIntoView({block:'start'});
@@ -10181,6 +10206,110 @@ async function opUploadAll(inp){
 if($('opFiles')) $('opFiles').addEventListener('change',e=>opUploadAll(e.target));
 if($('opFilterText')) $('opFilterText').addEventListener('input',()=>opRender());
 
+
+// ---- Notes (Services, Principal only) ----
+// Upload All: AI reads file name + PDF text (free pdf.js) or photo OCR
+// (same free Tesseract as Documents) and adjusts class wise only,
+// same detector as Old Papers. Unclear class goes to "Others" for
+// manual adjust. List stays closed until a class button/search.
+let ntData={notes:[]}; let ntSelectedClass=null;
+async function ntOpen(){ if(appRole==='staff') return; ntSelectedClass=null; if($('ntFilterText')) $('ntFilterText').value=''; await ntLoad(); }
+async function ntLoad(){
+  try{ ntData=await api('/api/notes'); }catch(e){ svcMsg('ntMsg',e.message,'err'); }
+  ntRender();
+}
+function ntRenderClassBtns(){
+  const box=$('ntClassBtns'); if(!box) return;
+  box.innerHTML=OP_CLASSES.map(c=>{
+    const n=(ntData.notes||[]).filter(p=>p.className===c).length;
+    const active=ntSelectedClass===c;
+    return '<button class="btn '+(active?'gold':'grey')+' small" type="button" data-nt-class="'+c+'" aria-pressed="'+active+'">'+(c==='Others'?'🗂 Others':opClassLabel(c))+' ('+n+')</button>';
+  }).join('');
+  box.querySelectorAll('[data-nt-class]').forEach(b=>b.addEventListener('click',()=>{
+    ntSelectedClass=(ntSelectedClass===b.dataset.ntClass)?null:b.dataset.ntClass;
+    ntRender();
+  }));
+}
+function ntRender(){
+  const box=$('ntList'); if(!box) return;
+  ntRenderClassBtns();
+  const q=String(($('ntFilterText')||{}).value||'').trim().toLowerCase();
+  if(!ntSelectedClass&&!q){ const total=(ntData.notes||[]).length; box.innerHTML=total?'<p class="svcTtNote" style="text-align:left">🔒 '+total+' note(s) saved class wise. Press a <b>class button</b> above to see its notes.</p>':'<p class="svcTtNote" style="text-align:left">No notes saved yet. Upload all notes above.</p>'; return; }
+  const list=(ntData.notes||[]).filter(p=>
+    (!ntSelectedClass||p.className===ntSelectedClass)&&
+    (!q||[p.title,p.fileName,p.date,opClassLabel(p.className)].join(' ').toLowerCase().includes(q)));
+  if(!(ntData.notes||[]).length){ box.innerHTML='<p class="svcTtNote" style="text-align:left">No notes saved yet. Upload all notes above.</p>'; return; }
+  if(!list.length){ box.innerHTML='<p class="svcTtNote" style="text-align:left">No notes found'+(ntSelectedClass?' in '+opClassLabel(ntSelectedClass):' in this search')+'.</p>'; return; }
+  let html='';
+  for(const c of OP_CLASSES){
+    const group=list.filter(p=>p.className===c); if(!group.length) continue;
+    html+='<h4 class="svcSubHead">'+(c==='Others'?'🗂 Others — adjust yourself':'📝 '+opClassLabel(c))+': '+group.length+'</h4>';
+    html+=group.map(p=>'<div style="border:1px solid '+(c==='Others'?'#f0d48a;background:#fffdf4':'#ddd')+';border-radius:10px;padding:10px;margin:8px 0">'
+      +'<b>'+docEsc(p.title||p.fileName)+'</b><br><small>'+opClassLabel(p.className)+(p.date?' • '+docEsc(p.date):'')+' • '+Math.max(1,Math.round((p.size||0)/1024))+' KB</small>'
+      +'<div style="margin-top:6px"><button class="btn small" type="button" data-nt-view="'+p.id+'">👁 View</button> <button class="btn gold small" type="button" data-nt-print="'+p.id+'" data-nt-mime="'+docEsc(p.mime)+'">🖨 Print</button> <button class="btn grey small" type="button" data-nt-download="'+p.id+'" data-nt-name="'+docEsc(p.fileName)+'">⬇ Download</button> <button class="btn red small" type="button" data-nt-delete="'+p.id+'">🗑 Delete</button></div>'
+      +'<div class="row" style="margin-top:6px"><div><label>Class</label><select data-nt-edit-class="'+p.id+'">'+OP_CLASSES.map(x=>'<option value="'+x+'"'+(x===p.className?' selected':'')+'>'+opClassLabel(x)+'</option>').join('')+'</select></div>'
+      +'<div><label>Date</label><input data-nt-edit-date="'+p.id+'" value="'+docEsc(p.date||'')+'" placeholder="2026 or 2026-12-21"></div></div>'
+      +'<div style="margin-top:6px"><button class="btn small" type="button" data-nt-save="'+p.id+'">✅ Save Adjust</button></div></div>').join('');
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-nt-view]').forEach(b=>b.addEventListener('click',()=>ntFile(b.dataset.ntView,'view')));
+  box.querySelectorAll('[data-nt-print]').forEach(b=>b.addEventListener('click',()=>ntFile(b.dataset.ntPrint,'print',b.dataset.ntMime)));
+  box.querySelectorAll('[data-nt-download]').forEach(b=>b.addEventListener('click',()=>ntFile(b.dataset.ntDownload,'download','',b.dataset.ntName)));
+  box.querySelectorAll('[data-nt-delete]').forEach(b=>b.addEventListener('click',async()=>{
+    if(!confirm('Delete these notes?')) return;
+    try{ await api('/api/notes/'+b.dataset.ntDelete,{method:'DELETE'}); await ntLoad(); svcMsg('ntMsg','Notes deleted.','ok'); }
+    catch(e){ svcMsg('ntMsg',e.message,'err'); }
+  }));
+  box.querySelectorAll('[data-nt-save]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=b.dataset.ntSave;
+    const body={className:box.querySelector('[data-nt-edit-class="'+id+'"]').value,
+      date:box.querySelector('[data-nt-edit-date="'+id+'"]').value.trim()};
+    if(body.date&&!/^\d{4}(-\d{2}-\d{2})?$/.test(body.date)){ svcMsg('ntMsg','Date write like 2026 or 2026-12-21.','err'); return; }
+    try{ await api('/api/notes/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      await ntLoad(); svcMsg('ntMsg','Notes adjusted and saved ✓','ok'); }
+    catch(e){ svcMsg('ntMsg',e.message,'err'); }
+  }));
+}
+async function ntFile(id,mode,mime,name){
+  try{
+    const r=await fetch('/api/notes/file/'+id+(mode==='download'?'?download=1':''),{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}});
+    if(!r.ok) throw new Error('Could not open notes.');
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    if(mode==='download'){ const a=document.createElement('a'); a.href=url; a.download=name||'notes.pdf'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),4000); return; }
+    if(mode==='print'){
+      const w=window.open('','_blank'); if(!w){ svcMsg('ntMsg','Popup blocked. Allow popups, then press Print again.','err'); return; }
+      w.document.write(mime==='application/pdf'?'<iframe src="'+url+'" style="width:100%;height:100vh;border:0"></iframe>':'<img src="'+url+'" style="max-width:100%" onload="setTimeout(()=>window.print(),300)">');
+      w.document.close(); if(mime==='application/pdf') setTimeout(()=>{ try{w.focus();w.print();}catch(e){} },800);
+      return;
+    }
+    window.open(url,'_blank');
+  }catch(e){ svcMsg('ntMsg',e.message,'err'); }
+}
+async function ntUploadAll(inp){
+  const files=Array.from(inp.files||[]); if(!files.length) return;
+  let adjusted=0, others=0, failed=0;
+  for(let i=0;i<files.length;i++){
+    const file=files[i];
+    svcMsg('ntMsg','🤖 AI adjusting '+(i+1)+' of '+files.length+': '+file.name,'');
+    if(file.size>25*1024*1024){ failed++; continue; }
+    let text=file.name;
+    try{
+      if(file.type==='application/pdf') text+=' '+await opPdfText(file);
+      else if(file.type&&file.type.indexOf('image/')===0) text+=' '+await docOcrText(file);
+    }catch(e){ /* no text read: file name only, unclear goes to Others */ }
+    const det=opDetect(text);
+    try{
+      const dataBase64=await docFileBase64(file);
+      await api('/api/notes/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:file.name,mime:file.type,dataBase64,className:det.className,date:det.date})});
+      if(det.className==='Others') others++; else adjusted++;
+    }catch(e){ failed++; }
+  }
+  inp.value=''; await ntLoad();
+  svcMsg('ntMsg','🤖 AI adjusted in class: '+adjusted+' • Others (adjust yourself): '+others+(failed?' • Failed: '+failed+' (max 25 MB, PDF/JPG/PNG/WebP only).':''),failed?'err':'ok');
+}
+if($('ntFiles')) $('ntFiles').addEventListener('change',e=>ntUploadAll(e.target));
+if($('ntFilterText')) $('ntFilterText').addEventListener('input',()=>ntRender());
+
 // ---- Important Documents (Services, Principal only) ----
 // School licence, building, health, staff and other important school
 // documents: name, category, date, expiry date, note. Upload All
@@ -10315,7 +10444,7 @@ if($('impFilterText')) $('impFilterText').addEventListener('input',()=>{ impList
 // All record data one file in download; Restore on first summary,
 // then double confirm. PIN file in kabhi not jata.
 let bkPendingRestore=null;
-const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Previous Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Attendance','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','holidays.json':'Holidays','documents.json':'Documents','old-papers.json':'Old Papers','important-documents.json':'Important Documents','gallery.json':'Gallery List (photos not)','staff-profiles.json':'Website Staff Profiles'};
+const BK_FILE_LABELS={'data.json':'Students, Staff & Attendance','booklet.json':'Booklet','booklet-previous.json':'Previous Booklet','booklet-backup.json':'Booklet Undo Backup','payments.json':'Payment Records','staff-salary.json':'Staff Salary & Attendance','result-settings.json':'Result Sheet Setting','timetable.json':'Time Table','certificates.json':'Certificates','issued-documents.json':'Verification Register','stock-register.json':'Stock Register','income-expense.json':'Income & Expense','income-statements.json':'Income Statements','date-sheets.json':'Date Sheets','report-cards.json':'Report Cards','holidays.json':'Holidays','documents.json':'Documents','old-papers.json':'Old Papers','notes.json':'Notes','important-documents.json':'Important Documents','gallery.json':'Gallery List (photos not)','staff-profiles.json':'Website Staff Profiles'};
 function bkFmtDate(iso){
   const d=new Date(iso);
   if(isNaN(d)) return String(iso||'');
@@ -10335,7 +10464,7 @@ async function bkLoadStatus(){
 function bkOpen(){ bkLoadStatus(); }
 async function bkDownload(){
   if(appRole==='staff') return;
-  svcMsg('bkMsg','Making full backup ZIP… document, paper and important files are included, please wait.','');
+  svcMsg('bkMsg','Making full backup ZIP… document, paper, notes and important files are included, please wait.','');
   try{
     const r=await fetch('/api/data-backup/download',{cache:'no-store',headers:appToken?{'x-app-token':appToken}:{}});
     if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'Could not download backup.');
@@ -10348,7 +10477,7 @@ async function bkDownload(){
     a.href=URL.createObjectURL(blob); a.download=name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    svcMsg('bkMsg','✅ Full backup downloaded: '+name+' — records, document files, paper files and important files are inside. Keep it safe and do not send it to anyone.','');
+    svcMsg('bkMsg','✅ Full backup downloaded: '+name+' — records, document files, paper files, notes files and important files are inside. Keep it safe and do not send it to anyone.','');
     bkLoadStatus();
   }catch(e){ svcMsg('bkMsg',e.message||'Could not download backup. Try again.','err'); }
 }
@@ -10415,8 +10544,8 @@ async function bkFileChosen(file){
   }
   const bc=parsed.binaryCounts||{};
   const fileLine=(isZip && parsed.fullBackup)
-    ? '<br>🗂 Document files: '+(bc.documentFiles||0)+' • 📚 Paper files: '+(bc.paperFiles||0)+' • 🏛️ Important files: '+(bc.importantFiles||0)+' — these files will also be restored.'
-    : '<br>ℹ️ Old records-only backup: current document, paper and important files will stay unchanged.';
+    ? '<br>🗂 Document files: '+(bc.documentFiles||0)+' • 📚 Paper files: '+(bc.paperFiles||0)+' • 📝 Notes files: '+(bc.noteFiles||0)+' • 🏛️ Important files: '+(bc.importantFiles||0)+' — these files will also be restored.'
+    : '<br>ℹ️ Old records-only backup: current document, paper, notes and important files will stay unchanged.';
   const missing=Object.keys(BK_FILE_LABELS).filter(n=>!names.includes(n));
   $('bkRestoreSummary').innerHTML='<div class="svcCount" style="text-align:left">📦 Backup file: '+escHtml(file.name)
     +'<br>🕘 Backup date: '+escHtml(parsed.createdAt?bkFmtDate(parsed.createdAt):'—')+escHtml(counts)
@@ -10430,7 +10559,7 @@ async function bkFileChosen(file){
 async function bkRestore(){
   if(appRole==='staff' || !bkPendingRestore) return;
   const parsed=bkPendingRestore.parsed;
-  if(!confirm('Restore will replace current data'+(bkPendingRestore.kind==='zip'?' and document/paper/important files':'')+' with the backup file.\n\nDo you really want to restore?')) return;
+  if(!confirm('Restore will replace current data'+(bkPendingRestore.kind==='zip'?' and document/paper/notes/important files':'')+' with the backup file.\n\nDo you really want to restore?')) return;
   if(!confirm('Final confirm: backup dated '+(parsed.createdAt?bkFmtDate(parsed.createdAt):'—')+' will replace current data. A safety copy of current data will be made on the server first.\n\nPress OK to start restore.')) return;
   svcMsg('bkMsg','Restoring, please wait…','');
   try{
@@ -10441,7 +10570,7 @@ async function bkRestore(){
     if($('bkRestoreFile')) $('bkRestoreFile').value='';
     bkShowLast(d.lastBackupAt);
     svcMsg('bkMsg','✅ Restore complete. '+(d.restoredFiles?d.restoredFiles.length:0)+' data section(s)'
-      +(d.fullBackup?', '+(d.documentFiles||0)+' document file(s), '+(d.paperFiles||0)+' paper file(s) and '+(d.importantFiles||0)+' important file(s)':'')
+      +(d.fullBackup?', '+(d.documentFiles||0)+' document file(s), '+(d.paperFiles||0)+' paper file(s), '+(d.noteFiles||0)+' notes file(s) and '+(d.importantFiles||0)+' important file(s)':'')
       +' restored.'
       +(d.missingReferencedFiles?' ⚠️ '+d.missingReferencedFiles+' file(s) in the record were missing in the backup ZIP.':'')
       +' The app will now reload to show fresh data…','');

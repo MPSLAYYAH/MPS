@@ -3946,6 +3946,73 @@ app.delete('/api/old-papers/:id', requirePrincipal, (req,res)=>{
   res.json({ok:true,count:store.papers.length});
 });
 
+
+// ---- Notes (Services, Principal only) ----
+// Class notes (PDF/image) saved as files in DATA_DIR/notes;
+// metadata (class, date) in notes.json — class wise only.
+// AI adjust on the client reads file name / PDF text and sends
+// class+date; unclear notes are saved in class "Others" for
+// manual adjust. Full Data Backup ZIP includes these files.
+const NOTES_FILE = path.join(DATA_DIR, 'notes.json');
+const NOTES_DIR = path.join(DATA_DIR, 'notes');
+function loadNotes(){
+  try{ const p=JSON.parse(fs.readFileSync(NOTES_FILE,'utf8')); if(p&&typeof p==='object'&&!Array.isArray(p)) return {notes:Array.isArray(p.notes)?p.notes:[]}; }catch(e){}
+  try{ const p=JSON.parse(fs.readFileSync(NOTES_FILE+'.bak','utf8')); if(p&&typeof p==='object') return {notes:Array.isArray(p.notes)?p.notes:[]}; }catch(e){}
+  return {notes:[]};
+}
+function saveNotes(d){ fs.mkdirSync(DATA_DIR,{recursive:true}); saveJsonAtomic(NOTES_FILE,d); }
+function notePublicMeta(m){ return m?{id:m.id,title:m.title||'',className:m.className||'Others',date:m.date||'',fileName:m.fileName,mime:m.mime,size:m.size,uploadedAt:m.uploadedAt}:null; }
+app.get('/api/notes', requirePrincipal, (req,res)=>{
+  const store=loadNotes();
+  res.json({notes:store.notes.map(notePublicMeta)});
+});
+app.post('/api/notes/upload', requirePrincipal, (req,res)=>{
+  const {fileName,mime,dataBase64,className,date}=req.body||{};
+  const allowed={'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'};
+  if(!allowed[mime]) return res.status(400).json({error:'Only PDF, JPG, PNG or WebP notes are allowed.'});
+  const buf=Buffer.from(String(dataBase64||''),'base64');
+  if(!buf.length) return res.status(400).json({error:'File is empty.'});
+  if(buf.length>25*1024*1024) return res.status(400).json({error:'File is too large. Maximum 25 MB.'});
+  const store=loadNotes();
+  const id=crypto.randomUUID(); const stored=id+allowed[mime];
+  fs.mkdirSync(NOTES_DIR,{recursive:true});
+  fs.writeFileSync(path.join(NOTES_DIR,stored),buf);
+  const cleanName=String(fileName||'notes'+allowed[mime]).slice(0,140);
+  const meta={id,stored,title:cleanName.replace(/\.[^.]+$/,'').slice(0,120),className:paperCleanClass(className),date:paperCleanDate(date),fileName:cleanName,mime,size:buf.length,uploadedAt:new Date().toISOString()};
+  store.notes.unshift(meta); saveNotes(store);
+  res.status(201).json({ok:true,note:notePublicMeta(meta),count:store.notes.length});
+});
+app.put('/api/notes/:id', requirePrincipal, (req,res)=>{
+  const store=loadNotes();
+  const meta=store.notes.find(m=>m&&m.id===req.params.id);
+  if(!meta) return res.status(404).json({error:'Notes not found.'});
+  const b=req.body||{};
+  if(b.className!==undefined) meta.className=paperCleanClass(b.className);
+  if(b.date!==undefined) meta.date=paperCleanDate(b.date);
+  if(b.title!==undefined&&String(b.title).trim()) meta.title=String(b.title).trim().slice(0,120);
+  saveNotes(store);
+  res.json({ok:true,note:notePublicMeta(meta)});
+});
+app.get('/api/notes/file/:id', requirePrincipal, (req,res)=>{
+  const store=loadNotes();
+  const found=store.notes.find(m=>m&&m.id===req.params.id)||null;
+  if(!found) return res.status(404).json({error:'Notes not found.'});
+  const file=path.join(NOTES_DIR,path.basename(found.stored||''));
+  if(!fs.existsSync(file)) return res.status(404).json({error:'Notes file is missing.'});
+  res.setHeader('Content-Type',found.mime||'application/octet-stream');
+  res.setHeader('Content-Disposition',(req.query.download?'attachment':'inline')+'; filename="'+String(found.fileName||'notes').replace(/"/g,'')+'"');
+  res.setHeader('Cache-Control','no-store');
+  fs.createReadStream(file).pipe(res);
+});
+app.delete('/api/notes/:id', requirePrincipal, (req,res)=>{
+  const store=loadNotes();
+  const idx=store.notes.findIndex(m=>m&&m.id===req.params.id);
+  if(idx>=0){ const old=store.notes[idx]; store.notes.splice(idx,1); saveNotes(store);
+    if(old.stored) try{fs.unlinkSync(path.join(NOTES_DIR,path.basename(old.stored)));}catch(e){}
+  }
+  res.json({ok:true,count:store.notes.length});
+});
+
 // ---- Important Documents (Services, Principal only) ----
 // School licence, building, health, staff and other important school
 // documents (image/PDF) saved as files in DATA_DIR/important-documents;
@@ -4041,7 +4108,7 @@ const BACKUP_RECORD_FILES = [
   'income-expense.json', 'income-statements.json', 'date-sheets.json',
   'report-cards.json', 'holidays.json',
   'gallery.json', 'staff-profiles.json', 'documents.json', 'old-papers.json',
-  'important-documents.json'
+  'important-documents.json', 'notes.json'
 ];
 function backupPakistanParts(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -4094,6 +4161,7 @@ app.get('/api/data-backup/status', requirePrincipal, (req, res) => {
 const BACKUP_BINARY_DIRS = [
   { key: 'documentFiles', zipDir: 'files/student-documents', dir: DOCUMENTS_DIR },
   { key: 'paperFiles', zipDir: 'files/old-papers', dir: PAPERS_DIR },
+  { key: 'noteFiles', zipDir: 'files/notes', dir: NOTES_DIR },
   { key: 'importantFiles', zipDir: 'files/important-documents', dir: IMPORTANT_DIR }
 ];
 const BACKUP_BINARY_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(jpg|jpeg|png|webp|pdf)$/i;
@@ -4331,7 +4399,7 @@ function validateBackupWrapper(body) {
   return files;
 }
 function backupReferencedStoredNames(files) {
-  const refs = { documentFiles: new Set(), paperFiles: new Set(), importantFiles: new Set() };
+  const refs = { documentFiles: new Set(), paperFiles: new Set(), noteFiles: new Set(), importantFiles: new Set() };
   const docs = files['documents.json'];
   if (docs && typeof docs === 'object') {
     const add = (m) => { if (m && m.stored) refs.documentFiles.add(path.basename(String(m.stored))); };
@@ -4342,6 +4410,9 @@ function backupReferencedStoredNames(files) {
   const papers = files['old-papers.json'];
   if (papers && typeof papers === 'object')
     for (const m of (papers.papers || [])) if (m && m.stored) refs.paperFiles.add(path.basename(String(m.stored)));
+  const notes = files['notes.json'];
+  if (notes && typeof notes === 'object')
+    for (const m of (notes.notes || [])) if (m && m.stored) refs.noteFiles.add(path.basename(String(m.stored)));
   const important = files['important-documents.json'];
   if (important && typeof important === 'object')
     for (const m of (important.documents || [])) if (m && m.stored) refs.importantFiles.add(path.basename(String(m.stored)));
@@ -4460,6 +4531,7 @@ app.post('/api/data-backup/restore', requirePrincipal,
       restoredBinaryFiles,
       documentFiles: binaryByKey && binaryByKey.documentFiles ? binaryByKey.documentFiles.length : null,
       paperFiles: binaryByKey && binaryByKey.paperFiles ? binaryByKey.paperFiles.length : null,
+      noteFiles: binaryByKey && binaryByKey.noteFiles ? binaryByKey.noteFiles.length : null,
       importantFiles: binaryByKey && binaryByKey.importantFiles ? binaryByKey.importantFiles.length : null,
       missingReferencedFiles,
       keptFiles: BACKUP_RECORD_FILES.filter(n => !restoredFiles.includes(n)),
