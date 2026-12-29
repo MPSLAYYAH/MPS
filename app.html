@@ -1902,6 +1902,8 @@
     <h4 class="svcSubHead">📤 Bulk Upload — Mixed Files</h4>
     <p class="svcTtNote" style="text-align:left">Select many mixed files together. <b>AI reads the CNIC / B-Form number</b> and auto-saves only on an exact match. Unclear files stay in <b>Pending</b> for manual assign. Clear, straight photo gives the best result.</p>
     <input id="docBulkFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
+    <div class="svcBtnRow" style="justify-content:center"><button class="btn gold" id="docShowBtn" type="button">👁 Show Documents Lists</button></div>
+    <p class="svcTtNote" style="text-align:left">Pending, Other Documents and children lists stay closed below. Search a student below, or press <b>Show Documents Lists</b> to open them.</p>
     <div id="docPendingList"></div><div id="docOtherList"></div>
     <h4 class="svcSubHead">🔍 Student Documents</h4>
     <label>Search Student</label>
@@ -1940,6 +1942,8 @@
       <div><label>Subject</label><select id="opFilterSubject"><option value="">All Subjects</option></select></div>
       <div><label>Date / Year / Name</label><input id="opFilterText" placeholder="e.g. 2026 or 2026-12-21" autocomplete="off"></div>
     </div>
+    <div class="svcBtnRow" style="justify-content:center"><button class="btn gold" id="opShowBtn" type="button">👁 Show Papers</button></div>
+    <p class="svcTtNote" style="text-align:left">Papers stay closed below. Search above, or press <b>Show Papers</b> to open the list.</p>
     <div id="opList"></div>
     <p class="svcTtNote" style="text-align:left">✅ <b>Full Data Backup (ZIP)</b> includes these paper files with the records.</p>
     <div class="msg svcMsg" id="opMsg"></div>
@@ -9700,11 +9704,11 @@ function rcInit(){
 
 
 // ---- Documents (Services, Principal only) ----
-let docData={docs:{},children:[],families:[],pending:[]}; let docSelectedId='';
+let docData={docs:{},children:[],families:[],pending:[]}; let docSelectedId=''; let docListOpen=false;
 const DOC_SLOTS=[['photo','📷 Student Photo'],['fatherCnic','🪪 Father CNIC Copy'],['motherCnic','🪪 Mother CNIC Copy'],['bform','📄 B-Form Copy']];
 function docEsc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-async function docOpen(){ if(appRole==='staff') return; await docLoad(); docRenderResults(); }
-async function docLoad(){ try{ docData=await api('/api/documents'); }catch(e){ svcMsg('docMsg',e.message,'err'); } docRenderChildren(); docRenderPending(); docRenderOther(); if(docSelectedId) docRenderStudent(); }
+async function docOpen(){ if(appRole==='staff') return; docListOpen=false; docSelectedId=''; if($('docSearch')) $('docSearch').value=''; if($('docStudentBox')) $('docStudentBox').innerHTML=''; await docLoad(); docRenderResults(); }
+async function docLoad(){ try{ docData=await api('/api/documents'); }catch(e){ svcMsg('docMsg',e.message,'err'); } const sb=$('docShowBtn'); if(sb) sb.textContent=docListOpen?'🙈 Hide Documents Lists':'👁 Show Documents Lists'; docRenderChildren(); docRenderPending(); docRenderOther(); if(docSelectedId) docRenderStudent(); }
 function docRenderResults(){
   const q=String($('docSearch').value||'').trim().toLowerCase(); const box=$('docResults'); if(!box) return;
   if(!q){ box.innerHTML='<p class="svcTtNote" style="text-align:left">Search a student to save documents.</p>'; return; }
@@ -9765,6 +9769,7 @@ function docStudentOptions(q){
 function docRenderPending(){
   const box=$('docPendingList'); if(!box) return;
   const pending=docData.pending||[];
+  if(!docListOpen){ box.innerHTML='<p class="svcTtNote" style="text-align:left">🔒 Pending Files: '+pending.length+' • Other Documents: '+((docData.other||[]).length)+' • Children: '+((docData.children||[]).length)+'. Press <b>Show Documents Lists</b> to open.</p>'; return; }
   let html='<h4 class="svcSubHead">⏳ Pending Files: '+pending.length+'</h4>';
   if(pending.length) html+='<div style="margin:6px 0"><button class="btn gold small" type="button" id="docAiCheckPending">🤖 AI Check Pending Files</button></div>';
   if(!pending.length) html+='<p class="svcTtNote" style="text-align:left">No pending file. Bulk upload mixed files above.</p>';
@@ -9814,6 +9819,7 @@ function docRenderPending(){
 }
 function docRenderOther(){
   const box=$('docOtherList'); if(!box) return;
+  if(!docListOpen){ box.innerHTML=''; return; }
   const list=docData.other||[];
   let html='<h4 class="svcSubHead">🗂 Other Documents: '+list.length+'</h4>';
   if(!list.length) html+='<p class="svcTtNote" style="text-align:left">No other document saved yet.</p>';
@@ -9966,6 +9972,7 @@ async function docAiCheckPending(){
 
 function docRenderChildren(){
   const box=$('docChildrenList'); if(!box) return;
+  if(!docListOpen){ const kids0=docData.children||[]; box.innerHTML='<p class="svcTtNote" style="text-align:left">🔒 Ready to Admission: '+kids0.filter(c=>c.admissionReady).length+' • Play Group: '+kids0.filter(c=>c.playGroup).length+'. Press <b>Show Documents Lists</b> above to open children lists.</p>'; return; }
   const kids=docData.children||[]; const ready=kids.filter(c=>c.admissionReady); const play=kids.filter(c=>c.playGroup); const waiting=kids.filter(c=>!c.admissionReady&&!c.playGroup&&!c.admittedStudentId);
   let html='';
   html+='<h4 class="svcSubHead">✅ Ready to Admission (Age 4+): '+ready.length+'</h4>';
@@ -9994,6 +10001,7 @@ function docAdmission(childId){
   goTab('students'); showStudentForm(true); window.scrollTo({top:0,behavior:'smooth'});
 }
 if($('docSearch')) $('docSearch').addEventListener('input',docRenderResults);
+if($('docShowBtn')) $('docShowBtn').addEventListener('click',()=>{ docListOpen=!docListOpen; const sb=$('docShowBtn'); if(sb) sb.textContent=docListOpen?'🙈 Hide Documents Lists':'👁 Show Documents Lists'; docRenderChildren(); docRenderPending(); docRenderOther(); });
 if($('docBulkFiles')) $('docBulkFiles').addEventListener('change',e=>docBulkUpload(e.target));
 if($('docChildAdd')) $('docChildAdd').addEventListener('click',async()=>{
   const src=(allStudents||[]).find(s=>s.id===docSelectedId);
@@ -10009,7 +10017,7 @@ if($('docChildAdd')) $('docChildAdd').addEventListener('click',async()=>{
 // Upload All: AI reads file name + PDF text (free pdf.js) or photo OCR
 // (same free Tesseract as Documents) and adjusts class/subject/date.
 // Unclear class goes to "Others" for manual adjust. No paid API.
-let opData={papers:[]};
+let opData={papers:[]}; let opListOpen=false;
 const OP_CLASSES=[...CLASSES,'Others'];
 const OP_SUBJECTS=[
   ['Pakistan Studies',['pakistan studies','pak studies','مطالعہ پاکستان']],
@@ -10099,7 +10107,7 @@ async function opPdfText(file){
   }
   return text;
 }
-async function opOpen(){ if(appRole==='staff') return; opFillFilters(); await opLoad(); }
+async function opOpen(){ if(appRole==='staff') return; opListOpen=false; if($('opFilterClass')) $('opFilterClass').value=''; if($('opFilterSubject')) $('opFilterSubject').value=''; if($('opFilterText')) $('opFilterText').value=''; opFillFilters(); await opLoad(); }
 async function opLoad(){
   try{ opData=await api('/api/old-papers'); }catch(e){ svcMsg('opMsg',e.message,'err'); }
   opFillFilters(); opRender();
@@ -10115,6 +10123,8 @@ function opFillFilters(){
 }
 function opRender(){
   const box=$('opList'); if(!box) return;
+  const sb=$('opShowBtn'); if(sb) sb.textContent=opListOpen?'🙈 Hide Papers':'👁 Show Papers';
+  if(!opListOpen){ const total=(opData.papers||[]).length; box.innerHTML=total?'<p class="svcTtNote" style="text-align:left">🔒 '+total+' paper(s) saved. Search above or press <b>Show Papers</b> to see them.</p>':'<p class="svcTtNote" style="text-align:left">No old paper saved yet. Upload all papers above.</p>'; return; }
   const fc=$('opFilterClass').value, fs=$('opFilterSubject').value;
   const q=String($('opFilterText').value||'').trim().toLowerCase();
   const list=(opData.papers||[]).filter(p=>
@@ -10192,8 +10202,9 @@ async function opUploadAll(inp){
   svcMsg('opMsg','🤖 AI adjusted in class: '+adjusted+' • Others (adjust yourself): '+others+(failed?' • Failed: '+failed+' (max 25 MB, PDF/JPG/PNG/WebP only).':''),failed?'err':'ok');
 }
 if($('opFiles')) $('opFiles').addEventListener('change',e=>opUploadAll(e.target));
-['opFilterClass','opFilterSubject'].forEach(id=>{ if($(id)) $(id).addEventListener('change',opRender); });
-if($('opFilterText')) $('opFilterText').addEventListener('input',opRender);
+['opFilterClass','opFilterSubject'].forEach(id=>{ if($(id)) $(id).addEventListener('change',()=>{ opListOpen=true; opRender(); }); });
+if($('opFilterText')) $('opFilterText').addEventListener('input',()=>{ opListOpen=true; opRender(); });
+if($('opShowBtn')) $('opShowBtn').addEventListener('click',()=>{ opListOpen=!opListOpen; opRender(); });
 
 // ---- Important Documents (Services, Principal only) ----
 // School licence, building, health, staff and other important school
