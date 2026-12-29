@@ -783,6 +783,7 @@
   <button id="logoutBtn" style="display:none">🚪 Logout</button>
 </nav>
 <div id="lock">
+ <div id="loginBox">
   <img src="/logo-anim.gif" alt="Madina Public School logo" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px" /><h2>Madina Public School — PIN</h2>
   <p style="font-size:14px;color:#444">Enter your PIN — the Principal PIN and Staff PIN are different. Staff can only mark attendance.</p>
   <div class="pa" style="justify-content:center;margin:14px 0 4px">
@@ -794,8 +795,11 @@
   <button class="btn" id="unlockBtn" style="width:100%">Unlock App</button>
   <div class="msg" id="lockMsg"></div>
   <p style="margin-top:14px"><a href="#" id="forgotPin" style="color:#166534;font-weight:700">Forgot PIN?</a></p>
-  <div id="forgotBox" style="display:none;text-align:left;font-size:14px;background:#f4f7f4;border-radius:10px;padding:12px;margin-top:10px">
-    <b>Forgot PIN — Email OTP</b>
+ </div>
+  <div id="forgotBox" style="display:none;text-align:left;font-size:14px">
+    <button class="btn grey" id="forgotBackBtn" type="button" style="margin-bottom:12px">← Back</button>
+    <img src="/logo-anim.gif" alt="Madina Public School logo" style="width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px" />
+    <h2 style="text-align:center">Forgot PIN — Email OTP</h2>
     <p style="margin:8px 0">Choose Principal or Staff. A 6-digit OTP will be sent to the school email. Enter the OTP and set a new PIN.</p>
     <div class="pa" style="justify-content:center;margin:10px 0">
       <button type="button" id="forgotRolePrincipal" class="selP">Principal PIN</button>
@@ -3746,13 +3750,22 @@ function setForgotRole(r){
 }
 document.getElementById('forgotRolePrincipal').addEventListener('click', ()=>setForgotRole('principal'));
 document.getElementById('forgotRoleStaff').addEventListener('click', ()=>setForgotRole('staff'));
+function showForgotScreen(){
+  document.getElementById('loginBox').style.display='none';
+  document.getElementById('forgotBox').style.display='block';
+  setForgotRole(loginRole);
+  window.scrollTo(0,0);
+}
+function showLoginScreen(){
+  document.getElementById('forgotBox').style.display='none';
+  document.getElementById('loginBox').style.display='block';
+  window.scrollTo(0,0);
+}
 document.getElementById('forgotPin').addEventListener('click', e=>{
   e.preventDefault();
-  const b=document.getElementById('forgotBox');
-  const opening = b.style.display==='none';
-  b.style.display = opening ? 'block' : 'none';
-  if(opening) setForgotRole(loginRole);
+  showForgotScreen();
 });
+document.getElementById('forgotBackBtn').addEventListener('click', showLoginScreen);
 document.getElementById('sendOtpBtn').addEventListener('click', async()=>{
   const btn=document.getElementById('sendOtpBtn');
   const msg=document.getElementById('forgotMsg');
@@ -3792,7 +3805,7 @@ document.getElementById('resetPinBtn').addEventListener('click', async()=>{
     document.getElementById('otpInput').value='';
     document.getElementById('newPinInput').value='';
     document.getElementById('confirmPinInput').value='';
-    document.getElementById('forgotBox').style.display='none';
+    showLoginScreen();
     setLoginRole(forgotRole);
     const lm=document.getElementById('lockMsg');
     lm.style.color='#166534';
